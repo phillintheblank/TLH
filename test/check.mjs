@@ -19,22 +19,24 @@ for (const [name, rel] of [['docs', '../docs/index.html'], ['review', '../dist/l
 }
 // The simulator, the review site and the lab are built from shared files, and work on one must be seen to leave the
 // others alone. Until the simulator or the review site is next changed on purpose, their pages must come out of the
-// build exactly as they did at Build 1.2, by their checksums. When either is changed on purpose, freeze it first and
+// build exactly as they did at Build 1.3, by their checksums. When either is changed on purpose, freeze it first and
 // update this.
-// Builds 1.1 and 1.2 changed shared files, so the review site's page as built is no longer Review 1.0 as published at
+// Builds 1.1, 1.2 and 1.3 changed shared files, so the review site's page as built is no longer Review 1.0 as published at
 // laparoscape.com (that page's checksum was 9e4aeee5960dfeb2f601af89676efb3dcabc6891b67da8f36658f02c1e9c8002). The
 // site itself has not been changed: it carries Review 1.0 until the next review round is published.
-const SIM_SHA = '6a922bdbd4376e2801beac701f2b916acc1b641fc83768336679612cd1d9c938', REVIEW_SHA = '969d1eda6ad63f100082c9aca6196845f6d6e82fba95550a608aaacc04bc576f';
+const SIM_SHA = 'de16d522d3dd844436e0e41240f69ed5432394312d66223e9e97b746bb8f7dc9', REVIEW_SHA = '75331c7e210c68aab7432f8d96742dc802ef6efa5dd002332669cc8ec098be48';
 const rd = rel => fs.readFileSync(new URL(rel, import.meta.url), 'utf8'), sum = rel => createHash('sha256').update(fs.readFileSync(new URL(rel, import.meta.url))).digest('hex');
 const sim = sum('../docs/index.html');
-console.log(sim === SIM_SHA ? 'docs: the simulator\'s page is Build 1.2 as published' : 'docs: the simulator\'s page differs from Build 1.2 as published (' + sim + ')'); if (sim !== SIM_SHA) bad = true;
+console.log(sim === SIM_SHA ? 'docs: the simulator\'s page is Build 1.3 as published' : 'docs: the simulator\'s page differs from Build 1.3 as published (' + sim + ')'); if (sim !== SIM_SHA) bad = true;
 const sha = sum('../dist/laparoscape/index.html');
-console.log(sha === REVIEW_SHA ? 'review: the page is as it was built at Build 1.2' : 'review: the page differs from the one built at Build 1.2 (' + sha + ')'); if (sha !== REVIEW_SHA) bad = true;
-// Builds 1.0 and 1.1 stay as they were frozen, under docs/v1.0/ and docs/v1.1/.
+console.log(sha === REVIEW_SHA ? 'review: the page is as it was built at Build 1.3' : 'review: the page differs from the one built at Build 1.3 (' + sha + ')'); if (sha !== REVIEW_SHA) bad = true;
+// Builds 1.0, 1.1 and 1.2 stay as they were frozen, under docs/v1.0/, docs/v1.1/ and docs/v1.2/.
 const V10_SHA = '0df4e8902cccd2669f4ef33e3bdffca31ac9768d3ab127a2ab00d395858983a6', v10 = sum('../docs/v1.0/index.html');
 console.log(v10 === V10_SHA ? 'docs: Build 1.0 is kept as frozen in docs/v1.0/' : 'docs: docs/v1.0/ differs from Build 1.0 as frozen'); if (v10 !== V10_SHA) bad = true;
 const V11_SHA = '1abbd98a2c0abf445b9b29c12c5f99bd12b3a96524e42be73094606442bb3373', v11 = sum('../docs/v1.1/index.html');
 console.log(v11 === V11_SHA ? 'docs: Build 1.1 is kept as frozen in docs/v1.1/' : 'docs: docs/v1.1/ differs from Build 1.1 as frozen'); if (v11 !== V11_SHA) bad = true;
+const V12_SHA = 'eae698315feff672f01d4535ce265d1b755cab0095c6f37f532b3e68113ece59', v12 = sum('../docs/v1.2/index.html');
+console.log(v12 === V12_SHA ? 'docs: Build 1.2 is kept as frozen in docs/v1.2/' : 'docs: docs/v1.2/ differs from Build 1.2 as frozen'); if (v12 !== V12_SHA) bad = true;
 // The lab's earlier builds stay as they were published, under docs/lab/: each page differs only in where it looks for the shared 3D library.
 const LAB01_SHA = '60cefca48cb615c55fb530ec1aaf7e277313bc69e5ea02576db1f22227b676d6';
 const l01 = createHash('sha256').update(rd('../docs/lab/v0.1/index.html').replace("'../../vendor/three.module.min.js'", "'../vendor/three.module.min.js'")).digest('hex');

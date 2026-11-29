@@ -100,6 +100,14 @@ function axCord(k, id, ent, pts, n, o) {
   if (pts.length) spline(pts.map(q => axPt(q, s)), c.A);
   return (AX.c[k][id] = c);
 }
+// What the sigmoid mesocolon lies on at the left brim: the left ureter and common iliac artery pass under its root (the
+// intersigmoid recess), so the sheet rides over them instead of letting them poke through it. Sweep the sigmoid to the
+// midline and the sheet goes with it, and they lie bare.
+function axUnderMeso(p, lat) { // the artery is ridden over everywhere; the ureter only lateral to the sheet's root, so that with the sigmoid swept the root lies down beside it
+  let y = -99;
+  for (const id of lat > 0 ? ['cia', 'ur'] : ['cia']) { const c = AX.c.L[id], A = c.A, n = A.length - 1; for (let i = 0; i <= n; i++) { const q = A[i], dx = q.x - p.x, dz = q.z - p.z, d = Math.sqrt(dx * dx + dz * dz), r = c.r(i / n, 0); if (d < r + 0.9) y = Math.max(y, q.y + (r + 0.14) * sstep(r + 0.9, r + 0.3, d) - (id === 'ur' ? 0.6 * (1 - lat) : 0)); } }
+  return y;
+}
 function axNrm(p, N) { const r = bowlR(p.z, 0); N.set(-p.x / (r[0] * r[0]), -(p.y - BOWL_YC) / (r[1] * r[1]), 0).normalize(); } // toward the pelvis from a place on its wall: the way a flat cord lying on the wall faces
 function axDraw(c, time) {
   const pl = c.pulse ? 1 + c.pulse * pulse(time) : 1, col = c.col;
@@ -133,6 +141,7 @@ MAT.retro = wet({ map: TEX.card, tri: { k: 0.24, n: 0.4, m: 1 }, bs: 0.9, side: 
     um.A1 = um.A.map(p => p.clone()); um.A0 = vecArr(61); spline([[-22, -2.3, 0.35], [-14, -3.0, 0.3], [-2, -3.9, 0.3], [12, -4.6, 0.28], [26, -5.0, 0.2]].concat(front).map(q => axPt(q, s)), um.A0);
     // the obturator nerve, artery and vein, from above down, on the floor of the obturator fossa to the obturator canal
     T('obn', 'obn', [[-26, 9.4, 1.2], [-23, 7.0, null], [-17, 4.0, null], [-9.5, 1.2, null], [-0.5, -1.6, null], [7, -3.2, null], [11.5, -4.0, 1.5]], 33, { r: () => 0.15, col: COLX.nerve, flat: 0.65, mat: MAT.cord });
+    T('sva', 'sva', [], 21, { r: axTaper(0.11, 0.04, 0.12), col: COL.art, pulse: 0.05, live: true }).cp = vecArr(5); // the superior vesical artery, from the open first part of the umbilical artery to the bladder
     T('oba', 'obv', [[-26.5, 2.4, 0.55], [-21, 1.5, null], [-13, -0.1, null], [-4.5, -2.2, null], [3.5, -3.8, null], [8, -4.3, null], [11.5, -4.5, 1.5]], 29, { r: () => 0.12, col: COL.art, pulse: 0.05 });
     T('obv', 'obv', [[-31, 1.3, 0.85], [-23, 0.6, null], [-14, -0.7, null], [-5, -2.8, null], [3, -4.3, null], [8, -4.75, null], [11.5, -4.95, 1.5]], 29, { r: () => 0.16, col: COL.vein });
     // the ureter: down psoas, over the iliac vessels at the brim (at the bifurcation on the right, a little higher on
@@ -201,7 +210,7 @@ MAT.retro = wet({ map: TEX.card, tri: { k: 0.24, n: 0.4, m: 1 }, bs: 0.9, side: 
   M('shpA', 'shp', [[-97.5, 13, 0.2], [-92.5, 11, 0.22], [-96.5, 9.2, 0.16], [-92, 7.4, 0.15], [-86.5, 5.85, 0.2]], 25, { r: axTaper(0.04, 0.08, 0.04), flat: 3, wallN: true, col: COLX.nerve, mat: MAT.cord });
   M('shpB', 'shp', [[-90, 12.8, 0.2], [-95.5, 10.6, 0.22], [-91, 8.9, 0.15], [-95, 7.2, 0.16], [-93.5, 5.85, 0.2]], 25, { r: axTaper(0.04, 0.08, 0.04), flat: 3, wallN: true, col: COLX.nerve, mat: MAT.cord });
   // the window over them: the peritoneum in front of the fifth lumbar vertebra and the promontory
-  axWindow('pre', 1, [[[-90, 11.3], [-90, 9.6], 2.1], [[-90, 9.6], [-90, 7.3], 1.9], [[-102, 10.6], [-114, 9.4], 1.4], [[-78, 10.8], [-69, 9.5], 1.4]]);
+  axWindow('pre', 1, [[[-90, 10.4], [-90, 9.6], 1.95], [[-90, 9.6], [-90, 7.3], 1.9], [[-100, 10.6], [-107, 9.9], 1.3], [[-78, 10.8], [-69, 9.5], 1.4]]);
   // the urachus: the single fold in the midline of the front wall, from the bladder to the umbilicus
   axCord('R', 'ura', 'ura', [[90, -4.7, 0], [90, -3, -0.1], [90, 1, -0.14], [90, 6, -0.14], [90, 11.5, -0.12], [90, 16.5, -0.05]], 33, { r: axTaper(0.24, 0.08), col: COLX.urachus, mid: true, bare: true, mat: MAT.cord });
   // the promontory and the lumbar spine above it, under peritoneum
@@ -244,6 +253,7 @@ function axUpdate(dt, time) {
     const wb = AX.web[k], G = axG(k); wb.mesh.visible = open; // the ureter passes through it, under the artery and over the vein
     if (open) wb.update((sx, v, o, c) => { sampleArr(G.ua, lerp(0.34, 1, sx), o); o.y -= 0.1; o.lerp(sampleArr(dv.A, lerp(0.3, 1, sx), _x1), v); const e = 1 - 0.2 * Math.sin(Math.PI * v); c[0] = e; c[1] = 0.92 * e; c[2] = 0.9 * e; });
     if (moved) { const um = C.umb, e = easeIO(AX.win[k].g); for (let i = 0; i < um.A.length; i++) um.A[i].lerpVectors(um.A0[i], um.A1[i], e); }
+    { const sv = C.sva, b = AN.bladder.position; sampleArr(C.umb.A, 0.2, sv.cp[0]); sv.cp[3].set(b.x + 2.95 * s, b.y + 0.35, b.z + 0.45); sv.cp[4].set(b.x + 2.6 * s, b.y + 0.75, b.z + 0.7); sv.cp[1].lerpVectors(sv.cp[0], sv.cp[3], 0.35); sv.cp[1].y += 0.2; sv.cp[2].lerpVectors(sv.cp[0], sv.cp[3], 0.72); sv.cp[2].y += 0.15; spline(sv.cp, sv.A); } // it goes with the umbilical artery at one end and the bladder at the other
     for (const id in C) { const c = C[id]; if (moved || c.pulse || c.beat || c.live) axDraw(c, time); }
   }
   // The probe comes in from the side the pointer is on, so that its shaft does not lie across the picture, and it is
@@ -262,7 +272,7 @@ function axUpdate(dt, time) {
   // when the rectovaginal space is opened, which is drawn as the sacrocolpopexy draws it, as the bared vaginal wall.
   AX.sigP = damp(AX.sigP, AX.sig, 3, dt); AX.rvP = damp(AX.rvP, AX.rv, 3, dt); const key = AX.sigP.toFixed(3) + '/' + AX.rvP.toFixed(3);
   if (key !== AX.sigKey) { AX.sigKey = key; const q = AX.sigP, r = AX.rvP; setRectum((i, p) => { const b = [0, 0, 0.25, 0.8, 1, 1, 0.8][i], m = [0, 0, 0, 0, 0.9, 2.4, 2.4][i]; if (m) { p.x += m; p.y = scFloor(p.x, p.z, 1.25, _x1).y; } // here it lies over the left brim, on the vessels and the ureter
-    if (b && q > 0) { p.x += 4.6 * b * q; p.y = lerp(p.y, scFloor(p.x, p.z, 1.2, _x1).y, Math.min(1, b * q)); } if (i < 2) { p.y -= 0.7 * r; p.z -= 0.3 * r; } }); }
+    if (b && q > 0) { p.x += 4.6 * b * q; p.y = lerp(p.y, scFloor(p.x, p.z, 1.2, _x1).y, Math.min(1, b * q)); } if (i < 2) { p.y -= 0.7 * r; p.z -= 0.3 * r; } }, axUnderMeso); }
   if (time - AXI.t > 0.12 || time < AXI.t) { AXI.t = time; axMap(); }
   SC.rvs.mesh.visible = AX.rvP > 0.02;
   if (SC.rvs.mesh.visible) SC.rvs.update((sx, v, o, c) => { scWall(lerp(-34, 34, sx), lerp(-0.3 - 2.6 * AX.rvP, -0.3, v), 0.035, o); edgeCol(c, 1, Math.max(Math.abs(2 * sx - 1), 1 - 2.2 * v)); c[1] *= 0.92; c[2] *= 0.88; });
@@ -276,13 +286,14 @@ function axUpdate(dt, time) {
 // peritoneum opened; flap: the bladder taken down; rv: the rectovaginal space opened. s is the side's sign, k the side.
 const AXV = {
   survey: () => ({ g: [0, -1.2, -1], d: 14.5 }),
-  adnex: s => ({ g: [3.3 * s, -1.4, 1.6], d: 11, pose: { yaw: -0.25 * s } }),
+  adnex: (s, k) => ({ g: [3.3 * s, -1.4, 1.6], d: 11, pose: { yaw: -0.25 * s }, sig: k === 'L' ? 0.6 : 0 }),
   ant: () => ({ g: [0, 4.8, -2.6], d: 12.5, pose: { pitch: 0 } }),
   post: () => ({ g: [0, -2.6, -3.6], d: 11.5, pose: { pitch: 0.95 } }),
   prom: () => ({ g: [0.4, -5.3, 8.6], d: 11 }),
   brim: (s, k) => ({ g: [3.9 * s, -4.9, 8.4], d: 10, pose: { yaw: -0.4 * s }, sig: k === 'L' ? 1.35 : 0 }),
   wall: (s, k) => ({ g: [4.0 * s, -4.2, 2.8], d: 10.5, pose: { yaw: -0.35 * s }, tug: [1.7, 1.9, 0.5, 1.2, 0.8, 0.3], sig: k === 'L' }),
   pre: () => ({ g: [0.2, -5.4, 9.0], d: 9.5, win: 'pre' }),
+  rif: () => ({ g: [4.7, -3.8, 12.9], d: 12.2 }),
   prs: (s, k) => ({ g: [4.2 * s, -4.4, 2.4], d: 11, pose: { yaw: -0.3 * s, pitch: 0.6 }, tug: [1.7, 1.6, 0.5, 1.1, 0.5, 0.3], win: 1, sig: k === 'L' }),
   pvs: s => ({ g: [5.6 * s, -0.8, -0.4], d: 10, pose: { yaw: -0.5 * s, pitch: -0.05 }, win: 1 }),
   pvm: s => ({ g: [3.8 * s, 0.8, -5], d: 9.5, pose: { yaw: -0.4 * s, pitch: -0.1 }, win: 1, blad: 1 }),
@@ -290,7 +301,7 @@ const AXV = {
   vvs: () => ({ g: [0, 0.4, -4.4], d: 9.5, pose: { pitch: -0.05, push: 0.5 }, flap: 1 }),
   rvs: () => ({ g: [0, -3.4, -4.6], d: 9.5, pose: { pitch: 0.95 }, rv: 1 })
 };
-const AX_MID = { survey: 1, ant: 1, post: 1, prom: 1, pre: 1, vvs: 1, rvs: 1 }; // views that show both sides at once
+const AX_MID = { survey: 1, ant: 1, post: 1, prom: 1, pre: 1, rif: 1, vvs: 1, rvs: 1 }; // views that show both sides at once
 function axApply(v, k) { // set the pelvis for a view
   setPoseGoal(Object.assign({ yaw: 0, pitch: PITCH0, push: 0 }, v.pose));
   AX.view = v; AX.vk = k; AX.peel = 1; AX.sig = +v.sig || 0; AX.lift = v.lift ? k : null; AX.tug = v.tug ? k : null; if (v.tug) AX.tugBy = v.tug; AX.blad = v.blad ? axS(k) : 0; AX.rv = v.rv ? 1 : 0;
@@ -354,7 +365,7 @@ const axSpace = (id, holds) => ({ // holds: what lies in the space, a click on w
 const axG = k => curG(k || 'R');
 const _rc = new THREE.Raycaster(), _n2 = new THREE.Vector2(), _ph = { pick: newPick(), ray: null };
 function axPickAt(p) { // what the scope sees where p falls in the picture
-  _pv.copy(p).project(camera); _rc.setFromCamera(_n2.set(_pv.x, _pv.y), camera); _ph.ray = _rc.ray; fillPick(_ph, firstShown(_rc.intersectObjects(PICKS, false))); return _ph.pick;
+  _pv.copy(p).project(camera); sight(_rc, _n2.set(_pv.x, _pv.y)); _ph.ray = _rc.ray; fillPick(_ph, firstShown(_rc.intersectObjects(PICKS, false))); return _ph.pick;
 }
 // Each: id; n its name; g the group it is listed under; t its tier (1: seen at the surface, 2: under the peritoneum);
 // v the view it is shown in; bi: there is one on each side; at(k, out): where to mark it; line(k): the cord to trace;
@@ -432,7 +443,7 @@ const AXS = [
   { id: 'bif', n: 'Common iliac bifurcation', g: 'Pelvic brim and sidewall', t: 1, v: 'brim', bi: 1, at: (k, o) => axC(k === 'L' ? 'eia' : 'cia', k === 'L' ? 0.25 : 0.195)(k, o), hit: (P, k) => axOn('cia', 0.17, 1)(P, k) || axOn('eia', 0, 0.3)(P, k) || axOn('iia', 0, 0.1)(P, k),
     f: ['At the pelvic brim, in front of the sacroiliac joint, the common iliac artery divides.', 'The external iliac artery carries on along the brim; the internal iliac artery turns down into the pelvis.'],
     w: 'The ureter enters the pelvis by crossing the vessels here. It is the most constant place to find it.' },
-  { id: 'urbrim', n: 'Ureter at the pelvic brim', g: 'Pelvic brim and sidewall', t: 1, v: 'brim', bi: 1, at: axC('ur', 0.19), line: k => [AX.c[k || 'R'].ur.A, 0.06, 0.36], hit: (P, k) => axOn('ur')(P, k) && P.point.z > 7.6,
+  { id: 'urbrim', n: 'Ureter at the pelvic brim', g: 'Pelvic brim and sidewall', t: 1, v: 'brim', bi: 1, at: axC('ur', 0.19), line: k => [AX.c[k || 'R'].ur.A, 0.12, 0.36], hit: (P, k) => axOn('ur')(P, k) && P.point.z > 7.6,
     f: ['A pale tube crossing over the iliac vessels where they divide, medial to the infundibulopelvic ligament.', 'Watch it: a wave of peristalsis passes along it every few seconds.'],
     w: 'The first of the three places it is injured in gynecologic surgery: here, beneath the infundibulopelvic ligament; then under the uterine artery; then beside the cervix and vagina as it enters the bladder.',
     left: 'On the left it is hidden under the sigmoid, which has been moved toward the midline here, and it crosses the common iliac artery a little above the bifurcation.' },
@@ -442,7 +453,7 @@ const AXS = [
   { id: 'psoas', n: 'Psoas major', g: 'Pelvic brim and sidewall', t: 1, v: 'brim', bi: 1, at: (k, o) => axPt(axBeside(0.52, 1.9, -0.05), axS(k), o), hit: (P, k) => P.side === k && (P.ent === 'psoas' || (P.ent === 'retro' && P.point.z > 0 && axOut(axTh(P.point, axS(k)), P.point.z) > 0.5)),
     f: ['The long muscle on the lateral side of the pelvic brim.', 'The external iliac artery runs along its medial edge and the genitofemoral nerve lies on its surface.'],
     w: 'It is the lateral limit of a sidewall dissection. Above the brim the ureter lies on it.' },
-  { id: 'gfn', n: 'Genitofemoral nerve', g: 'Pelvic brim and sidewall', t: 1, v: 'brim', bi: 1, at: axC('gfn', 0.42), line: axL('gfn', 0.15, 0.8), hit: axOn('gfn'),
+  { id: 'gfn', n: 'Genitofemoral nerve', g: 'Pelvic brim and sidewall', t: 1, v: 'brim', bi: 1, at: axC('gfn', 0.62), line: axL('gfn', 0.3, 0.92), hit: axOn('gfn'),
     f: ['A thin pale nerve on the surface of psoas, lateral to the external iliac artery.'],
     w: 'Injury gives numbness or pain over the mons, the labium majus and the upper front of the thigh. It is at risk in any dissection lateral to the artery.' },
   { id: 'tri', n: 'Pelvic sidewall triangle', g: 'Pelvic brim and sidewall', t: 1, v: 'wall', bi: 1, at: (k, o) => { stripPt(axG(k).round, 0.8, axG(k).ridge, 0.8, 0.5, 0.3, o); return axPt([axTh(o, axS(k)), o.z, -0.12], axS(k), o); },
@@ -454,6 +465,15 @@ const AXS = [
     f: ['Below the brim the ureter runs down the sidewall under the peritoneum of the ovarian fossa, medial to the internal iliac artery.', 'The ovary and its ligament are held up against the sidewall here, so that it shows through the peritoneum.'],
     w: 'It stays attached to the peritoneum, so once the retroperitoneum is opened it is found on the medial leaf, not on the sidewall.' },
 
+  { id: 'cecum', n: 'Cecum', g: 'Bowel above the brim', t: 1, v: 'rif', at: (k, o) => { sampleArr(AN.cecumArr, 0.22, o); o.x -= 0.9; o.y += 1.6; return o; }, hit: axIs('cecum'),
+    f: ['The wide, blind lower end of the colon, in the right iliac fossa above the pelvic brim, lateral to the right external iliac vessels.', 'Head down, the small bowel and the omentum fall away toward the diaphragm. The cecum moves much less and stays in view.'],
+    w: 'It is the landmark for the appendix and the terminal ileum. Above the brim the right ovarian vessels and the right ureter run under its medial border and the end of the ileum.' },
+  { id: 'ileum', n: 'Terminal ileum', g: 'Bowel above the brim', t: 1, v: 'rif', at: (k, o) => { sampleArr(AN.ileumArr, 0.55, o); o.y += 0.95; return o; }, line: () => [AN.ileumArr, 0.12, 0.92], hit: axIs('ileum'),
+    f: ['The last loop of small bowel, crossing from the midline to enter the medial side of the cecum at the ileocecal junction.'],
+    w: 'It is where running the small bowel usually begins. When endometriosis involves the small bowel, this is its usual site.' },
+  { id: 'appendix', n: 'Appendix', g: 'Bowel above the brim', t: 1, v: 'rif', at: (k, o) => sampleArr(AN.appendixArr, 0.62, o), line: () => [AN.appendixArr, 0.2, 0.98], hit: axIs('appendix'),
+    f: ['A narrow blind tube from the cecum, where its three bands meet, about 2 cm below the ileocecal junction.', 'Its position varies. Here it lies below the cecum on psoas, with its tip toward the brim. It may instead lie behind the cecum, or hang into the pelvis beside the right tube and ovary.'],
+    w: 'It is worth looking at whenever the pelvis is inspected for pain: appendicitis, endometriosis of the appendix and a mucocele can each be taken for disease of the right adnexa.' },
   { id: 'lciv', n: 'Left common iliac vein', g: 'In front of the sacrum', t: 2, v: 'pre', at: axC('lciv', 0.5), line: axL('lciv', 0.3, 0.8), hit: axIs('lciv'),
     f: ['A wide, flat, dark vein crossing the front of the fifth lumbar vertebra from the left, under the left common iliac artery, to join the right common iliac vein as the vena cava.', 'It lies between the two common iliac arteries, just above the promontory.'],
     w: 'It is the great vessel nearest the promontory: about 3 cm above its midpoint in one cadaver and CT study (Good and colleagues, 2013). Emptied by the head-down position and the gas pressure, it can be flat and hard to see. The sutures of a sacrocolpopexy go into the promontory itself, below it.' },
@@ -473,8 +493,11 @@ const AXS = [
     f: ['Deep to the internal iliac artery and behind it: wide and thin-walled.'],
     w: 'Bleeding from it or its tributaries is hard to control. Dissection in the pararectal space stays on the artery and the ureter, not deep and lateral to them.' },
   { id: 'umb', n: 'Obliterated umbilical artery', g: 'Sidewall vessels', t: 2, v: 'pvm', bi: 1, at: axC('umb', 0.2), line: axL('umb', 0, 0.46), hit: axOn('umb', 0, 0.46),
-    f: ['Pull on the medial umbilical fold and this cord tightens. Followed back, it reaches the internal iliac artery.', 'Its first part is still open and gives the superior vesical arteries to the bladder.'],
-    w: 'It divides the paravesical space into medial and lateral parts. The uterine artery leaves the internal iliac artery beside it, so following it back finds the uterine artery at its origin.' },
+    f: ['Pull on the medial umbilical fold and this cord tightens. Followed back, it reaches the internal iliac artery.', 'Its first part is still open and gives the superior vesical artery to the bladder. Beyond that it is a closed cord.'],
+    w: 'It divides the paravesical space into medial and lateral parts. The uterine artery leaves the internal iliac artery beside it, often from a short stem the two share, so following it back finds the uterine artery at its origin.' },
+  { id: 'sva', n: 'Superior vesical artery', g: 'Sidewall vessels', t: 2, v: 'pvm', bi: 1, at: axC('sva', 0.55), line: axL('sva', 0.08, 0.95), hit: axOn('sva'),
+    f: ['A slender artery leaving the open first part of the umbilical artery and running forward and medially to the upper bladder.', 'There may be two or three. Beyond where the last one leaves, the umbilical artery carries no blood.'],
+    w: 'It crosses the paravesical space to the bladder, so it is met when that space is opened and when the bladder is mobilized. It also marks how far the umbilical artery is still an artery: the uterine artery arises behind that point, not in front of it.' },
   { id: 'ua', n: 'Uterine artery', g: 'Sidewall vessels', t: 2, v: 'para', bi: 1, at: (k, o) => sampleArr(axG(k).ua, 0.42, o), line: k => [axG(k).ua, 0.25, 1], hit: axIs('ua'),
     f: ['It leaves the anterior division of the internal iliac artery beside the umbilical artery and runs medially in the base of the broad ligament.', 'It crosses over the ureter and reaches the uterus at the isthmus, with its vein beside it.'],
     w: '"Water under the bridge": the ureter passes beneath it. The artery is also the wall between the paravesical space in front and the pararectal space behind.' },
@@ -524,7 +547,7 @@ const AXS = [
 ];
 // names for what else can be pointed at
 const AXN = {
-  wall: 'Peritoneum of the pelvic wall', retro: P => (P.point.z > 4.6 && Math.abs(P.point.x) < 2.9 ? 'Front of the sacrum and fifth lumbar vertebra' : 'Floor of the opened sidewall'), aorta: 'Aorta', ivc: 'Inferior vena cava', rciv: 'Right common iliac vein', msv: 'Middle sacral vessels', bowel: 'Small bowel', omentum: 'Omentum', cia: k => CAP[k] + ' common iliac artery', uterus: 'Body of the uterus', vagina: 'Vagina', prom: 'Peritoneum over the lumbar spine',
+  wall: 'Peritoneum of the pelvic wall', retro: P => (P.point.z > 4.6 && Math.abs(P.point.x) < 2.9 ? 'Front of the sacrum and fifth lumbar vertebra' : 'Floor of the opened sidewall'), aorta: 'Aorta', ivc: 'Inferior vena cava', mesocolon: 'Sigmoid mesocolon', rciv: 'Right common iliac vein', msv: 'Middle sacral vessels', bowel: 'Small bowel', omentum: 'Omentum', cia: k => CAP[k] + ' common iliac artery', uterus: 'Body of the uterus', vagina: 'Vagina', prom: 'Peritoneum over the lumbar spine',
   ur: k => CAP[k] + ' ureter', roof: 'Broad ligament', areolar: 'Areolar tissue', psoas: k => CAP[k] + ' psoas major', tube: k => CAP[k] + ' fallopian tube', round: k => CAP[k] + ' round ligament'
 };
 const axLow = t => t.charAt(0).toLowerCase() + t.slice(1);

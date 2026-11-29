@@ -93,8 +93,8 @@ class SideGeom {
     const ovTop = c.ovTop.copy(ovR); ovTop.y += 0.3;
     const ipE = K.ipTo || K.ip, ipMid = c.ipMid.lerpVectors(ovLat, ipE, 0.5); ipMid.x += 0.25 * s; ipMid.y -= 0.35; // ipTo: a case may bring the ligament to the brim at another place
     spline([cU, ovMed, ovTop, ovLat, ipMid, ipE], this.ridge);
-    this.ovC.copy(ovR); this.ovC.x += 0.1 * s; this.ovC.y -= 0.5; this.ovC.z += 0.45;
-    const fim = c.fim.copy(ovLat); fim.x += 0.3 * s; fim.y += 0.9; fim.z += 0.3;
+    this.ovC.copy(ovR); this.ovC.y -= 0.22; this.ovC.z += 0.08; // the ovary hangs just under the ridge, so the utero-ovarian ligament runs into its uterine pole and the infundibulopelvic ligament into its tubal pole
+    const fim = c.fim.copy(ovLat); fim.x += 0.75 * s; fim.y += 1.7; fim.z += 0.55; // the fimbriae lie about 2 cm from the ovary, on that much mesosalpinx
     const t1 = c.t1.lerpVectors(cT, fim, 0.35); t1.y += 0.8; t1.z += 0.2;
     const t2 = c.t2.lerpVectors(cT, fim, 0.72); t2.x += 0.5 * s; t2.y += 0.7; t2.z += 0.2;
     spline([cT, t1, t2, fim], this.tubeAtt);
@@ -171,7 +171,21 @@ function fatAt(p) {
   r = lerp(r, 0.32, sstep(50, 75, th) * sstep(2, 8, z));
   return clamp(r + (fbm3(p.x * 0.24 + 11, p.y * 0.24 + 3, p.z * 0.24 + 7, 3) - 0.5) * 1.15, 0, 1);
 }
-function fatAttr(g, k) { const P = g.attributes.position, a = new Float32Array(P.count), v = new V3(); for (let i = 0; i < P.count; i++) a[i] = fatAt(v.fromBufferAttribute(P, i)) * (k == null ? 1 : k); g.setAttribute('fat', new THREE.BufferAttribute(a, 1)); return g; }
+// How thick the finer net of surface vessels is at a place on the wall (0..1): thickest beside the adnexa and in the
+// cul-de-sac round the uterosacral ligaments, thin over the front wall and above the brim.
+function vesAt(p) {
+  const th = Math.atan2(p.y - BOWL_YC, Math.abs(p.x)) / DEG, z = p.z;
+  let r = 0.3;
+  r = lerp(r, 0.9, (1 - sstep(22, 48, Math.abs(th + 6))) * sstep(-6, -2, z) * (1 - sstep(4, 8, z)));
+  r = lerp(r, 0.85, sstep(-32, -52, th) * (1 - sstep(-2, 3, z)));
+  r = lerp(r, 0.1, sstep(42, 68, th));
+  return clamp(r + (fbm3(p.x * 0.3 + 5, p.y * 0.3 + 17, p.z * 0.3 + 2, 3) - 0.5) * 0.8, 0, 1);
+}
+function fatAttr(g, k) {
+  const P = g.attributes.position, a = new Float32Array(P.count), b = new Float32Array(P.count), v = new V3();
+  for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); a[i] = fatAt(v) * (k == null ? 1 : k); b[i] = vesAt(v); }
+  g.setAttribute('fat', new THREE.BufferAttribute(a, 1)); g.setAttribute('ves', new THREE.BufferAttribute(b, 1)); return g;
+}
 // pelvic walls and floor
 (function () {
   const g = paramSurface(84, 64, (u, v, p, c) => {
@@ -185,47 +199,59 @@ function fatAttr(g, k) { const P = g.attributes.position, a = new Float32Array(P
 })();
 
 // rectosigmoid. A case may lay it somewhere else (setRectum): fn(i, p) moves the i-th point of its course.
-const RECT = { ctrl: [V(0, -4.6, -8.6), V(-0.4, -5.7, -5.5), V(-1.4, -6.1, -2), V(-3.3, -5.8, 2), V(-5.1, -5.0, 6), V(-6.5, -3.8, 10), V(-7.4, -2.0, 16)], c: vecArr(7), t: new Tube(64, 20, MAT.bowel, 1, 6) };
-function setRectum(fn) {
+// Fat in the wall of the colon, under its own serosa: broad lobulated pads, most of them beside the band on its free
+// border (the appendices epiploicae) and along its mesenteric border, with bare bowel wall between. u0: where along the
+// tube they begin; ku: how many pads' lengths the tube is long.
+const colonFat = (u0, seed, ku) => (u, a) => {
+  const d = Math.min(a, 1 - a), ca = 1.3 * Math.cos(a * TAU), sa = 1.3 * Math.sin(a * TAU);
+  const bias = 0.6 * Math.exp(-Math.pow((d - 0.17) / 0.1, 2)) + 0.9 * sstep(0.3, 0.42, d) - 0.6 * Math.exp(-Math.pow(d / 0.045, 2));
+  const n = fbm3(u * ku + seed, ca + 4, sa + seed, 2), lob = fbm3(u * ku * 3.7 + seed, ca * 5, sa * 5, 2);
+  return clamp(sstep(0.47, 0.6, n + 0.16 * bias) * (0.8 + 0.5 * (lob - 0.5)), 0, 1) * sstep(u0, u0 + 0.1, u);
+};
+const RECT = { ctrl: [V(0, -4.6, -8.6), V(-0.4, -5.7, -5.5), V(-1.4, -6.1, -2), V(-3.3, -5.8, 2), V(-5.1, -5.0, 6), V(-6.5, -3.8, 10), V(-7.4, -2.0, 16)], c: vecArr(7), t: new Tube(84, 28, MAT.bowel, 1, 6).swell(colonFat(0.4, 0, 20), 0.34),
+  // the sigmoid mesocolon: a fold of fat and peritoneum from the bowel to its root, which runs up the front of the
+  // sacrum just left of the midline, medial to the left ureter, and does not move when the bowel is moved
+  meso: new Strip(26, 6, MAT.fatP, 3, 0.6), root: spline([V(-0.5, 0, -2.4), V(-0.9, 0, 2), V(-1.5, 0, 6), V(-1.5, 0, 9.6), V(-2.2, 0, 13), V(-2.5, 0, 17)], vecArr(26)) };
+const wallY = (x, z) => { const r = bowlR(z, 0), q = clamp(x / r[0], -0.98, 0.98); return BOWL_YC - r[1] * Math.sqrt(1 - q * q) + 1.3 * Math.exp(-Math.pow((x - 0.3) / 2.6, 2)) * sstep(5, 8.6, z); }; // the back wall's height at a place, the promontory included
+for (const p of RECT.root) p.y = wallY(p.x, p.z) - 0.45;
+const rectR = u => 1.3 * (1 + 0.13 * Math.pow(Math.abs(Math.sin(u * 27 + Math.sin(u * 9))), 0.55) + 0.05 * Math.sin(u * 13 + 1));
+function setRectum(fn, over) { // over(p, lat): the height of what lies on the wall under the mesocolon at p, for it to ride over; lat is 0 at the sheet's root and 1 lateral to it
   for (let i = 0; i < 7; i++) { RECT.c[i].copy(RECT.ctrl[i]); if (fn) fn(i, RECT.c[i]); }
   spline(RECT.c, AN.rectumArr);
   RECT.t.set(AN.rectumArr, 0, 1, rectR, null);
-  // its fat tags (appendices epiploicae) lie on the sigmoid, in two rows beside the band on its free border; the rectum has none
-  for (const t of RECT.tags) {
-    const P = sampleArr(AN.rectumArr, t.u, _O), T = _Y.subVectors(sampleArr(AN.rectumArr, Math.min(1, t.u + 0.01), _Y), sampleArr(AN.rectumArr, t.u - 0.01, _X)).normalize();
-    const N = _X.set(0, 1, 0).addScaledVector(T, -T.y).normalize(), B = _Z.crossVectors(T, N), cs = Math.cos(t.ph), sn = Math.sin(t.ph), r = rectR(t.u) + 0.5 * t.sc.y;
-    t.rad.copy(N).multiplyScalar(cs).addScaledVector(B, sn); t.cir.copy(B).multiplyScalar(cs).addScaledVector(N, -sn);
-    t.lng.copy(T).multiplyScalar(Math.cos(t.tw)).addScaledVector(t.cir, -Math.sin(t.tw)); t.cir.multiplyScalar(Math.cos(t.tw)).addScaledVector(T, Math.sin(t.tw)); // each lies at its own angle on the bowel
-    t.mesh.matrix.makeBasis(t.cir, t.rad, t.lng).scale(t.sc).setPosition(P.x + t.rad.x * r, P.y + t.rad.y * r, P.z + t.rad.z * r); t.mesh.matrixWorldNeedsUpdate = true;
-  }
+  RECT.meso.update((sx, v, o, c) => {
+    const u = lerp(0.36, 1, sx), P = sampleArr(AN.rectumArr, u, _O), R0 = sampleArr(RECT.root, sx, _X), d = _Y.subVectors(R0, P), L = d.length();
+    // it lies on the wall, and its root goes into it: the last of the sheet dips under the wall's surface, so that its
+    // edge is the line where the two meet. Where something lies on the wall under it, it rides over that.
+    const lat = sstep(0.02, 0.3, R0.x - o.copy(P).addScaledVector(d, Math.min(1, (0.8 * rectR(u)) / Math.max(L, 0.01))).lerp(R0, v).x), ov = over ? over(o, v > 0.99 ? 0 : lat) : -99;
+    o.y = v > 0.99 ? Math.max(R0.y, ov - 0.45) : Math.max(o.y, wallY(o.x, o.z) + lerp(0.3, -0.2, sstep(0.7, 1, v)) + 0.25 * Math.sin(Math.PI * v), ov);
+    c[0] = 1; c[1] = 0.97; c[2] = 0.94;
+  });
 }
-const rectR = u => 1.3 * (1 + 0.13 * Math.pow(Math.abs(Math.sin(u * 27 + Math.sin(u * 9))), 0.55) + 0.05 * Math.sin(u * 13 + 1));
-RECT.tags = [];
-(function () {
-  const R = prng(907), g = paramSurface(14, 10, (u, v, p, c) => { // one lobule of fat: a flattened blob, lumpy, wider at its free end
-    const th = u * TAU, sv = Math.sin(Math.PI * v), cv = Math.cos(Math.PI * v), k = 1 + 0.75 * (fbm3(sv * Math.cos(th) * 2.1 + 3, cv * 2.1, sv * Math.sin(th) * 2.1 + 5, 3) - 0.5);
-    p.set(-cv * k * (1 + 0.3 * sv), sv * Math.sin(th) * 0.5 * k + 0.25 * sv, sv * Math.cos(th) * k); c[0] = 0.97; c[1] = 0.9; c[2] = 0.85;
-  }, { closedU: true, su: 1, sv: 0.6, flip: true });
-  for (let i = 0; i < 9; i++) {
-    const side = i % 2 ? 1 : -1, t = { u: 0.47 + 0.055 * i + 0.02 * R(), ph: side * (0.45 + 0.75 * R()), tw: (R() - 0.5) * 1.6, sc: new V3(0.45 + 0.55 * R(), 0.4 + 0.2 * R(), 0.35 + 0.25 * R()), rad: new V3(), cir: new V3(), lng: new V3() };
-    if (side < 0) t.sc.x = -t.sc.x; // it hangs away from the band, on either side of it
-    t.mesh = reg(new THREE.Mesh(g, MAT.tag), 'rectum'); t.mesh.matrixAutoUpdate = false; t.mesh.frustumCulled = false; scene.add(t.mesh); RECT.tags.push(t);
-  }
-})();
-AN.rectum = reg(RECT.t.mesh, 'rectum'); AN.rectumArr = vecArr(64); scene.add(RECT.t.mesh); setRectum();
+AN.rectum = reg(RECT.t.mesh, 'rectum'); AN.mesocolon = reg(RECT.meso.mesh, 'mesocolon'); scene.add(RECT.meso.mesh); AN.rectumArr = vecArr(64); scene.add(RECT.t.mesh); setRectum();
 
-// Small bowel and omentum. Head down, they have fallen out of the pelvis and lie above the brim: seen at the near edge
-// of the picture when the scope looks at the promontory, or is drawn back.
+// Bowel and omentum above the pelvic brim. Head down, the small bowel and the omentum have fallen out of the pelvis and
+// lie just above the brim; the cecum stays in the right iliac fossa, with the terminal ileum entering its medial side
+// and the appendix below it on psoas. They are seen when the scope is drawn back or looks at the brim.
 (function () {
-  const lp = [[-6.4, -2.6, 16.6], [-4.2, -4.3, 15.2], [-1.2, -4.9, 14.9], [1.8, -4.6, 15.3], [4.6, -4.4, 15.0], [6.2, -3.0, 16.4], [5.0, -3.4, 18.2], [2.2, -4.5, 17.9], [-0.8, -4.9, 17.6], [-3.6, -4.4, 18.2], [-5.8, -3.0, 19.4], [-4.4, -2.6, 21.2], [-1.4, -3.6, 20.7], [1.6, -3.4, 20.9], [4.4, -2.6, 21.6], [3.0, -1.9, 23.6], [0.4, -2.2, 18.9], [-2.4, -2.3, 16.5], [-5.0, -1.6, 17.6], [-6.6, -0.6, 20.4]].map(q => V(q[0], q[1], q[2]));
-  const A = spline(lp, vecArr(200)), t = new Tube(200, 14, MAT.sbowel, 1, 12);
-  t.set(A, 0, 1, u => 1.22 * (1 + 0.07 * Math.sin(u * 61) + 0.05 * Math.sin(u * 23 + 1)) * sstep(0, 0.02, u) * sstep(1, 0.98, u), null);
+  const lp = [[-6.2, -2.8, 15.4], [-4.4, -4.3, 13.9], [-2.2, -4.9, 13.7], [-0.2, -4.9, 13.9], [1.0, -4.4, 15.5], [-0.8, -4.6, 17.0], [-3.2, -4.5, 17.0], [-5.4, -3.4, 18.0], [-5.6, -2.6, 20.2], [-3.2, -3.4, 20.8], [-0.4, -3.9, 20.2], [2.0, -3.5, 20.8], [1.6, -3.0, 23.0], [-1.0, -2.4, 19.0], [-3.4, -2.3, 16.0], [-5.6, -1.5, 17.4], [-6.6, -0.6, 20.4]].map(q => V(q[0], q[1], q[2]));
+  const t = new Tube(200, 14, MAT.sbowel, 1, 12);
+  t.set(spline(lp, vecArr(200)), 0, 1, u => 1.22 * (1 + 0.07 * Math.sin(u * 61) + 0.05 * Math.sin(u * 23 + 1)) * sstep(0, 0.02, u) * sstep(1, 0.98, u), null);
   AN.bowel = reg(t.mesh, 'bowel'); scene.add(t.mesh);
-  const g = paramSurface(34, 22, (u, v, p, c) => { // the omentum: a lobulated apron of fat lying on the loops, its hem uneven
-    const x = lerp(-6.6, 6.6, u), hem = 18.2 + 1.5 * (fbm3(x * 0.5 + 2, 0.3, 4.1, 3) - 0.5) + 0.25 * x * x / 10, z = lerp(hem, 24.5, v), e = sstep(0, 0.12, v);
+  // the terminal ileum, from the other loops across to the cecum
+  const ti = new Tube(40, 14, MAT.sbowel, 1, 3); AN.ileumArr = spline([V(-0.6, -4.4, 16.6), V(1.2, -4.7, 16.2), V(2.7, -4.5, 15.9), V(4.0, -3.9, 15.6), V(5.1, -3.1, 15.4)], vecArr(24));
+  ti.set(AN.ileumArr, 0, 1, u => 1.05 * (1 + 0.05 * Math.sin(u * 19)) * sstep(0, 0.06, u), null); AN.ileum = reg(ti.mesh, 'ileum'); scene.add(ti.mesh);
+  // the cecum: the blind lower end of the colon, wide and sacculated, with fat in its wall; the ascending colon goes on above it
+  const ce = new Tube(48, 28, MAT.bowel, 1, 3).swell(colonFat(0.14, 31, 6.5), 0.16); AN.cecumArr = spline([V(6.3, -3.4, 12.6), V(6.3, -2.8, 13.6), V(6.2, -2.3, 15.0), V(6.0, -1.9, 16.8), V(5.8, -1.5, 19.2), V(5.6, -1.0, 22.5)], vecArr(24)); // its pole lies well above the brim, clear of where the right ureter crosses it
+  ce.set(AN.cecumArr, 0, 1, u => 1.95 * Math.sqrt(1 - Math.pow(1 - Math.min(1, u / 0.17), 2)) * (1 + 0.07 * Math.pow(Math.abs(Math.sin(u * 17 + 0.6)), 0.7)) + 0.02, null); AN.cecum = reg(ce.mesh, 'cecum'); scene.add(ce.mesh);
+  // the appendix: from the cecum below the ileum, lying on psoas with its tip toward the brim
+  const ap = new Tube(28, 8, MAT.sbowel, 1, 1.5); AN.appendixArr = spline([V(5.1, -3.6, 14.1), V(4.4, -4.6, 13.4), V(4.1, -5.2, 12.5), V(4.5, -5.3, 11.7), V(5.0, -5.05, 11.2), V(5.5, -4.75, 10.9)], vecArr(24));
+  ap.set(AN.appendixArr, 0, 1, u => 0.3 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (u - 0.9) / 0.1), 2))) + 0.01, null); AN.appendix = reg(ap.mesh, 'appendix'); scene.add(ap.mesh);
+  const g = paramSurface(30, 22, (u, v, p, c) => { // the omentum: a lobulated apron of fat lying on the loops, its hem uneven and just short of the edge of the first loop, and drawn back on the right where the terminal ileum crosses to the cecum
+    const x = lerp(-6.6, 3.4, u), hem = 12.95 + 1.0 * (fbm3(x * 0.5 + 2, 0.3, 4.1, 3) - 0.5) + 0.05 * x * x + 2.0 * Math.max(0, x + 0.4), z = lerp(hem, 24.5, v), e = sstep(0, 0.16, v) * sstep(1, 0.82, u); // it comes down onto the loops along its right edge too, so that nothing is seen under it
     const lob = fbm3(x * 0.9 + 7, z * 0.9, 1.7, 3) - 0.5;
-    p.set(x, -1.9 + 0.05 * x * x + 1.3 * e + 0.5 * lob * e + 0.9 * sstep(20, 24.5, z), z); c[0] = 1 + 0.06 * lob; c[1] = 1 + 0.12 * lob; c[2] = 1 + 0.1 * lob;
-  }, { su: 1.3, sv: 0.8, flip: true });
+    p.set(x, -3.95 + 0.05 * x * x + 2.05 * e + 0.5 * lob * e + 0.9 * sstep(19, 24.5, z), z); c[0] = 1 + 0.06 * lob; c[1] = 1 + 0.12 * lob; c[2] = 1 + 0.1 * lob;
+  }, { su: 1.1, sv: 1, flip: true });
   AN.omentum = reg(new THREE.Mesh(g, MAT.fatP), 'omentum'); scene.add(AN.omentum);
 })();
 

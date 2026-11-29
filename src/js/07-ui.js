@@ -6,7 +6,7 @@ function project(p, o) { _pv.copy(p).project(camera); o.x = ((_pv.x + 1) / 2) * 
 function visibleAt(p, tol) {
   _pv.copy(p).project(camera);
   if (_pv.z > 1 || Math.abs(_pv.x) > 0.98 || Math.abs(_pv.y) > 0.98) return false;
-  _ndc.set(_pv.x, _pv.y); RAY2.setFromCamera(_ndc, camera);
+  sight(RAY2, _ndc.set(_pv.x, _pv.y));
   const hits = RAY2.intersectObjects(PICKS, false), d = camera.position.distanceTo(p);
   for (let i = 0; i < hits.length; i++) if (solidHit(hits[i])) return hits[i].distance > d - (tol || 0.5);
   return true;

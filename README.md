@@ -14,7 +14,7 @@ share the one pelvis, and you choose between them on the start screen:
   steps, four instruments.
 - **Laparoscopic sacrocolpopexy**, which carries on from the supracervical hysterectomy in the same patient: a
   Y-shaped mesh from the vagina and cervix to the sacral promontory. 11 steps, five instruments.
-- **Pelvic anatomy**, which is not an operation: 50 structures of the normal pelvis, at the surface and under the
+- **Pelvic anatomy**, which is not an operation: 54 structures of the normal pelvis, at the surface and under the
   peritoneum of the sidewall and of the front of the sacrum, to be toured, found and named.
 
 Two things set it apart. **Hand control:** cameras track both hands, each hand drives its own instrument at the
@@ -49,7 +49,8 @@ does not replace supervised training. The score comes from the simulator's own r
 Keyboard in either mode: the number keys change the selected hand's instrument (`1` up to the number of instruments
 on the case's tray), `W A S D` tilt and deviate the uterus, `Q E` push it cephalad (in the sacrocolpopexy these move
 the vault on its probe), `+` and `-` advance and withdraw the scope, arrow keys aim it, `G` guidance, `L` anatomy labels,
-`M` sound. With the mouse, `Esc` frees the cursor for the panels and a click on the picture takes the instruments again.
+`M` sound. Withdrawn all the way to the port, the scope looks more toward the head, to show the brim and the edge of
+the bowel and omentum above it. The picture holds still unless the scope is moved or a step moves it. With the mouse, `Esc` frees the cursor for the panels and a click on the picture takes the instruments again.
 
 The anatomy case is played by pointing and has its own short list on its start sheet: click a structure, `Space` or
 `Enter` for the next, `B` back, `1` to `4` to choose a name, `P` to put the peritoneum back or open it again.
@@ -261,15 +262,16 @@ and keys.
 **Pelvic anatomy.** Not an operation: a normal pelvis to learn on sight, with nothing to seal, cut or score but
 recognition. It is this site's alone (the review site does not carry it).
 
-- **What it holds:** 50 structures in two tiers. *At the surface* (29, seen without opening anything): the fundus,
+- **What it holds:** 54 structures in two tiers. *At the surface* (32, seen without opening anything): the fundus,
   cornu, round ligament, tube, fimbriae, ovary, utero-ovarian and infundibulopelvic ligaments and mesosalpinx; the
   bladder, the vesicouterine fold, the anterior leaf of the broad ligament, the median, medial and lateral umbilical
   folds and the deep inguinal ring; the isthmus, the uterosacral ligaments, the posterior cul-de-sac, the rectosigmoid
   and the posterior leaf; the promontory, the common iliac bifurcation, the ureter at the brim, the external iliac
-  artery, psoas, the genitofemoral nerve, the pelvic sidewall triangle and the ureter on the sidewall. *Under the
-  peritoneum* (21): the left common iliac vein and the superior hypogastric plexus, in front of the sacrum; the
-  internal iliac artery, its posterior division and its vein, the external iliac vein, the obliterated umbilical artery,
-  the uterine artery, the deep uterine vein and the obturator vessels; the obturator and hypogastric nerves; the
+  artery, psoas, the genitofemoral nerve, the pelvic sidewall triangle and the ureter on the sidewall; and, above the
+  brim on the right, the cecum, the terminal ileum and the appendix. *Under the
+  peritoneum* (22): the left common iliac vein and the superior hypogastric plexus, in front of the sacrum; the
+  internal iliac artery, its posterior division and its vein, the external iliac vein, the obliterated umbilical artery
+  and the superior vesical artery that leaves it, the uterine artery, the deep uterine vein and the obturator vessels; the obturator and hypogastric nerves; the
   ureter under the uterine artery and in its tunnel; the lateral and medial pararectal spaces, the lateral and medial
   paravesical spaces, the cardinal ligament, and the vesicovaginal and rectovaginal spaces. Each has a name, where it
   is and how to know it, and why it matters to a surgeon. Both sides are there, and two things are shown again on
@@ -290,7 +292,7 @@ recognition. It is this site's alone (the review site does not carry it).
   crosses over the ureter, what divides the pararectal space, the order at the cornu). The two tests take the
   structures in a fresh order each time, one view after another, and end with results: how many were right first
   time, what to revise and how each of those went, a breakdown by region, and the slowest.
-- **The picture:** the scope and the uterus are set for each view (fourteen views, from a survey of the whole pelvis
+- **The picture:** the scope and the uterus are set for each view (fifteen views, from a survey of the whole pelvis
   to the base of the broad ligament) and can still be moved. For a view of the retroperitoneum the peritoneum of
   that sidewall, or of the front of the sacrum, is opened as a window (`P` puts it back, to compare) and whatever is
   in the way is held aside: the adnexa, the bladder, or the sigmoid on the left. With a sidewall opened, the fold of
@@ -385,7 +387,8 @@ the jaws and energy needs contact. There are three ways to drive it.
 
 | Build | Added | Removed | Play it |
 |---|---|---|---|
-| 1.2 | The anatomy case's **pelvic brim re-laid** against published measurements and an open reference model. The common iliac artery now divides 3 cm from the middle of the promontory (it was 6 to 7 cm away, out on the lateral wall), with the ureter crossing it there, the internal iliac artery turning down from it, and the infundibulopelvic ligament crossing the external iliac artery 2 to 3 cm lateral to the ureter. **Three more structures** (50 in all): the posterior division of the internal iliac artery, about 3 cm below the bifurcation; and, in front of the sacrum, the left common iliac vein and the superior hypogastric plexus, shown through a second window in the peritoneum, with the aorta, the vena cava, the right common iliac vein and the middle sacral vessels named when pointed at. The **hypogastric nerve** as a band 3.5 mm wide, from where the plexus divides 2 cm below the promontory to the lateral side of the uterosacral ligament. The sidewall triangle as peritoneum lying on the wall. **A new look for the tissue, in every case:** fat showing through the peritoneum of the pelvic wall, more in some regions than others; surface vessels as a few branching trees, each artery with its vein beside it; arteries pale pink, veins dark blue-grey and flatter than their arteries; ovaries with follicles; fat tags and a second band on the sigmoid; small bowel and omentum above the brim. Build 1.1's page kept under `/v1.1/` | The brim as 1.1 laid it: the bifurcation, the ureter's crossing and the end of the infundibulopelvic ligament together on the lateral wall, the common iliac artery sweeping 8 cm across the back wall to reach them, and a hypogastric nerve 2 mm wide that began above the promontory. The dense, even net of fine vessels on the wall, the uterus, the bladder, the broad ligament, the bowel and the fat (the old way of drawing vessels is kept only for the cords and three small textures). The saturated red and purple of the arteries and veins. The chalk-white, smooth ovary. The roof of the broad ligament as a tent beyond the ovary in the anatomy case, and lifting the ovary to show the ureter on the sidewall (the adnexa are held against the sidewall instead). With a sidewall opened, the fold of the infundibulopelvic ligament (its vessels stay as a cord) | https://phillintheblank.github.io/TLH/ |
+| 1.3 | The look of the tissue corrected by a surgeon against four operative photographs, and the pelvis carried up to the bowel above the brim. **Surface vessels** between 1.1's dense net and 1.2's few trees: on the peritoneum many fine branching vessels that cross one another into a loose net, a few larger ones with a vein beside them, and a second, finer layer laid in where they are thickest (beside the adnexa and in the cul-de-sac); the uterus, the broad ligament and the bowel changed to match. **The sigmoid's fat as part of the bowel:** broad pads raised in the bowel's own wall, under the same serosa and the same vessels, and a mesocolon from the bowel to its root on the back wall. **The utero-ovarian ligament runs into the ovary**, and the infundibulopelvic ligament into its other pole. **More mesosalpinx:** the fimbriae lie about 2 cm from the ovary, so they can be lifted off it. **A picture that holds still:** the scope moves only when it is moved or a step moves it. **Above the brim:** drawn right back, the scope looks more toward the head, and the edge of the small bowel and of the omentum come into the bottom of the picture; the cecum lies in the right iliac fossa with the terminal ileum entering it and the appendix below it, and the three are new structures in the anatomy case, with a view of their own. **The bladder** as a bulge in the same peritoneum as the vesicouterine fold. **The superior vesical artery** in the anatomy case, from the open part of the umbilical artery to the bladder, on both sides (54 structures in all). Build 1.2's page kept under `/v1.2/` | The slow sway and roll of the picture while the scope is held still. The fat tags on the sigmoid, which were separate lumps beside the bowel, and their texture. The bladder's own texture, which showed as tiles. 1.2's sparse vessels (seven large trees to a tile of the wall, each with its vein). The gap between the utero-ovarian ligament and the ovary. A fault the still picture brought out: with the scope exactly on the midline, a click on the midline of the uterus or the bladder could fall through the seam of its surface onto what lay behind | https://phillintheblank.github.io/TLH/ |
+| 1.2 | The anatomy case's **pelvic brim re-laid** against published measurements and an open reference model. The common iliac artery now divides 3 cm from the middle of the promontory (it was 6 to 7 cm away, out on the lateral wall), with the ureter crossing it there, the internal iliac artery turning down from it, and the infundibulopelvic ligament crossing the external iliac artery 2 to 3 cm lateral to the ureter. **Three more structures** (50 in all): the posterior division of the internal iliac artery, about 3 cm below the bifurcation; and, in front of the sacrum, the left common iliac vein and the superior hypogastric plexus, shown through a second window in the peritoneum, with the aorta, the vena cava, the right common iliac vein and the middle sacral vessels named when pointed at. The **hypogastric nerve** as a band 3.5 mm wide, from where the plexus divides 2 cm below the promontory to the lateral side of the uterosacral ligament. The sidewall triangle as peritoneum lying on the wall. **A new look for the tissue, in every case:** fat showing through the peritoneum of the pelvic wall, more in some regions than others; surface vessels as a few branching trees, each artery with its vein beside it; arteries pale pink, veins dark blue-grey and flatter than their arteries; ovaries with follicles; fat tags and a second band on the sigmoid; small bowel and omentum above the brim. Build 1.1's page kept under `/v1.1/` | The brim as 1.1 laid it: the bifurcation, the ureter's crossing and the end of the infundibulopelvic ligament together on the lateral wall, the common iliac artery sweeping 8 cm across the back wall to reach them, and a hypogastric nerve 2 mm wide that began above the promontory. The dense, even net of fine vessels on the wall, the uterus, the bladder, the broad ligament, the bowel and the fat (the old way of drawing vessels is kept only for the cords and three small textures). The saturated red and purple of the arteries and veins. The chalk-white, smooth ovary. The roof of the broad ligament as a tent beyond the ovary in the anatomy case, and lifting the ovary to show the ureter on the sidewall (the adnexa are held against the sidewall instead). With a sidewall opened, the fold of the infundibulopelvic ligament (its vessels stay as a cord) | https://phillintheblank.github.io/TLH/v1.2/ |
 | 1.1 | A seventh case, pelvic anatomy, which is not an operation: 47 structures of the normal pelvis in two tiers (29 at the surface, 18 under the peritoneum of the sidewall) with where each is, how to know it and why it matters; a tour, and two tests of the learner (*Find it*, by a click on the structure, and *Name it*, from four names, with eight questions on how structures lie to one another) that end in results by region. The retroperitoneum of each sidewall, drawn under the peritoneum and shown by opening a window in it: the iliac vessels and their division, the internal iliac vessels, the obliterated umbilical artery, the obturator nerve and vessels, the hypogastric nerve, the ureter's whole pelvic course, the deep uterine vein, the cardinal ligament and the four spaces. The folds of the anterior wall, psoas, the genitofemoral nerve and the promontory. A map of where the scope is looking. A case can now have choices on the start sheet, its own controls list, its own words on the step card and the results, a single pointing instrument, and answers to choose from | Nothing from the six operations. In the code: the step card's and the debrief's fixed wording (*Step*, *Pearl*, *Deductions* and the rest are now each case's to set), the list of steps built inside the case chooser (now its own function), and the assumption that every case has two working instruments and a choice of depth | https://phillintheblank.github.io/TLH/v1.1/ |
 | Lab 0.3 | The lab corrected by a surgeon after playing 0.2. **Peritoneum** stretches and does not tear: a shaft pushed against the edge of an opening stretches the edge aside, and the opening is made longer only by cutting, a bite at a time, coagulated first or cold. It resists stretch and not compression, so it gathers where 0.2's buckled. **The adnexa move:** the medial edge of the opening held in the Maryland and drawn medially takes the IP ligament, the ovary and the tube with it and opens the space. **The round ligament** can be coagulated and divided where the trainee chooses; its stumps draw apart and the peritoneum along it hangs free. **Anatomy:** the internal iliac artery divides into a posterior and an anterior division; the umbilical artery is the anterior division's first branch, open as far as two superior vesical arteries and then the obliterated cord, which runs beside the bladder a centimetre off the wall and climbs the anterior wall as the medial umbilical fold to the umbilicus, with the left fold and the median fold; an obturator artery and vein under the nerve. **Spaces:** web laid across the lateral pararectal space and the lateral and medial paravesical spaces, each measured. **Names:** with labels on every structure and space is named, 41 names, grey until uncovered, kept off one another. The web is about a third denser (7,487 threads, 7,904 fibrils). The scope goes in to 2 cm | Tearing: an opening no longer widens when an instrument is pushed through its edge, and blunt widening is no longer counted. The deduction for peritoneum cut without coagulating it, and most of its bleeding. The pin that held the ovary and its ligament still. The rule that named a structure only once it was uncovered. The single internal iliac artery that ended at the uterine artery, and the obliterated umbilical artery that ran along the wall from there | https://phillintheblank.github.io/TLH/lab/ |
 | Lab 0.2 | The lab's tissue reworked after it was first played. Under the peritoneum there is loose areolar tissue and nothing else: a web of 5,774 fine threads, with 5,244 finer fibrils drawn between them, from the peritoneum to the wall and over every vessel, every nerve and the ureter. It parts very easily: any instrument moved under the peritoneum parts what is within 5.5 mm of its tip and 3.5 mm of its jaws, and jaws opened in it clear a wider space. 16 of the threads are small vessels, which stand until they are met squarely. The peritoneum is taut: it tents round the jaws that lift it, lies back within a tenth of a second without swinging, and left alone is exactly still. What moves it is an instrument, the pulse of the arteries under it (0.5 mm) and the ureter's peristalsis (0.8 mm), and nothing else. The sidewall's peritoneum has no fat showing through it. The pararectal space's measure is now played by the scripted dissection. A correction: the blade fired with the closed jaws against the ureter divides it, where in Lab 0.1 it could miss by a millimetre | All the fat: about 550 lobules, the rules that kept them under the peritoneum and off the ureter, and the working loose of each. The 346 areolar strands of Lab 0.1. Weight: nothing in the lab's solver has any now, and the sheet no longer sags or drifts at rest. The deduction for strands torn by traction, and its line in the debrief. A lobule of fat that showed outside the peritoneum in Lab 0.1 | https://phillintheblank.github.io/TLH/lab/v0.2/ |
@@ -408,7 +411,7 @@ Each build's source is kept on a `checkpoint/…` branch (`checkpoint/v0.1-hands
 `checkpoint/v0.3a-depth`, `checkpoint/v0.3b-handdepth`, `checkpoint/v0.3c-assist`, `checkpoint/v0.4-twocam`,
 `checkpoint/v0.5-myomectomy`, `checkpoint/v0.6-ectopic`, `checkpoint/v0.7-cystectomy`,
 `checkpoint/v0.8-sacrocolpopexy`, `checkpoint/v0.9-tlh-order`, `checkpoint/v0.10-tlh-corrections`, `checkpoint/v1.0-tlh-review`,
-`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
+`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/v1.3-surface-and-bowel`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
 (the lab's under `docs/lab/`).
 
 Each build removes what it replaces. Size is tracked, with no target. Builds 0.5 to 0.7 each grew by a whole case
@@ -422,8 +425,12 @@ have, and carries the text for 47 structures. The rest of its growth is the wind
 interface needed for a case that is not an operation. Build 1.2 added 168 lines and no case: 65 in the anatomy
 case (752 lines now: the brim's new layout, three structures and the window in front of the sacrum), 49 in the
 materials (branching vessels, the fat under the peritoneum) and 53 in the shared pelvis (the ovaries' follicles, the
-sigmoid's fat tags, small bowel and omentum). (The review site, added between the two builds, is 111 of
-the source lines and 55 of the test lines.)
+sigmoid's fat tags, small bowel and omentum). Build 1.3 added 76 lines and no case: 26 in the shared pelvis (the
+cecum, ileum and appendix, the mesocolon, the fat pads in the sigmoid's wall, less the fat tags), 23 in the anatomy
+case (775 lines now: four structures, a view, and what the mesocolon rides over), 15 in the materials (the finer
+layer of vessels, fat in the bowel's wall, less two textures), 9 in the tube that can swell, and 3 in the scope and
+in how a click is aimed. (The review site, added between builds 1.0 and 1.1, is
+111 of the source lines and 55 of the test lines.)
 
 | Build | Source (`src/`) | Tests (`test/`) | Built page |
 |---|---|---|---|
@@ -438,6 +445,7 @@ the source lines and 55 of the test lines.)
 | 1.0 | 5,884 lines | 1,851 lines | 471 KB |
 | 1.1 | 6,762 lines | 2,145 lines | 557 KB |
 | 1.2 | 6,930 lines | 2,147 lines | 579 KB |
+| 1.3 | 7,006 lines | 2,151 lines | 590 KB |
 
 The lab is counted apart, since it adds a page and takes nothing from the simulator's. Lab 0.2 took out the fat and
 put in the web, and is the longer for it; Lab 0.3 added anatomy, spaces and names:
@@ -755,11 +763,25 @@ settings under its own names in the browser's storage, so it and the simulator d
   and the presacral veins are not drawn.
 - The fat under the peritoneum is colour only: it is laid by region with a slow noise, has no thickness, and cannot
   be dissected. The opened sidewall is still clean, with no areolar strands and no fat: they were left out on purpose,
-  so that its structures stay easy to tell apart. The small bowel and the omentum are scenery above the brim: they
-  are named when pointed at and energy on the bowel counts as a bowel injury, but they cannot be moved. The
-  sigmoid's fat tags are fixed to it. The follicles on each ovary are placed at random and do not change.
-- The new look of the tissue was judged by its author against frames from two operative videos. No surgeon has
-  reviewed it yet.
+  so that its structures stay easy to tell apart. The fat of the sigmoid and the cecum is a swelling of the bowel's
+  own wall with a change of colour: it cannot be lifted or divided, and there are no separate epiploic appendages.
+  The sigmoid's mesocolon is one flat sheet of fat from the bowel to a fixed root on the back wall; in the anatomy
+  case it rides over the left ureter and common iliac artery and goes with the sigmoid when that is swept aside. The
+  follicles on each ovary are placed at random and do not change.
+- The bowel above the brim is scenery: the small bowel, the omentum, the cecum, the terminal ileum and the appendix
+  are named when pointed at (the last three are structures of the anatomy case) and energy on bowel counts as a bowel
+  injury, but none of it can be moved. It is part of the shared pelvis, so it is there in every case. The cecum's pole lies
+  about 4 cm above the level of the promontory, clear of where the right ureter crosses the brim in the other cases.
+  The appendix is drawn in one position, below the cecum on psoas with its tip toward the brim, and not hanging over
+  the brim into the pelvis, where it would have covered the ureter's crossing. There is no ileocecal fold and no mesoappendix.
+- The scope pivots at the umbilical port with a fixed angle of view. Drawn right back it cannot show the whole
+  pelvis and the bowel together, so it looks more toward the head: the uterus stays in the picture, the edge of the
+  small bowel and of the omentum come into the bottom of it, and the bladder leaves the top. Looking further down
+  (the arrow keys) shows more of the bowel.
+- The look of the tissue was corrected once by a surgeon, on Build 1.2, with four operative photographs. How 1.3
+  answers that (how dense the surface vessels are and where, the fat of the sigmoid, the bladder) was judged by its
+  author against those photographs and has not yet been seen by him. The finer layer of vessels is laid by region
+  with a slow noise, not along real vascular territories.
 - Its retroperitoneum is shown, not dissected: a window opens in the peritoneum of the sidewall and what is under it
   is already clean. The floor under the window is a shallow bed with three hollows, so the spaces are flatter than
   they are in a patient, and each is drawn as an outlined region on that floor between the cords that bound it. The
@@ -856,8 +878,10 @@ settings under its own names in the browser's storage, so it and the simulator d
     taken down by holding an instrument at its edge, corrected after he played it, and made ready for colleagues to
     review as 1.0 (done)
 12. Pelvic anatomy as a case of its own: the surface and the retroperitoneum of the sidewall, to tour, find and
-    name (1.1; its brim re-laid against measurements and the look of the tissue changed in 1.2, this build). Still to
-    come in it: the shared pelvis brought to measured size (the length of the sidewall, the distance between the
+    name (1.1; its brim re-laid against measurements and the look of the tissue changed in 1.2; the surface
+    corrected against photographs, the bowel above the brim and the superior vesical artery in 1.3, this build). Still to
+    come in it: the other branches of the anterior division held back from 1.3 (the vaginal artery, the middle rectal
+    artery, and the stem that ends as the internal pudendal and inferior gluteal arteries), the shared pelvis brought to measured size (the length of the sidewall, the distance between the
     deep rings), areolar tissue and fat in the opened sidewall, a round scope field with darker edges, the third tier of the structure list (the nerves and deeper spaces of
     nerve-sparing and oncologic dissection), anatomic variants, and opening the retroperitoneum by dissection
     instead of a window
@@ -895,15 +919,21 @@ the files in `src/lab/`, with what is between `<!--@lab-->` markers in the templ
 built page under `docs/lab/` (`docs/lab/v0.1/`, `docs/lab/v0.2/`), which the build does not touch.
 `test/check.mjs` checks all three pages' scripts, that the review page and the lab page have every element their
 scripts look up and no hand-control code, that the simulator's page and the review site's page come out of the
-build exactly as they did at Build 1.2 (so that work on the lab, or on one of them, is seen to leave the other
-alone), and that Builds 1.0 and 1.1 and Labs 0.1 and 0.2 are kept as they were published.
+build exactly as they did at Build 1.3 (so that work on the lab, or on one of them, is seen to leave the other
+alone), and that Builds 1.0, 1.1 and 1.2 and Labs 0.1 and 0.2 are kept as they were published.
 
-Builds 1.1 and 1.2 changed files that all three pages share (1.1: the wall's material, picking, the step card and
-the results; 1.2: the tissue's textures and colours, the ovaries, the sigmoid, and small bowel and omentum above the brim).
+Builds 1.1, 1.2 and 1.3 changed files that all three pages share (1.1: the wall's material, picking, the step card and
+the results; 1.2: the tissue's textures and colours, the ovaries, the sigmoid, and small bowel and omentum above the brim;
+1.3: the surface vessels, the bladder's and the sigmoid's materials, the ovary's seat on its ligaments, the bowel above the
+brim, a scope that holds still, and how a click is aimed).
 So the review site's page as it now comes out of the build is no longer Review 1.0 byte for byte: laparoscape.com
 still carries Review 1.0 as published, the hysterectomy's tests pass on the new page, and it goes out only with the
 next review round. The lab's page in `docs/lab/` is likewise Lab 0.3 as it was published, built before those
-changes: the lab's tests pass on a page built with them, and the next lab build will carry them.
+changes, and the next lab build will carry them. On a lab page built with 1.3's changes the lab's play-through
+scores 100 and 56 of its 57 checks pass. The one that fails is the traction check (`lab.mjs`, *peritoneum pulled too
+far comes out of the jaws*): with the fimbriae now 2 cm off the ovary, the right tube crosses the line from the left
+port to the spot on the sidewall that the check grasps (node 33, 12), so the Maryland meets the tube first. The next
+lab build has to grasp somewhere else in that check or hold the adnexa aside first.
 
 Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <script>`):
 
@@ -929,7 +959,9 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   two hands cannot cross: the idle one goes back to its own side first, and one that is holding clutches back still
   pinched. When tremor breaks a contact it has just made, it closes the last few millimetres again. `flow.mjs`
   pinches for the cut blade only once the jaws sit steady on the sealed zone, and opens a grasper that closed on
-  nothing.
+  nothing. By hand it gives a spot nine tries before it calls the play-through stuck (five with the mouse): at the
+  front of the cup rim the scripted hand slides past the rim several times running, six on Build 1.2's page, and with
+  the picture now still, sometimes seven.
 - `test/steps/bimanual.mjs` checks two-handed behaviour with one camera: simultaneous motion, traction with one hand
   while the other seals, the clutch, a lost hand and tracking jitter.
 - `test/steps/tlh.mjs` checks the total hysterectomy's order and mechanics: a side at a time, the ovary lifting
@@ -968,7 +1000,7 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   arriving, bites that fix nothing, a needle into the rectum or the bladder, each leaf fixed, tension, a second
   suture on top of the first, a bite at the medial edge of the mesh, a bite at the disc, the peritoneal closure and
   what it covers, the low-pressure check, the debrief, and the pelvis put back on leaving the case.
-- `test/steps/anat.mjs` checks the anatomy case's table of 50 structures, its start sheet, and the tour on both
+- `test/steps/anat.mjs` checks the anatomy case's table of 54 structures, its start sheet, and the tour on both
   sides: for every structure, in the tour's view and again in the view it is asked for in, that its mark is in the
   picture, that the scope sees it there, that a click on the mark falls on the structure itself, and that it stands
   clear of the other marks in the view. Then the window in the peritoneum (and that what lies under it cannot be

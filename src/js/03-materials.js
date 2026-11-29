@@ -113,11 +113,11 @@ function tissueTex(o) {
   const cv = mkCanvas(S), g = cv.getContext('2d');
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cv0, 0, 0, S, S);
   const R = prng(seed * 7 + 3), k = S / 512;
-  if (o.trees || o.recta) { // a few branching vessels, each artery with its vein beside it, and a little capillary blush
+  if (o.trees || o.recta) { // fine branching vessels that cross one another into a loose net; the few larger ones (o.big) have a vein beside them
     const vc = o.vcol || [128, 24, 40], a = o.va || 0.5, rgba = (c, al) => 'rgba(' + c.join(',') + ',' + al.toFixed(3) + ')';
     for (let i = 0; i < (o.trees || 0); i++) {
-      const x = R() * S, y = R() * S, ang = R() * TAU, w = (o.tw || 2.4) * k * (0.7 + 0.6 * R()), len = (o.tlen || 0.45) * S * (0.6 + 0.8 * R()), sd = seed * 977 + i * 31 + 1, off = w * 1.15;
-      if (o.tvein) drawTree(g, S, prng(sd), x, y, ang, w * 1.35, len, o.tdepth || 3, rgba(o.tvein, a * 0.62), o.wig || 1, 1, off * Math.cos(ang + 1.3), off * Math.sin(ang + 1.3));
+      const big = i < (o.big || 0), x = R() * S, y = R() * S, ang = R() * TAU, w = (o.tw || 2.4) * k * (0.7 + 0.6 * R()) * (big ? 1.8 : 1), len = (o.tlen || 0.45) * S * (0.6 + 0.8 * R()) * (big ? 1.3 : 1), sd = seed * 977 + i * 31 + 1, off = w * 1.15;
+      if (o.tvein && big) drawTree(g, S, prng(sd), x, y, ang, w * 1.35, len, o.tdepth || 3, rgba(o.tvein, a * 0.62), o.wig || 1, 1, off * Math.cos(ang + 1.3), off * Math.sin(ang + 1.3));
       drawTree(g, S, prng(sd), x, y, ang, w, len, o.tdepth || 3, rgba(vc, a * 0.14), o.wig || 1, 3.2);
       drawTree(g, S, prng(sd), x, y, ang, w, len, o.tdepth || 3, rgba(vc, a), o.wig || 1, 1);
     }
@@ -191,15 +191,18 @@ const WEB = (function () {
 function rep(t, x, y) { const c = t.clone(); c.repeat.set(x, y); c.needsUpdate = true; return c; }
 
 const TEX = {
-  uterus: tissueTex({ seed: 3, base: [214, 138, 138], dark: [180, 100, 112], pale: [234, 192, 180], paleAmt: 0.6, trees: 7, tw: 1.5, tlen: 0.3, tdepth: 2, vcol: [132, 22, 40], va: 0.46, tvein: [96, 60, 116], caps: 12 }),
+  uterus: tissueTex({ seed: 3, base: [214, 138, 138], dark: [180, 100, 112], pale: [234, 192, 180], paleAmt: 0.6, trees: 8, tw: 0.9, tlen: 0.26, tdepth: 3, vcol: [150, 30, 44], va: 0.4, caps: 10 }),
   // The peritoneum of the pelvic wall is thin and clear: perit is its colour over muscle and fascia, peritFat over fat.
   // The two carry the same vessels (the same seed), so the wall's material can pass from one to the other by region.
-  perit: tissueTex({ seed: 8, base: [224, 164, 158], dark: [198, 128, 124], mottle: 0.8, trees: 7, tw: 1.6, tlen: 0.42, vcol: [156, 44, 50], va: 0.4, tvein: [98, 74, 130], caps: 9 }),
-  peritFat: tissueTex({ seed: 8, base: [244, 212, 142], dark: [232, 188, 118], pale: [248, 228, 180], paleAmt: 0.45, mottle: 0.9, cells: 27, cellK: 0.2, cellCol: [222, 160, 104], veil: 0.2, trees: 7, tw: 1.6, tlen: 0.42, vcol: [156, 44, 50], va: 0.4, tvein: [98, 74, 130], caps: 9 }),
-  tag: tissueTex({ seed: 44, size: 256, base: [244, 216, 150], dark: [234, 194, 124], pale: [250, 232, 186], paleAmt: 0.4, mottle: 0.8, cells: 5, cellK: 0.1, cellCol: [224, 168, 112], veil: 0.14, caps: 2, vcol: [170, 60, 60], va: 0.3 }), // a lobule of fat in its own film of peritoneum
-  leaf: tissueTex({ seed: 14, base: [238, 190, 180], dark: [214, 150, 144], fat: [240, 206, 138], fatAmt: 0.5, fatTh: 0.6, cells: 20, trees: 5, tw: 1.8, tlen: 0.5, vcol: [140, 24, 36], va: 0.55, tvein: [92, 60, 120], caps: 9, trans: 0.85 }),
-  bladder: tissueTex({ seed: 21, base: [220, 146, 122], dark: [190, 106, 96], fat: [234, 194, 122], fatAmt: 0.58, fatTh: 0.52, cells: 22, trees: 7, tw: 2, tlen: 0.4, vcol: [144, 26, 34], va: 0.5, tvein: [92, 60, 116], caps: 12 }),
-  bowel: tissueTex({ seed: 29, base: [222, 158, 142], dark: [190, 116, 108], trees: 6, tw: 1.4, tlen: 0.3, tdepth: 2, vcol: [146, 34, 44], va: 0.45, caps: 14, stripe: [0, 0.31] }),
+  perit: tissueTex({ seed: 8, base: [224, 164, 158], dark: [198, 128, 124], mottle: 0.8, trees: 20, big: 3, tw: 1.0, tlen: 0.4, tdepth: 4, wig: 1.3, vcol: [172, 40, 46], va: 0.5, tvein: [98, 74, 130], caps: 14 }),
+  peritFat: tissueTex({ seed: 8, base: [244, 212, 142], dark: [232, 188, 118], pale: [248, 228, 180], paleAmt: 0.45, mottle: 0.9, cells: 27, cellK: 0.2, cellCol: [222, 160, 104], veil: 0.2, trees: 20, big: 3, tw: 1.0, tlen: 0.4, tdepth: 4, wig: 1.3, vcol: [172, 40, 46], va: 0.5, tvein: [98, 74, 130], caps: 14 }),
+  // A finer net of vessels, laid over the wall's own where they are thickest: beside the adnexa and in the cul-de-sac.
+  net: tissueTex({ seed: 61, size: 512, base: [255, 255, 255], dark: [250, 246, 246], mottle: 0.2, trees: 44, tw: 1.0, tlen: 0.3, tdepth: 3, wig: 1.6, vcol: [176, 44, 50], va: 0.5, caps: 26 }),
+  leaf: tissueTex({ seed: 14, base: [238, 190, 180], dark: [214, 150, 144], fat: [240, 206, 138], fatAmt: 0.5, fatTh: 0.6, cells: 20, trees: 14, big: 2, tw: 1.0, tlen: 0.45, tdepth: 4, wig: 1.3, vcol: [160, 28, 38], va: 0.55, tvein: [92, 60, 120], caps: 12, trans: 0.85 }),
+  // The colon's wall, and the fat that lies in it under the same serosa: the two carry the same vessels (the same
+  // seed), so the bowel's material passes from one to the other where its fat pads are.
+  bowel: tissueTex({ seed: 29, base: [222, 158, 142], dark: [190, 116, 108], trees: 12, tw: 0.9, tlen: 0.3, tdepth: 3, vcol: [150, 36, 44], va: 0.45, caps: 10, stripe: [0, 0.31] }),
+  bowelFat: tissueTex({ seed: 29, base: [244, 210, 138], dark: [230, 184, 112], pale: [250, 228, 178], paleAmt: 0.45, mottle: 0.9, cells: 9, cellK: 0.2, cellCol: [220, 156, 100], veil: 0.12, trees: 12, tw: 0.9, tlen: 0.3, tdepth: 3, vcol: [150, 36, 44], va: 0.45, caps: 10 }),
   sbowel: tissueTex({ seed: 31, size: 512, base: [228, 160, 148], dark: [206, 126, 120], pale: [240, 196, 186], paleAmt: 0.4, mottle: 0.6, recta: 6, vcol: [156, 60, 64], va: 0.3, caps: 6 }), // a loop of small bowel: smooth and pink, with fine vessels round it
   ovary: tissueTex({ seed: 35, base: [234, 204, 196], dark: [214, 168, 166], pale: [246, 234, 226], paleAmt: 0.5, vessels: 9, vw: 0.9, vcol: [172, 70, 80], va: 0.35, caps: 12 }),
   fat: tissueTex({ seed: 41, base: [244, 206, 118], dark: [224, 170, 86], cells: 14, trees: 4, tw: 1.3, tlen: 0.35, vcol: [164, 36, 36], va: 0.5, caps: 8, mottle: 0.9 }),
@@ -240,6 +243,17 @@ const TRI_MAP = `
 const TRI_FAT = `
 	vec4 triF = texture2D( fatMap, vOP.zy * triK.x ) * triW.x + texture2D( fatMap, vOP.xz * triK.x + 0.37 ) * triW.y + texture2D( fatMap, vOP.xy * triK.x + 0.71 ) * triW.z;
 	triC = mix( triC, triF, 0.86 * smoothstep( 0.3, 0.72, vFat + 0.3 * ( triF.g - 0.55 ) ) );`;
+// 6. The same, for a tissue whose colour map is laid by its own coordinates (the colon and its fat pads).
+const UV_FAT = `
+#ifdef USE_MAP
+	vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+	vec4 fatC = texture2D( fatMap, vMapUv );
+	diffuseColor *= mix( sampledDiffuseColor, fatC, 0.9 * smoothstep( 0.3, 0.72, vFat + 0.3 * ( fatC.g - 0.55 ) ) );
+#endif`;
+// 7. A finer net of vessels over the wall's own, as dense as the mesh's per-vertex `ves` value says.
+const TRI_VES = `
+	vec3 triV = texture2D( vesMap, vOP.zy * triK.x * 1.63 + 0.13 ).rgb * triW.x + texture2D( vesMap, vOP.xz * triK.x * 1.63 + 0.51 ).rgb * triW.y + texture2D( vesMap, vOP.xy * triK.x * 1.63 + 0.29 ).rgb * triW.z;
+	triC.rgb *= mix( vec3( 1.0 ), triV, vVes );`;
 // 3. Tissue dents under a pressing instrument tip: vertices near the contact are pushed along the shaft and their
 //    normals lean into the pit. One dent per hand: xyz = contact point, w = depth in cm (0 = none).
 const DENT = { pos: { value: [new THREE.Vector4(), new THREE.Vector4()] }, dir: { value: [new V3(0, 0, -1), new V3(0, 0, -1)] } };
@@ -297,18 +311,20 @@ function dentDepth(peel) {
   d.customProgramCacheKey = () => 'dent-depth' + (peel ? '-peel' : '');
   return d;
 }
-function tissueHook(tri, peel, fat) {
+function tissueHook(tri, peel, fat, ves) {
   return sh => {
     sh.uniforms.dent = DENT.pos; sh.uniforms.dentDir = DENT.dir;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float dry;\nvarying float vDry;' + DENT_PARS + (tri ? '\nvarying vec3 vOP;\nvarying vec3 vON;' : '') + (peel ? '\nvarying vec3 vWP;' : '') + (fat ? '\nattribute float fat;\nvarying float vFat;' : ''))
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float dry;\nvarying float vDry;' + DENT_PARS + (tri ? '\nvarying vec3 vOP;\nvarying vec3 vON;' : '') + (peel ? '\nvarying vec3 vWP;' : '') + (fat ? '\nattribute float fat;\nvarying float vFat;' : '') + (ves ? '\nattribute float ves;\nvarying float vVes;' : ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tvec3 dentOff = vec3( 0.0 );\n\tdentApply( position, dentOff, objectNormal );')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += dentOff;\n\tvDry = dry;' + (tri ? '\n\tvOP = position; vON = normal;' : '') + (peel ? PEEL_VERT : '') + (fat ? '\n\tvFat = fat;' : ''));
-    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDry;' + (tri ? TRI_PARS : '') + (peel ? PEEL_PARS : '') + (fat ? '\nuniform sampler2D fatMap; varying float vFat;' : ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += dentOff;\n\tvDry = dry;' + (tri ? '\n\tvOP = position; vON = normal;' : '') + (peel ? PEEL_VERT : '') + (fat ? '\n\tvFat = fat;' : '') + (ves ? '\n\tvVes = ves;' : ''));
+    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDry;' + (tri ? TRI_PARS : '') + (peel ? PEEL_PARS : '') + (fat ? '\nuniform sampler2D fatMap; varying float vFat;' : '') + (ves ? '\nuniform sampler2D vesMap; varying float vVes;' : ''))
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n\tmaterial.roughness = mix( material.roughness, 0.93, vDry );\n\t#ifdef USE_CLEARCOAT\n\t\tmaterial.clearcoat *= 1.0 - vDry;\n\t#endif');
+    if (fat) sh.uniforms.fatMap = { value: fat };
+    if (!tri && fat) f = f.replace('#include <map_fragment>', UV_FAT);
     if (tri) {
       sh.uniforms.triK = { value: new V3(tri.k, tri.n, tri.m) };
-      if (fat) sh.uniforms.fatMap = { value: fat };
-      f = f.replace('#include <map_fragment>', TRI_MAP + (fat ? TRI_FAT : '') + '\n\tdiffuseColor *= triC;')
+      if (ves) sh.uniforms.vesMap = { value: ves };
+      f = f.replace('#include <map_fragment>', TRI_MAP + (fat ? TRI_FAT : '') + (ves ? TRI_VES : '') + '\n\tdiffuseColor *= triC;')
         .replace('#include <normal_fragment_maps>', '\tnormal = triNormal( normalMap, triK.y, normalScale, 0.0, vec2( 0.0 ), triON, triW );')
         .replace('#include <clearcoat_normal_fragment_maps>', '\tclearcoatNormal = triNormal( clearcoatNormalMap, triK.z, clearcoatNormalScale, triK.z * 0.21, clearcoatNormalScale * 1.7, triON, triW );');
     }
@@ -325,25 +341,24 @@ function wet(o) {
     clearcoat: 1, clearcoatRoughness: 0.17, clearcoatNormalMap: rep(NRM.micro, mr[0], mr[1]), clearcoatNormalScale: new V2(ms, ms),
     normalMap: rep(base, br[0], br[1]), normalScale: new V2(bs, bs)
   }, o);
-  delete p.mr; delete p.ms; delete p.relief; delete p.bs; delete p.br; delete p.tri; delete p.peel; delete p.fat;
+  delete p.mr; delete p.ms; delete p.relief; delete p.bs; delete p.br; delete p.tri; delete p.peel; delete p.fat; delete p.ves;
   if (o.peel) { p.alphaTest = 0.5; p.alphaToCoverage = true; }
   const m = new THREE.MeshPhysicalMaterial(p);
-  m.onBeforeCompile = tissueHook(o.tri, o.peel, o.fat); m.customProgramCacheKey = () => (o.tri ? 'tissue-tri' : 'tissue') + (o.peel ? '-peel' : '') + (o.fat ? '-fat' : '');
+  m.onBeforeCompile = tissueHook(o.tri, o.peel, o.fat, o.ves); m.customProgramCacheKey = () => (o.tri ? 'tissue-tri' : 'tissue') + (o.peel ? '-peel' : '') + (o.fat ? '-fat' : '') + (o.ves ? '-ves' : '');
   m.userData.depth = dentDepth(o.peel);
   return m;
 }
 const MAT = {
   uterus: wet({ map: TEX.uterus, tri: { k: 0.2, n: 0.3, m: 1 }, bs: 0.6 }),
-  perit: wet({ map: TEX.perit, tri: { k: 0.1, n: 0.3, m: 1 }, bs: 0.8, fat: TEX.peritFat }),
-  bowl: wet({ map: TEX.perit, tri: { k: 0.1, n: 0.3, m: 1 }, bs: 0.8, peel: true, fat: TEX.peritFat }), // the pelvic wall's peritoneum, which a case may open as a window
+  perit: wet({ map: TEX.perit, tri: { k: 0.1, n: 0.3, m: 1 }, bs: 0.8, fat: TEX.peritFat, ves: TEX.net }),
+  bowl: wet({ map: TEX.perit, tri: { k: 0.1, n: 0.3, m: 1 }, bs: 0.8, peel: true, fat: TEX.peritFat, ves: TEX.net }), // the pelvic wall's peritoneum, which a case may open as a window
   leaf: wet({ map: TEX.leaf, side: THREE.DoubleSide, mr: [4, 4], bs: 0.4, roughness: 0.5, transmission: 0.45, transmissionMap: TEX.leaf.userData.trans, thickness: 0, ior: 1.4 }),
-  bladder: wet({ map: TEX.bladder, tri: { k: 0.16, n: 0.45, m: 1 }, relief: NRM.fat, bs: 0.5 }),
-  bowel: wet({ map: TEX.bowel, mr: [8, 5], br: [2, 2], bs: 0.8 }),
+  bladder: wet({ map: TEX.leaf, tri: { k: 0.15, n: 0.3, m: 1 }, bs: 0.5 }), // the bladder is a bulge under the same peritoneum as the vesicouterine fold
+  bowel: wet({ map: TEX.bowel, mr: [8, 5], br: [2, 2], bs: 0.8, fat: TEX.bowelFat }),
   sbowel: wet({ map: TEX.sbowel, mr: [6, 14], br: [2, 6], bs: 0.45, roughness: 0.5 }),
   ovary: wet({ map: TEX.ovary, tri: { k: 0.35, n: 0.8, m: 1 }, bs: 1.1, clearcoatRoughness: 0.22 }),
   fat: wet({ map: TEX.fat, side: THREE.DoubleSide, mr: [4, 3], relief: NRM.fat, br: [2.5, 2], bs: 1.2, roughness: 0.55 }),
-  fatP: wet({ map: TEX.peritFat, side: THREE.DoubleSide, mr: [3, 3], relief: NRM.fat, br: [1.5, 1.5], bs: 0.9, roughness: 0.5 }), // fat in its own film of peritoneum: the omentum
-  tag: wet({ map: TEX.tag, side: THREE.DoubleSide, mr: [1.5, 1.5], bs: 0.35, roughness: 0.5 }), // and the sigmoid's fat tags
+  fatP: wet({ map: TEX.peritFat, side: THREE.DoubleSide, mr: [3, 3], bs: 0.5, roughness: 0.5 }), // fat in its own film of peritoneum: the omentum, the mesocolon
   card: wet({ map: TEX.card, side: THREE.DoubleSide, mr: [4, 3], relief: NRM.fiber, br: [1, 1], bs: 0.8, transmission: 0.35, transmissionMap: TEX.card.userData.trans, thickness: 0, ior: 1.4 }),
   vag: wet({ map: TEX.vag, side: THREE.DoubleSide, mr: [4, 6], bs: 0.6 }),
   wall: wet({ map: TEX.uterus, tri: { k: 0.2, n: 0.3, m: 1 }, bs: 0.6, side: THREE.DoubleSide }), // uterine wall seen from both faces, where it has been opened

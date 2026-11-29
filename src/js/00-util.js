@@ -103,6 +103,10 @@ class Tube {
     this.pts = vecArr(n); this.ua = 0; this.ub = 1; this.on = true;
     this._T = new V3(); this._N = new V3(); this._B = new V3(); this._c = [1, 1, 1, 0];
   }
+  // A tube whose wall swells in places: fn(u, a) says how much (0..1) at u along it and a round it (0 on the side that
+  // faces up), h is the swelling's height as a fraction of the radius. The amount is also given to the material, per
+  // vertex, as `fat`: a bowel's fat pads lie under its own serosa.
+  swell(fn, h) { this.lobe = fn; this.lobeH = h; this.fat = new Float32Array(this.n * (this.m + 1)); this.geo.setAttribute('fat', new THREE.BufferAttribute(this.fat, 1)); return this; }
   // A: samples for u in [0,1]; radFn(u)->radius; colFn(u, c) optional, c = [r, g, b, dry]; flatK: second-axis scale;
   // nf(p, N) optional: sets N, the first axis, at p (a flat cord lying on a surface gives the surface's normal)
   set(A, ua, ub, radFn, colFn, flatK, nf) {
@@ -120,15 +124,20 @@ class Tube {
       const u = ua + ((ub - ua) * i) / (n - 1), r = radFn(u), rb = r * (flatK || 1);
       c[3] = 0; if (colFn) colFn(u, c); else { c[0] = c[1] = c[2] = 1; }
       for (let j = 0; j < cols; j++) {
-        const ph = (j / m) * TAU, cs = Math.cos(ph), sn = Math.sin(ph), k = (i * cols + j) * 3;
-        this.pos[k] = P[i].x + N.x * cs * r + B.x * sn * rb;
-        this.pos[k + 1] = P[i].y + N.y * cs * r + B.y * sn * rb;
-        this.pos[k + 2] = P[i].z + N.z * cs * r + B.z * sn * rb;
+        const ph = (j / m) * TAU, cs = Math.cos(ph), sn = Math.sin(ph), k = (i * cols + j) * 3, lb = this.lobe ? this.lobe(u, (j % m) / m) : 0, q = 1 + lb * (this.lobeH || 0);
+        if (this.lobe) this.fat[k / 3] = lb;
+        this.pos[k] = P[i].x + (N.x * cs * r + B.x * sn * rb) * q;
+        this.pos[k + 1] = P[i].y + (N.y * cs * r + B.y * sn * rb) * q;
+        this.pos[k + 2] = P[i].z + (N.z * cs * r + B.z * sn * rb) * q;
         this.nor[k] = N.x * cs + B.x * sn; this.nor[k + 1] = N.y * cs + B.y * sn; this.nor[k + 2] = N.z * cs + B.z * sn;
         this.col[k] = c[0]; this.col[k + 1] = c[1]; this.col[k + 2] = c[2]; this.dry[k / 3] = c[3];
       }
     }
     const at = this.geo.attributes; at.position.needsUpdate = true; at.normal.needsUpdate = true; at.color.needsUpdate = true; at.dry.needsUpdate = true;
+    if (this.lobe) { // a swollen wall is lit by its own shape; the two edges of the seam share one normal
+      this.geo.computeVertexNormals(); at.fat.needsUpdate = true;
+      for (let i = 0; i < n; i++) { const a = i * cols * 3, b = (i * cols + m) * 3; for (let d = 0; d < 3; d++) this.nor[a + d] = this.nor[b + d] = (this.nor[a + d] + this.nor[b + d]) * 0.5; }
+    }
   }
   uAt(vi) { return this.ua + ((this.ub - this.ua) * Math.floor(vi / (this.m + 1))) / (this.n - 1); }
 }

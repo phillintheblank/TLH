@@ -13,7 +13,7 @@ export default async function (page) {
   let m = await ev(() => { const s = window.__sim, ids = () => s.STEPS.map(x => x.q.id), views = () => s.STEPS.map(x => x.q.v + ':' + x.q.t); s.AX.fixed = false; s.startCase(false); const a = ids(), va = views(); s.startCase(false); const b = ids();
     const tiers = s.STEPS.map(x => x.q.t).join(''), blocks = va.filter((v, i) => i === 0 || v !== va[i - 1]).length; s.AX.fixed = true; s.AX.seed = 7; s.startCase(false);
     return { n: a.length, same: a.join() === b.join(), set: a.slice().sort().join() === b.slice().sort().join(), tiers: /^1+2+$/.test(tiers), blocks, views: new Set(va).size }; });
-  ok('Find it asks for all 50, in a fresh order each time, the surface before the retroperitoneum and one view at a time', m.n === 50 && !m.same && m.set && m.tiers && m.blocks === m.views, m);
+  ok('Find it asks for all 54, in a fresh order each time, the surface before the retroperitoneum and one view at a time', m.n === 54 && !m.same && m.set && m.tiers && m.blocks === m.views, m);
   await T(0.3);
   const box = await page.locator('#ov').boundingBox();
   const cur = () => ev(() => { const s = window.__sim, st = s.STEPS[s.S.step], V = new s.THREE.Vector3(), pr = s.proj(st.q.at(st.k, V).toArray()); s.ui();
@@ -50,12 +50,12 @@ export default async function (page) {
     right++; await away(); await T(1.6); d = await cur(); if (!d.ended && d.i !== c.i + 1) stuck.push(c.id); await T(2.6);
   }
   ok('the same structure on the other side is a miss, and says which side it was', !!side && side.state === 'ask' && side.tries === 1 && /That is the (left|right) /.test(side.toast) && side.then === 'found', side);
-  ok('every other structure is found first time by a click on its mark, in the view it is asked in', !wrong.length && right === 46, { right, wrong });
+  ok('every other structure is found first time by a click on its mark, in the view it is asked in', !wrong.length && right === 50, { right, wrong });
   ok('a right answer moves on by itself', !stuck.length, stuck);
   m = await ev(() => { const s = window.__sim, t = id => document.getElementById(id).textContent; return { ended: s.S.ended, shown: !document.getElementById('debrief').hidden, title: t('dbTitle'), grade: t('dbGrade'), score: t('dbScore'), heads: [0, 1, 2, 3].map(i => t('dbH' + i)), notes: [...document.querySelectorAll('#dbNotes li')].map(l => l.textContent), a: t('dbA'), b: [...document.querySelectorAll('#dbB .row')].map(r => r.textContent), cRows: document.querySelectorAll('#dbC .row').length, miss: document.querySelectorAll('.checklist li.miss').length }; });
-  ok('the results: 46 of 50 right first time, 92 of 100, with the four to revise and how each went', m.ended && m.shown && m.title === 'Results' && /^46 of 50 right first time\. Find it, both tiers\.$/.test(m.grade) && m.score === '92' && m.notes.length === 4 && m.notes.filter(n => /found after 1 miss/.test(n)).length === 2 && m.notes.filter(n => /shown after 3 misses/.test(n)).length === 1 && m.notes.filter(n => /: shown$/.test(n)).length === 1 && m.miss === 4, { grade: m.grade, score: m.score, notes: m.notes });
+  ok('the results: 50 of 54 right first time, 93 of 100, with the four to revise and how each went', m.ended && m.shown && m.title === 'Results' && /^50 of 54 right first time\. Find it, both tiers\.$/.test(m.grade) && m.score === '93' && m.notes.length === 4 && m.notes.filter(n => /found after 1 miss/.test(n)).length === 2 && m.notes.filter(n => /shown after 3 misses/.test(n)).length === 1 && m.notes.filter(n => /: shown$/.test(n)).length === 1 && m.miss === 4, { grade: m.grade, score: m.score, notes: m.notes });
   const sum = m.b.map(r => r.match(/(\d+) of (\d+)$/)).reduce((a, x) => [a[0] + +x[1], a[1] + +x[2]], [0, 0]);
-  ok('they are broken down by region, in the order of the tour, and by the slowest', m.heads.join() === 'To revise,Summary,By region,Slowest' && m.b.length === 9 && /^Uterus and adnexa/.test(m.b[0]) && /^Avascular spaces/.test(m.b[8]) && sum[0] === 46 && sum[1] === 50 && m.cRows === 6 && /Found after a miss2/.test(m.a) && /Shown2/.test(m.a), { regions: m.b, sum });
+  ok('they are broken down by region, in the order of the tour, and by the slowest', m.heads.join() === 'To revise,Summary,By region,Slowest' && m.b.length === 10 && /^Uterus and adnexa/.test(m.b[0]) && /^Avascular spaces/.test(m.b[9]) && sum[0] === 50 && sum[1] === 54 && m.cRows === 6 && /Found after a miss2/.test(m.a) && /Shown2/.test(m.a), { regions: m.b, sum });
   // ---- Name it ----
   await page.click('#dbRestart'); await page.waitForTimeout(60);
   await page.click('#caseOpts button:has-text("Name it")'); await page.click('#btnBegin'); await T(0.3);
@@ -64,7 +64,7 @@ export default async function (page) {
     return { i: s.S.step, n: s.STEPS.length, id: st.id, isQ: !!q.q, state: st.state, title: document.getElementById('stepTitle').textContent, ch, right: ch.findIndex(c => c.t === want), nRight: ch.filter(c => c.t === want).length, distinct: new Set(ch.map(c => c.t)).size, sided: ch.some(c => /^(Right|Left) /.test(c.t) && c.t !== 'Left common iliac vein'), names: s.AXS.map(x => x.n),
       inPic: pr.x > 16 && pr.x < el.width - 16 && pr.y > 16 && pr.y < el.height - 16, vis: !!q.area || s.visibleAt(p, 0.8), li: document.getElementById('cl-' + s.S.step).textContent.trim(), ended: s.S.ended, want, q: q.q || '' }; });
   await T(4.3); let it = await item();
-  ok('Name it has 58 items: the 50 structures and the 8 questions', it.n === 58 && await ev(() => window.__sim.STEPS.filter(x => x.q.q).length) === 8, { n: it.n });
+  ok('Name it has 62 items: the 54 structures and the 8 questions', it.n === 62 && await ev(() => window.__sim.STEPS.filter(x => x.q.q).length) === 8, { n: it.n });
   ok('a structure is marked and four names are offered; the list does not name it', it.title === (it.isQ ? it.q : 'What is the structure marked?') && it.ch.length === 4 && it.li === 'Structure 1', { title: it.title, ch: it.ch.map(c => c.t), li: it.li });
   // the first: a wrong name, by a click
   const w0 = (it.right + 1) % 4; await page.click('#stepChoices button:nth-child(' + (w0 + 1) + ')'); await T(0.2); let jt = await item();
@@ -85,12 +85,12 @@ export default async function (page) {
   ok('every item offers four different names, exactly one of them right; a structure\'s wrong names are other structures, without a side', !bad.length, bad);
   ok('what is asked about is in the picture and seen, every time', !hid.length, hid);
   ok('the eight questions are asked in words, where the structures they are about are in view', qs.length >= 7 && qs.every(x => x), { asked: qs.length });
-  ok('the right name, by a click or by its number, is marked right and moves on', !notRight.length && n === 56 && shown === 'shown', { n, notRight, shown });
+  ok('the right name, by a click or by its number, is marked right and moves on', !notRight.length && n === 60 && shown === 'shown', { n, notRight, shown });
   m = await ev(() => { const s = window.__sim, t = id => document.getElementById(id).textContent; return { ended: s.S.ended, grade: t('dbGrade'), score: t('dbScore'), notes: [...document.querySelectorAll('#dbNotes li')].map(l => l.textContent), a: t('dbA'), b: [...document.querySelectorAll('#dbB .row')].map(r => r.textContent), log: document.querySelectorAll('#dbLog li').length }; });
-  ok('the results: 56 of 58, 97 of 100, the wrong name that was given, and the questions as a region of their own', m.ended && /^56 of 58 right first time\. Name it, both tiers\.$/.test(m.grade) && m.score === '97' && m.notes.length === 2 && m.notes.some(x => /answered "/.test(x)) && m.notes.some(x => /: shown$/.test(x)) && m.b.length === 10 && /^Relationships/.test(m.b[9]) && /^Questions58/.test(m.a) && m.log === 58, { grade: m.grade, score: m.score, notes: m.notes, last: m.b[9] });
+  ok('the results: 60 of 62, 97 of 100, the wrong name that was given, and the questions as a region of their own', m.ended && /^60 of 62 right first time\. Name it, both tiers\.$/.test(m.grade) && m.score === '97' && m.notes.length === 2 && m.notes.some(x => /answered "/.test(x)) && m.notes.some(x => /: shown$/.test(x)) && m.b.length === 11 && /^Relationships/.test(m.b[10]) && /^Questions62/.test(m.a) && m.log === 62, { grade: m.grade, score: m.score, notes: m.notes, last: m.b[10] });
   // ---- one tier alone ----
   await page.click('#dbRestart'); await page.waitForTimeout(60); await page.click('#caseOpts button:has-text("Under the peritoneum")');
   m = await ev(() => { const s = window.__sim; return { n: s.STEPS.length, q: s.STEPS.filter(x => x.q.q).length, t: s.STEPS.every(x => x.q.t === 2), blurb: document.querySelector('#caseList .case.on span').textContent }; });
-  ok('Under the peritoneum alone: the 21 structures and the 5 questions about them', m.n === 26 && m.q === 5 && m.t, m);
+  ok('Under the peritoneum alone: the 22 structures and the 5 questions about them', m.n === 27 && m.q === 5 && m.t, m);
   await ev(() => { localStorage.removeItem('tlh.anat.v1'); });
 }

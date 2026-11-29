@@ -139,6 +139,8 @@ const CTRL = { mode: 'mouse' }; // 'mouse' | 'hands'
 // ---------- input + picking ----------
 const INP = { x: 0, y: 0, inside: false, down: false, ndc: new THREE.Vector2(0, 0), lock: false, noLock: false };
 const RAY = new THREE.Raycaster();
+// a line of sight that runs exactly along the seam of a surface can slip between the seam's two edges, and the scope on the midline looks straight down the midline seam of the uterus and the bladder: every such line is turned a ten-millionth off true, far less than can be seen
+function sight(rc, ndc) { rc.setFromCamera(ndc, camera); const d = rc.ray.direction; d.x += 1e-7; d.y += 6e-8; d.normalize(); return rc; }
 // Two ways of placing a tip.
 // Free depth: each instrument pivots about its port and its tip is a point in space that touches tissue only when it
 // is brought there. The mouse swings the instrument and the wheel slides it along its shaft. A hand moves the tip
@@ -183,7 +185,7 @@ function fillPick(h, hit) {
 function firstShown(hits, from = 0) { for (let i = 0; i < hits.length; i++) if (hits[i].distance >= from && solidHit(hits[i])) return hits[i]; return null; }
 function doPick(h) { // auto depth: what lies under this hand's pointer
   let hit = null;
-  if (h.ptr.on) { RAY.setFromCamera(h.ptr.ndc, camera); h.ray.copy(RAY.ray); hit = firstShown(RAY.intersectObjects(PICKS, false)); }
+  if (h.ptr.on) { sight(RAY, h.ptr.ndc); h.ray.copy(RAY.ray); hit = firstShown(RAY.intersectObjects(PICKS, false)); }
   fillPick(h, hit);
 }
 // When a pointer is over a working point of the current step (an incision line, the cup rim), the tip rides that
@@ -484,7 +486,7 @@ const _bp = new V3(), _bq = new V3(), _bc = new V3(), _b1 = new V3(), _b2 = new 
 // the visible surface in front of world point p, if it lies within maxD of p
 function surfaceNear(p, maxD, out) {
   _bq.copy(p).project(camera); if (_bq.z > 1 || Math.abs(_bq.x) > 1.05 || Math.abs(_bq.y) > 1.05) return false;
-  _bn.set(_bq.x, _bq.y); RAYB.setFromCamera(_bn, camera);
+  sight(RAYB, _bn.set(_bq.x, _bq.y));
   const hits = RAYB.intersectObjects(PICKS, false);
   for (let i = 0; i < hits.length; i++) if (shown(hits[i].object)) { if (hits[i].point.distanceTo(p) > maxD) return false; out.copy(hits[i].point); return true; }
   return false;

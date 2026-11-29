@@ -50,16 +50,17 @@ scene.environment = ENV; scene.environmentIntensity = 0.3;
 // ---------- camera rig (scope pivots at the umbilical port) ----------
 const CAM = { pivot: V(0, 9.2, 17.5), tgt: V(0, -1.2, -1), goal: V(0, -1.2, -1), pan: V(0, 0, 0), ins: 5.5, insGoal: 5.5, userIns: 0, dist: 12 };
 const _cd = new V3();
-const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; // less image grain for those who ask for less motion
+const rest = (a, b, k, dt) => { const v = damp(a, b, k, dt); return Math.abs(v - b) < 1e-5 ? b : v; }; // the scope comes fully to rest where it is sent, instead of creeping the last hair's breadth for ever: a view on the midline is then exactly on it
 function updateCamera(dt, t) {
-  const g = _cd.copy(CAM.goal).add(CAM.pan);
-  CAM.tgt.x = damp(CAM.tgt.x, g.x, 2.6, dt); CAM.tgt.y = damp(CAM.tgt.y, g.y, 2.6, dt); CAM.tgt.z = damp(CAM.tgt.z, g.z, 2.6, dt);
-  CAM.ins = damp(CAM.ins, clamp(CAM.insGoal + CAM.userIns, 1.5, 21), 3, dt);
-  const sway = REDUCED ? 0 : 1;
+  const g = _cd.copy(CAM.goal), lim = Math.min(4.5, CAM.insGoal - 0.4), back = lim > 1.6 ? sstep(lim, 1.5, clamp(CAM.insGoal + CAM.userIns, 1.5, 21)) : 0; // only the user's drawing back does it: a step's own view is left as the step set it
+  if (back > 0 && g.z < 8.1) { g.z = lerp(g.z, 8.1, back); g.y = lerp(g.y, -1.7, back); g.x = lerp(g.x, 0, 0.5 * back); } // drawn right back to the port, the scope looks more toward the head: the brim, and the bowel and omentum above it, come into the bottom of the picture
+  g.add(CAM.pan); // the arrow keys still look round from there
+  CAM.tgt.x = rest(CAM.tgt.x, g.x, 2.6, dt); CAM.tgt.y = rest(CAM.tgt.y, g.y, 2.6, dt); CAM.tgt.z = rest(CAM.tgt.z, g.z, 2.6, dt);
+  CAM.ins = rest(CAM.ins, clamp(CAM.insGoal + CAM.userIns, 1.5, 21), 3, dt);
   _cd.copy(CAM.tgt).sub(CAM.pivot).normalize();
   camera.position.copy(CAM.pivot).addScaledVector(_cd, CAM.ins);
-  camera.position.x += Math.sin(t * 0.9) * 0.035 * sway; camera.position.y += Math.sin(t * 1.3 + 1) * 0.03 * sway;
-  camera.up.set(Math.sin(t * 0.5) * 0.006 * sway, 1, 0);
+  camera.up.set(0, 1, 0); // the picture holds still: it moves only when the scope is moved or a step moves it
   camera.lookAt(CAM.tgt);
   camera.updateMatrixWorld(true);
   CAM.dist = camera.position.distanceTo(CAM.tgt);
