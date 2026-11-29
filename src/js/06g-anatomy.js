@@ -5,7 +5,8 @@
 // the avascular spaces). The retroperitoneum is shown by opening a window in the peritoneum, not by dissecting.
 const AX = {
   on: false, picks: [], c: { R: {}, L: {} }, win: {}, nCap: 0, shell: {}, dirty: true, sig: 0, sigP: 0, rv: 0, rvP: 0, blad: 0, bladP: 0, lift: null, sigKey: '',
-  mode: 'tour', set: 'all', seed: 1 // what the start sheet has chosen: tour | find | name, and surface | retro | all
+  mode: 'tour', set: 'all', seed: 1, // what the start sheet has chosen: tour | find | name, and surface | retro | all
+  path: [], figo: [], px: null, thru: 0 // and, for a tour, the findings to add to the pelvis and the fibroids' FIGO types; px: what draws and teaches them (06h-pathology.js); thru: the uterus seen through
 };
 const COLX = { nerve: C(240, 232, 204), perit: C(224, 164, 158), umb: C(214, 150, 132), urachus: C(226, 176, 160) };
 const _x1 = new V3(), _x2 = new V3(), _x3 = new V3(), _xs = new V3(), _xq = new V3();
@@ -227,7 +228,8 @@ function axShow(on) {
   AX.on = on;
   for (const m of AX.picks) { m.visible = on; const i = PICKS.indexOf(m); if (on && i < 0) PICKS.push(m); else if (!on && i >= 0) PICKS.splice(i, 1); }
   for (const k of ['R', 'L']) { URETER[k].tube.on = !on; AN['iliac' + k].ta.on = !on; AN['iliac' + k].tv.mesh.visible = !on; SIDEK[axS(k)].ipTo = on ? AX.ipTo[k] : null; if (!on) for (const p of ['antL', 'roofL', 'postL']) AN.side[k].st[p].mesh.visible = true; }
-  if (!on) { for (const k in AX.win) AX.win[k].g = AX.win[k].goal = 0; axWindows(); AX.sig = AX.sigP = AX.rv = AX.rvP = AX.blad = AX.bladP = 0; AX.lift = AX.tug = null; SC.rvs.mesh.visible = false; if (AX.sigKey) { AX.sigKey = ''; setRectum(); } }
+  if (!on) { for (const k in AX.win) AX.win[k].g = AX.win[k].goal = 0; axWindows(); AX.sig = AX.sigP = AX.rv = AX.rvP = AX.blad = AX.bladP = AX.thru = 0; AX.lift = AX.tug = null; SC.rvs.mesh.visible = false; if (AX.sigKey) { AX.sigKey = ''; setRectum(); } }
+  if (AX.px) AX.px.show(on);
   AX.dirty = true;
 }
 function axUpdate(dt, time) {
@@ -273,7 +275,8 @@ function axUpdate(dt, time) {
   AX.sigP = damp(AX.sigP, AX.sig, 3, dt); AX.rvP = damp(AX.rvP, AX.rv, 3, dt); const key = AX.sigP.toFixed(3) + '/' + AX.rvP.toFixed(3);
   if (key !== AX.sigKey) { AX.sigKey = key; const q = AX.sigP, r = AX.rvP; setRectum((i, p) => { const b = [0, 0, 0.25, 0.8, 1, 1, 0.8][i], m = [0, 0, 0, 0, 0.9, 2.4, 2.4][i]; if (m) { p.x += m; p.y = scFloor(p.x, p.z, 1.25, _x1).y; } // here it lies over the left brim, on the vessels and the ureter
     if (b && q > 0) { p.x += 4.6 * b * q; p.y = lerp(p.y, scFloor(p.x, p.z, 1.2, _x1).y, Math.min(1, b * q)); } if (i < 2) { p.y -= 0.7 * r; p.z -= 0.3 * r; } }, axUnderMeso); }
-  if (time - AXI.t > 0.12 || time < AXI.t) { AXI.t = time; axMap(); }
+  if (AX.px) AX.px.update(dt);
+  if (time - AXI.t > 0.12 || time < AXI.t) { AXI.t = time; axInset(); }
   SC.rvs.mesh.visible = AX.rvP > 0.02;
   if (SC.rvs.mesh.visible) SC.rvs.update((sx, v, o, c) => { scWall(lerp(-34, 34, sx), lerp(-0.3 - 2.6 * AX.rvP, -0.3, v), 0.035, o); edgeCol(c, 1, Math.max(Math.abs(2 * sx - 1), 1 - 2.2 * v)); c[1] *= 0.92; c[2] *= 0.88; });
 }
@@ -304,7 +307,7 @@ const AXV = {
 const AX_MID = { survey: 1, ant: 1, post: 1, prom: 1, pre: 1, rif: 1, vvs: 1, rvs: 1 }; // views that show both sides at once
 function axApply(v, k) { // set the pelvis for a view
   setPoseGoal(Object.assign({ yaw: 0, pitch: PITCH0, push: 0 }, v.pose));
-  AX.view = v; AX.vk = k; AX.peel = 1; AX.sig = +v.sig || 0; AX.lift = v.lift ? k : null; AX.tug = v.tug ? k : null; if (v.tug) AX.tugBy = v.tug; AX.blad = v.blad ? axS(k) : 0; AX.rv = v.rv ? 1 : 0;
+  AX.view = v; AX.vk = k; AX.peel = v.thru == null ? 1 : v.thru; AX.thru = v.thru || 0; AX.sig = +v.sig || 0; AX.lift = v.lift ? k : null; AX.tug = v.tug ? k : null; if (v.tug) AX.tugBy = v.tug; AX.blad = v.blad ? axS(k) : 0; AX.rv = v.rv ? 1 : 0;
   S.flapGoal = v.flap ? 1 : 0; for (const j of ['R', 'L']) { S.side[j].antGoal = S.side[j].vufGoal = v.flap ? 1 : 0; }
   for (const j in AX.win) AX.win[j].goal = axWinOf(v, k) === j ? 1 : 0;
 }
@@ -554,6 +557,7 @@ const axLow = t => t.charAt(0).toLowerCase() + t.slice(1);
 const axName = (q, k) => (q.bi && k ? CAP[k] + ' ' + axLow(q.n) : q.n);
 function axWhat(P) { // the name of whatever a pick is on
   if (!P.hit || !P.ent) return null;
+  const f = AX.px && AX.px.what(P); if (f) return f; // a finding that has been added to the pelvis
   const k = P.side || ((P.ent === 'uterus' ? axLoc(P).x : P.point.x) >= 0 ? 'R' : 'L');
   for (const q of AXS) if (q.hit(P, q.bi ? k : null)) return axName(q, k);
   const n = AXN[P.ent]; return !n ? null : typeof n === 'function' ? n(P.ent === 'retro' ? P : k) : n;
@@ -576,7 +580,7 @@ const AX_KEY = 'tlh.anat.v1', AX_VIEWS = Object.keys(AXV);
 function axRand(seed) { const r = prng(seed * 7919 + 13); return n => Math.floor(r() * n); }
 function axBuild() {
   const tiers = AX.set === 'surface' ? [1] : AX.set === 'retro' ? [2] : [1, 2], rnd = axRand(AX.seed), tour = AX.mode === 'tour';
-  let items = [];
+  let items = tour && AX.px ? AX.px.items().map(q => ({ q, k: null, note: null })) : []; // a tour begins with the findings that were added to its pelvis
   for (const q of AXS) if (tiers.includes(q.t)) {
     // a tour shows a structure on both sides where both are in view, otherwise on the right; a test asks for one side
     const k = !q.bi ? null : tour ? (AX_MID[q.v] ? null : AX.tourSide || 'R') : AX.testSide || (rnd(2) ? 'R' : 'L'); // tourSide, testSide: for the automated checks
@@ -598,7 +602,7 @@ function axBuild() {
 const axV = st => AXV[st.q.v](axS(st.k || 'R'), st.k || 'R');
 const axSides = st => (st.k ? [st.k] : st.q.bi ? ['R', 'L'] : [null]);
 function axGo(i) { if (i >= STEPS.length) { if (AX.mode === 'tour') { resetWorld(false); $('startCard').hidden = false; } else endCase(); } else if (i >= 0) enterStep(i); }
-function axPeelToggle() { const st = STEPS[S.step], v = axV(st); if (!v.win || AX.mode !== 'tour') return; AX.peel = AX.peel ? 0 : 1; AX.win[axWinOf(v, st.k || 'R')].goal = AX.peel; uiDirty(); }
+function axPeelToggle() { const st = STEPS[S.step], v = axV(st); if (!(v.win || v.thru != null) || AX.mode !== 'tour') return; AX.peel = AX.peel ? 0 : 1; if (v.win) AX.win[axWinOf(v, st.k || 'R')].goal = AX.peel; else AX.thru = AX.peel; uiDirty(); } // a view of the retroperitoneum has a window to shut and open; a view of a fibroid (thru) has the uterus to see through
 function axMarkList(i, res) { const li = $('cl-' + i); if (li) { li.querySelector('span').textContent = STEPS[i].short; STEPS[i].miss = !res.ok; } }
 function axStep(it, i, n) {
   const q = it.q, k = it.k, mode = AX.mode, nm = q.q ? q.a : axName(q, k), ref = q.q ? q.s : nm, last = i === n - 1; // nm: what is marked; ref: what the list and the results call this item
@@ -644,7 +648,7 @@ function axStep(it, i, n) {
     st.choices = () => it.opts.map((t, j) => ({ label: (j + 1) + '  ' + t, cls: st.state === 'ask' ? '' : t === it.right ? 'ok' : t === st.said ? 'no' : 'dim' }));
     st.choose = j => { if (st.state !== 'ask' || !it.opts[j]) return; st.said = it.opts[j]; if (st.said === it.right) st.settle(true); else st.settle(false, st.said); };
   } else if (mode === 'tour') {
-    st.choices = () => (axV(st).win ? [{ label: AX.peel ? 'Put the peritoneum back' : 'Open the peritoneum', cls: '' }] : []);
+    st.choices = () => { const v = axV(st); return v.win ? [{ label: AX.peel ? 'Put the peritoneum back' : 'Open the peritoneum', cls: '' }] : v.thru != null ? [{ label: AX.peel ? 'Show the surface, as the scope sees it' : 'See through the uterus', cls: '' }] : []; };
     st.choose = () => axPeelToggle();
   }
   return st;
@@ -668,7 +672,7 @@ function axMark(c, st, time, label, col) {
     let ax = 0, ay = 0, on = false;
     if (q.area) {
       const pts = q.area(k || 'R').map(p => project(p, { x: 0, y: 0, z: 0 })).filter(p => p.z < 1), h = axHull(pts);
-      if (h.length > 2) { c.beginPath(); h.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))); c.closePath(); c.fillStyle = 'rgba(' + rgb + ',0.2)'; c.fill(); c.setLineDash([5, 5]); c.strokeStyle = 'rgba(' + rgb + ',0.95)'; c.lineWidth = 2; c.stroke(); c.setLineDash([]); for (const p of h) { ax += p.x / h.length; ay += p.y / h.length; } on = true; }
+      if (h.length > 2) { c.beginPath(); h.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y))); c.closePath(); if (!q.rim) { c.fillStyle = 'rgba(' + rgb + ',0.2)'; c.fill(); } c.setLineDash([5, 5]); c.strokeStyle = 'rgba(' + rgb + ',0.95)'; c.lineWidth = 2; c.stroke(); c.setLineDash([]); for (const p of h) { ax += p.x / h.length; ay += p.y / h.length; } on = true; }
     } else {
       if (q.line) { const L = q.line(k); c.setLineDash([5, 6]); c.strokeStyle = 'rgba(' + rgb + ',0.9)'; c.lineWidth = 2.2; c.beginPath(); let pen = false; for (let j = 0; j <= 18; j++) { project(sampleArr(L[0], lerp(L[1], L[2], j / 18), _x1), _mp); if (_mp.z >= 1) { pen = false; continue; } pen ? c.lineTo(_mp.x, _mp.y) : c.moveTo(_mp.x, _mp.y); pen = true; } c.stroke(); c.setLineDash([]); }
       project(q.at(k, _x1), _mp); if (_mp.z < 1) { ax = clamp(_mp.x, 20, VW - 20); ay = clamp(_mp.y, 20, VH - 20); on = true; c.strokeStyle = 'rgba(' + rgb + ',1)'; c.lineWidth = 2.5; c.beginPath(); c.arc(ax, ay, 16 * pr, 0, TAU); c.stroke(); }
@@ -693,22 +697,35 @@ function axLabels() {
   const key = st.q.v + (st.k || ''); if (AXM.key === key) return AXM.list;
   AXM.key = key; AXM.list = [];
   for (const q of AXS) if (q.v === st.q.v && q !== st.q) for (const k of q.bi ? (AX_MID[q.v] ? ['R', 'L'] : [st.k || 'R']) : [null]) AXM.list.push([axName(q, AX_MID[q.v] ? k : null), () => q.at(k, _w)]);
+  if (AX.px) for (const q of AX.px.items()) if (q !== st.q) AXM.list.push([q.n, () => q.at(null, _w)]); // and the findings in the pelvis, wherever they are in view
   return AXM.list;
 }
 
 // ---------- where the scope is looking ----------
 // A small map beside the manipulator: the pelvis as the scope sees it from the port, drawn in outline, with a frame
 // round what the picture in hand shows. A laparoscope has no view from outside; this is what stands in for one.
-const AXI = { cv: $('axMap'), cam: null, t: -9, o: { x: 0, y: 0 } };
+const AXI = { cv: $('axMap'), W: 168, H: 112, cam: null, t: -9, o: { x: 0, y: 0 }, cap: document.querySelector('.axmap p') };
+AXI.cap0 = AXI.capNow = AXI.cap.innerHTML;
+function axPaper() { // the small drawing under the picture, wiped
+  const cv = AXI.cv, pr = Math.min(window.devicePixelRatio || 1, 2), c = cv.getContext('2d');
+  if (cv.width !== AXI.W * pr) { cv.width = AXI.W * pr; cv.height = AXI.H * pr; }
+  c.setTransform(pr, 0, 0, pr, 0, 0); c.clearRect(0, 0, AXI.W, AXI.H); c.lineJoin = c.lineCap = 'round'; c.lineWidth = 1;
+  return c;
+}
+// It is the map, unless the stop in hand has a drawing of its own to put there (q.inset, with its caption q.cap): a
+// fibroid's stop shows the uterus in section.
+function axInset() {
+  const q = S.running ? STEPS[S.step].q : null, own = q && q.inset ? q : null, cap = own ? own.cap : AXI.cap0;
+  if (AXI.capNow !== cap) { AXI.capNow = cap; AXI.cap.innerHTML = cap; }
+  if (own) own.inset(axPaper(), AXI.W, AXI.H); else axMap();
+}
 function axMap() {
-  const I = AXI, cv = I.cv, W = 168, H = 112, o = I.o, pr = Math.min(window.devicePixelRatio || 1, 2);
-  if (cv.width !== W * pr) { cv.width = W * pr; cv.height = H * pr; }
+  const I = AXI, W = I.W, H = I.H, o = I.o;
   if (!I.cam) { // the survey's own line of sight, from a little further back
     const v = AXV.survey(), g = _x1.set(v.g[0], v.g[1], v.g[2]), d = _x2.subVectors(g, CAM.pivot), L = d.length();
     I.cam = new THREE.PerspectiveCamera(camera.fov, W / H, 0.5, 90); I.cam.position.copy(CAM.pivot).addScaledVector(d, (L - v.d - 2.5) / L); I.cam.lookAt(g); I.cam.updateMatrixWorld(true);
   }
-  const c = cv.getContext('2d'), P = (p, first) => { _pv.copy(p).project(I.cam); o.x = ((_pv.x + 1) / 2) * W; o.y = ((1 - _pv.y) / 2) * H; first ? c.moveTo(o.x, o.y) : c.lineTo(o.x, o.y); };
-  c.setTransform(pr, 0, 0, pr, 0, 0); c.clearRect(0, 0, W, H); c.lineJoin = c.lineCap = 'round'; c.lineWidth = 1;
+  const c = axPaper(), P = (p, first) => { _pv.copy(p).project(I.cam); o.x = ((_pv.x + 1) / 2) * W; o.y = ((1 - _pv.y) / 2) * H; first ? c.moveTo(o.x, o.y) : c.lineTo(o.x, o.y); };
   // the pelvic wall at three levels, the rectosigmoid, the bladder
   c.strokeStyle = 'rgba(223,232,236,0.34)'; for (const z of [6, 0, -5.5]) { c.beginPath(); for (let i = 0; i <= 36; i++) P(bowlPoint(Math.cos((i / 36) * TAU), Math.sin((i / 36) * TAU), z, 0, _x1), !i); c.stroke(); }
   c.strokeStyle = 'rgba(205,150,140,0.75)'; c.lineWidth = 6; c.beginPath(); for (let i = 0; i <= 20; i++) P(sampleArr(AN.rectumArr, i / 20, _x1), !i); c.stroke();
@@ -744,19 +761,23 @@ function axDebrief(row) {
 }
 
 // ---------- the case ----------
-try { const o = JSON.parse(localStorage.getItem(AX_KEY) || 'null'); if (o && ['tour', 'find', 'name'].includes(o.mode)) AX.mode = o.mode; if (o && ['surface', 'retro', 'all'].includes(o.set)) AX.set = o.set; } catch (_) {}
-const axOpt = key => ({ get: () => AX[key], set(v) { AX[key] = v; try { localStorage.setItem(AX_KEY, JSON.stringify({ mode: AX.mode, set: AX.set })); } catch (_) {} axBuild(); } });
+try { const o = JSON.parse(localStorage.getItem(AX_KEY) || 'null'); if (o && ['tour', 'find', 'name'].includes(o.mode)) AX.mode = o.mode; if (o && ['surface', 'retro', 'all'].includes(o.set)) AX.set = o.set; for (const key of ['path', 'figo']) if (o && Array.isArray(o[key])) AX[key] = o[key].map(String); } catch (_) {}
+// A choice on the start sheet. In most rows one is chosen and AX[key] is that one; in a row where several may be chosen
+// at once (multi) each is put in or taken out, and AX[key] lists them.
+const axOpt = (key, multi) => ({ multi, get: () => AX[key], set(v) { if (!multi) AX[key] = v; else { const i = AX[key].indexOf(v); if (i < 0) AX[key].push(v); else AX[key].splice(i, 1); } try { localStorage.setItem(AX_KEY, JSON.stringify({ mode: AX.mode, set: AX.set, path: AX.path, figo: AX.figo })); } catch (_) {} axBuild(); } });
 axBuild();
+const AX_OPTS = [
+  Object.assign({ label: 'What to do', opts: [['tour', 'Tour', 'Each structure in turn, named, with where to find it and why it matters'], ['find', 'Find it', 'A structure is named: click on it in the picture'], ['name', 'Name it', 'A structure is marked: choose its name']] }, axOpt('mode')),
+  Object.assign({ label: 'Which structures', opts: [['surface', 'At the surface', AXS.filter(q => q.t === 1).length + ' structures seen without opening the peritoneum'], ['retro', 'Under the peritoneum', AXS.filter(q => q.t === 2).length + ' structures of the retroperitoneum: vessels, nerves, the ureter and the avascular spaces'], ['all', 'Both', 'All ' + AXS.length]] }, axOpt('set'))
+];
 const ANAT = {
   id: 'anat', name: 'Pelvic anatomy', tag: '', blurb: 'Find and name the pelvic structures a surgeon has to know on sight. ' + AXS.length + ' structures.', cls: 'anat',
   sub: 'A normal pelvis at laparoscopy: the surface, then the retroperitoneum of the sidewall.',
   brief: ['The scope is at the umbilicus, looking into the pelvis: her right is on the right of the screen. A uterine manipulator is in place. Nothing is operated on here: the scope and the uterus are moved for you from one view to the next, and you can move both yourself. A small map under the picture shows where in the pelvis the scope is looking.',
-    '<b>Tour</b> shows each structure in turn, with where to find it and why it matters. <b>Find it</b> names a structure and you click on it. <b>Name it</b> marks one and you choose its name; it also asks how structures lie to one another. Under the peritoneum, the sidewall is shown with its peritoneum opened as a window.'],
-  options: [
-    Object.assign({ label: 'What to do', opts: [['tour', 'Tour', 'Each structure in turn, named, with where to find it and why it matters'], ['find', 'Find it', 'A structure is named: click on it in the picture'], ['name', 'Name it', 'A structure is marked: choose its name']] }, axOpt('mode')),
-    Object.assign({ label: 'Which structures', opts: [['surface', 'At the surface', AXS.filter(q => q.t === 1).length + ' structures seen without opening the peritoneum'], ['retro', 'Under the peritoneum', AXS.filter(q => q.t === 2).length + ' structures of the retroperitoneum: vessels, nerves, the ureter and the avascular spaces'], ['all', 'Both', 'All ' + AXS.length]] }, axOpt('set'))
-  ],
-  help: [['Click', 'Find it: click on the structure asked for. Tour: click anything to name it.'], ['Point', 'Tour: the name of what is under the pointer is shown'], ['Space, Enter', 'Next'], ['B', 'Tour: back'], ['1 to 4', 'Name it: choose an answer'], ['P', 'Tour: put the peritoneum back, or open it again'], ['L', 'Tour: name everything in view'], ['G', 'Tour: hide or show the marks, to test yourself'], ['W A S D, Q E', 'Uterine manipulator: tilt, deviate, push cephalad'], ['Wheel, + and &minus;, arrows', 'Advance and aim the scope']],
+    '<b>Tour</b> shows each structure in turn, with where to find it and why it matters. <b>Find it</b> names a structure and you click on it. <b>Name it</b> marks one and you choose its name; it also asks how structures lie to one another. Under the peritoneum, the sidewall is shown with its peritoneum opened as a window.',
+    'A tour can also add <b>pathology</b> to the pelvis. For now that is fibroids, by FIGO type: choose Fibroids below, then any of the types. The tour begins with them, and where one does not show at the surface the uterus is seen through.'],
+  get options() { return AX_OPTS.concat(AX.mode === 'tour' && AX.px ? AX.px.options() : []); }, // pathology can be added to a tour, so its rows are offered once Tour is chosen
+  help: [['Click', 'Find it: click on the structure asked for. Tour: click anything to name it.'], ['Point', 'Tour: the name of what is under the pointer is shown'], ['Space, Enter', 'Next'], ['B', 'Tour: back'], ['1 to 4', 'Name it: choose an answer'], ['P', 'Tour: put the peritoneum back, or open it again. At a fibroid: see through the uterus, or show its surface again'], ['L', 'Tour: name everything in view'], ['G', 'Tour: hide or show the marks, to test yourself'], ['W A S D, Q E', 'Uterine manipulator: tilt, deviate, push cephalad'], ['Wheel, + and &minus;, arrows', 'Advance and aim the scope']],
   get steps() { return AX.steps; }, insts: ['suction'], hands: { L: 'suction', R: 'suction' }, pointer: true, noHands: true, warp: [0, 0], tipZ: 11, ureters: false, eblWarn: 1e9, needleHint: '',
   listTitle: 'Structures', stepWord: '', dbTitle: 'Results', pearlTag: 'Why it matters', dbHeads: ['To revise', 'Summary', 'By region', 'Slowest'], dbA: axSummary,
   state(s) { AX.res = []; AX.miss = null; AXM.key = ''; if (AX.mode !== 'tour' && !AX.fixed) AX.seed++; axBuild(); STEPS = AX.steps; buildChecklist(); }, // a test is in a fresh order each time

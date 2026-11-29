@@ -209,10 +209,10 @@ function buildCaseUI() {
     b.type = 'button'; b.id = 'inst-' + t; b.title = INST[t].name + '. ' + INST[t].use; b.addEventListener('click', () => setInst(ACTIVE, t)); tray.appendChild(b);
   });
   buildChecklist();
-  const opts = $('caseOpts'); opts.innerHTML = ''; // what the case lets the trainee choose before starting
+  const opts = $('caseOpts'); opts.innerHTML = ''; // what the case lets the trainee choose before starting: one of a row, or (multi) any number of it
   for (const o of CASE.options || []) {
     const r = el('div', 'optrow', '<span>' + o.label + '</span>');
-    for (const [v, t, tip] of o.opts) { const b = el('button', 'tog' + (o.get() === v ? ' on' : ''), t); b.type = 'button'; b.title = tip; b.setAttribute('aria-pressed', o.get() === v ? 'true' : 'false'); b.addEventListener('click', () => { o.set(v); setCase(CASE.id); }); r.appendChild(b); }
+    for (const [v, t, tip] of o.opts) { const on = o.multi ? o.get().includes(v) : o.get() === v, b = el('button', 'tog' + (on ? ' on' : ''), t); b.type = 'button'; b.title = tip; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.addEventListener('click', () => { o.set(v); setCase(CASE.id); }); r.appendChild(b); }
     opts.appendChild(r);
   }
   $('helpStd').hidden = !!CASE.help; $('helpCase').hidden = !CASE.help; // a case that is not an operation explains its own controls

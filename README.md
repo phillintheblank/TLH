@@ -15,7 +15,8 @@ share the one pelvis, and you choose between them on the start screen:
 - **Laparoscopic sacrocolpopexy**, which carries on from the supracervical hysterectomy in the same patient: a
   Y-shaped mesh from the vagina and cervix to the sacral promontory. 11 steps, five instruments.
 - **Pelvic anatomy**, which is not an operation: 54 structures of the normal pelvis, at the surface and under the
-  peritoneum of the sidewall and of the front of the sacrum, to be toured, found and named.
+  peritoneum of the sidewall and of the front of the sacrum, to be toured, found and named. A tour can add
+  pathology to the pelvis: so far fibroids, of any of the FIGO types.
 
 Two things set it apart. **Hand control:** cameras track both hands, each hand drives its own instrument at the
 same time, a pinch works the instrument, and an open, flat hand acts as a clutch. With two cameras a hand also
@@ -53,7 +54,8 @@ the vault on its probe), `+` and `-` advance and withdraw the scope, arrow keys 
 the bowel and omentum above it. The picture holds still unless the scope is moved or a step moves it. With the mouse, `Esc` frees the cursor for the panels and a click on the picture takes the instruments again.
 
 The anatomy case is played by pointing and has its own short list on its start sheet: click a structure, `Space` or
-`Enter` for the next, `B` back, `1` to `4` to choose a name, `P` to put the peritoneum back or open it again.
+`Enter` for the next, `B` back, `1` to `4` to choose a name, `P` to put the peritoneum back or open it again (at a
+fibroid, to see through the uterus or show its surface again).
 
 ## Cases
 
@@ -260,7 +262,7 @@ and keys.
   meta-analysis, [doi:10.1097/AOG.0000000000004901](https://doi.org/10.1097/AOG.0000000000004901)).
 
 **Pelvic anatomy.** Not an operation: a normal pelvis to learn on sight, with nothing to seal, cut or score but
-recognition. It is this site's alone (the review site does not carry it).
+recognition, to which a tour can add fibroids. It is this site's alone (the review site does not carry it).
 
 - **What it holds:** 54 structures in two tiers. *At the surface* (32, seen without opening anything): the fundus,
   cornu, round ligament, tube, fimbriae, ovary, utero-ovarian and infundibulopelvic ligaments and mesosalpinx; the
@@ -313,6 +315,62 @@ recognition. It is this site's alone (the review site does not carry it).
   et al. 2019, [doi:10.1016/j.jmig.2019.01.010](https://doi.org/10.1016/j.jmig.2019.01.010)). The layout was also
   compared with the female pelvis of the Human Reference Atlas (CC BY 4.0), one body. The rest of the text is
   standard surgical anatomy written for this build, and waits for a surgeon's correction.
+- **Pathology in the tour: fibroids, by FIGO type** (Build 1.4). The pelvis is the normal one unless pathology is
+  asked for. With *Tour* chosen, the start sheet offers a row, *Pathology*, with one box so far: *Fibroids*. Choosing
+  it brings a row of the ten FIGO types (0 to 8 and the hybrid 2–5), and any number of them can be chosen at once.
+  The choice is kept. Each type chosen puts one fibroid in the uterus and one stop at the head of the tour, in FIGO
+  order; the rest of the tour follows, in the same pelvis. *Find it* and *Name it* keep to the normal pelvis.
+- **The ten fibroids,** one of each type, placed so that all ten fit one uterus without touching:
+
+  | Type | What FIGO means by it | The one drawn | What the scope sees |
+  |---|---|---|---|
+  | 0 | Pedunculated, wholly within the cavity | 0.8 cm, hanging from the roof of the cavity | Nothing |
+  | 1 | Submucosal, less than half of it in the wall | 1.1 cm, on the left wall of the cavity, 30% of its diameter in the wall | Nothing |
+  | 2 | Submucosal, at least half of it in the wall | 1.3 cm, on the right wall of the cavity, 65% in the wall | Nothing |
+  | 3 | Wholly in the wall, in contact with the endometrium | 0.8 cm, in the wall of the fundus against the roof of the cavity | Nothing |
+  | 4 | Intramural | 0.9 cm, low in the back wall, clear of the endometrium and of the serosa | Nothing: by definition it does not lift the serosa |
+  | 5 | Subserosal, at least half of it in the wall | 1.8 cm, on the back of the fundus toward the left, two thirds in the wall | A broad dome |
+  | 6 | Subserosal, less than half of it in the wall | 1.8 cm, on the back wall toward the right, one third in the wall | A ball on a broad base |
+  | 7 | Subserosal, pedunculated | 1.4 cm, on a stalk 0.8 cm long from the fundus, toward the right | A ball hanging on its stalk |
+  | 8 | Other: cervical, in a ligament, parasitic | 1.9 cm, in the back of the cervix | A dome in the cul-de-sac, between the uterosacral ligaments |
+  | 2–5 | Hybrid: in contact with the endometrium and the serosa | 2 cm, through the front wall: 8% of its diameter in the cavity and 28% beyond the serosa | A dome on the front wall |
+
+- **What a fibroid's stop shows.** The five that lift the serosa (5, 6, 7, 8 and 2–5) are shown as the scope sees
+  them: serosa and a little wall over the fibroid, paler than the uterus and run smoothly into the uterus's own
+  surface, with a dashed outline round it. `P`, or the button on the card, makes the uterus translucent, to show the
+  fibroid inside its cover, how much of it is in the wall, and the cavity. The five that do not show (0 to 4) begin
+  with the uterus seen through, from in front (type 4 from behind), and `P` puts the surface back: the scope then
+  sees a normal uterus, and only the outline says where the fibroid lies. Under the picture, in place of the map, the
+  uterus is drawn in section, cut along its axis through that fibroid: wall, cavity, the fibroid ringed, and faintly
+  any others the cut passes through. Pointing at a fibroid names it, through the wall when the uterus is seen
+  through. The card says what the type is, how it looks at laparoscopy and what it distorts or hides, and *Why it
+  matters* says what it changes for the surgeon.
+- **The pedunculated fibroid hangs.** The patient lies head down, so it leans back and toward her head from where its
+  stalk leaves the fundus. It rests on the uterus, keeps off the pelvic wall, and swings when the uterus is moved.
+- **Sources** for the fibroids, found through PubMed. The types and the two-number name of a hybrid are FIGO's
+  leiomyoma subclassification (Munro et al. 2011,
+  [doi:10.1016/j.ijgo.2010.11.011](https://doi.org/10.1016/j.ijgo.2010.11.011)). Its 2018 revision, read in the
+  authors' accepted manuscript, counts type 3 with the submucosal types, calls a fibroid pedunculated (types 0 and 7)
+  when its stalk is a tenth of its diameter or less, tells a type 2 from a type 3 at hysteroscopy with the cavity
+  distended as little as possible, and a type 4 from a type 5 by distortion of the serosa (Munro et al. 2018,
+  [doi:10.1002/ijgo.12666](https://doi.org/10.1002/ijgo.12666)). Four fibroid specialists reading the same MRI all
+  agreed on the type of 6 fibroids in 42, and their differences would have changed the operation for 36% (Laughlin-Tommaso
+  et al. 2017, [doi:10.1002/ijgo.12266](https://doi.org/10.1002/ijgo.12266)). Types 0 to 3 are approached
+  hysteroscopically, some type 2 and 3 fibroids over 3 to 5 cm and all of types 4 to 7 from the abdomen; cervical
+  and broad-ligament fibroids lie close to the uterine vessels and the ureters and may alter the ureter's course; and
+  an opened cavity raises the risk of adhesions within it (the ESGE good practice recommendations on abdominal
+  myomectomy, 2024, [doi:10.52054/FVVO.16.3.041](https://doi.org/10.52054/FVVO.16.3.041)). Fibroids with a submucosal
+  part lower implantation and pregnancy rates and removing them appears to help, subserosal ones do not affect
+  fertility, and for intramural ones the benefit of removal is unclear (Pritts et al. 2009, a meta-analysis,
+  [doi:10.1016/j.fertnstert.2008.01.051](https://doi.org/10.1016/j.fertnstert.2008.01.051)); how to manage a type 3 in
+  infertility is unsettled (Favilli et al. 2024, [doi:10.1002/ijgo.15260](https://doi.org/10.1002/ijgo.15260)). Torsion
+  of a pedunculated fibroid is rare and an emergency (Chang et al. 2023, a case report,
+  [doi:10.1097/MD.0000000000032838](https://doi.org/10.1097/MD.0000000000032838)). All three large cervical fibroids in
+  one report of laparoscopic hysterectomy needed ureterolysis (Nakayama et al. 2017,
+  [doi:10.3892/mco.2017.1217](https://doi.org/10.3892/mco.2017.1217)). Parasitic fibroids followed 0.12 to 0.95% of
+  laparoscopic morcellations (Van der Meulen et al. 2016, a systematic review,
+  [doi:10.1111/1471-0528.13541](https://doi.org/10.1111/1471-0528.13541)). Which fibroid stands for each type, where
+  each is put, how large it is and how it looks are this build's choices, and wait for a surgeon's correction.
 
 A case is its list of steps (each with its own targets, checks and teaching text), the instruments on its tray, how
 its pelvis differs from the model's (a fibroid in the wall, blood and clot, a swollen tube, an ovary with a cyst in
@@ -322,7 +380,8 @@ per case (`06a-hysterectomy.js`, `06b-myomectomy.js`, `06c-ectopic.js`, `06d-cys
 takes most of its steps from the total hysterectomy, and the sacrocolpopexy starts in the state the supracervical
 hysterectomy ends in.
 `06-steps.js` holds what the cases share, such as the steps that seal and divide a pedicle, and `06z-cases.js`
-lists the cases and runs their steps.
+lists the cases and runs their steps. Pathology that can be added to the pelvis is in `06h-pathology.js`: so far the
+fibroids, which the anatomy case's tour can add.
 
 ## Depth
 
@@ -387,7 +446,8 @@ the jaws and energy needs contact. There are three ways to drive it.
 
 | Build | Added | Removed | Play it |
 |---|---|---|---|
-| 1.3 | The look of the tissue corrected by a surgeon against four operative photographs, and the pelvis carried up to the bowel above the brim. **Surface vessels** between 1.1's dense net and 1.2's few trees: on the peritoneum many fine branching vessels that cross one another into a loose net, a few larger ones with a vein beside them, and a second, finer layer laid in where they are thickest (beside the adnexa and in the cul-de-sac); the uterus, the broad ligament and the bowel changed to match. **The sigmoid's fat as part of the bowel:** broad pads raised in the bowel's own wall, under the same serosa and the same vessels, and a mesocolon from the bowel to its root on the back wall. **The utero-ovarian ligament runs into the ovary**, and the infundibulopelvic ligament into its other pole. **More mesosalpinx:** the fimbriae lie about 2 cm from the ovary, so they can be lifted off it. **A picture that holds still:** the scope moves only when it is moved or a step moves it. **Above the brim:** drawn right back, the scope looks more toward the head, and the edge of the small bowel and of the omentum come into the bottom of the picture; the cecum lies in the right iliac fossa with the terminal ileum entering it and the appendix below it, and the three are new structures in the anatomy case, with a view of their own. **The bladder** as a bulge in the same peritoneum as the vesicouterine fold. **The superior vesical artery** in the anatomy case, from the open part of the umbilical artery to the bladder, on both sides (54 structures in all). Build 1.2's page kept under `/v1.2/` | The slow sway and roll of the picture while the scope is held still. The fat tags on the sigmoid, which were separate lumps beside the bowel, and their texture. The bladder's own texture, which showed as tiles. 1.2's sparse vessels (seven large trees to a tile of the wall, each with its vein). The gap between the utero-ovarian ligament and the ovary. A fault the still picture brought out: with the scope exactly on the midline, a click on the midline of the uterus or the bladder could fall through the seam of its surface onto what lay behind | https://phillintheblank.github.io/TLH/ |
+| 1.4 | **Optional pathology in the pelvic anatomy tour, beginning with fibroids.** With *Tour* chosen the start sheet offers *Pathology*, with one box so far, *Fibroids*; choosing it brings boxes for the ten **FIGO types** (0 to 8 and the hybrid 2–5), any number of which can be chosen at once. Each puts one fibroid in the uterus and one stop at the head of the tour. **What the scope sees:** the five that lift the serosa (types 5, 6 and 7, the cervical type 8 and the hybrid) are domes and balls on the uterus under its own serosa, paler than the wall; the five that do not (types 0 to 4) show nothing. **The uterus seen through** (`P`): its wall turns translucent and shows the fibroids within it and the cavity, which is how the stops for types 0 to 4 begin. **The uterus in section,** drawn under the picture at each fibroid's stop in place of the map. **A pedunculated fibroid that hangs** on its stalk and swings as the uterus is moved. Text for each type (what it is, how it looks, what it changes for the surgeon), from FIGO's two papers and seven others. A test of all of it (`fib.mjs`), which also measures each fibroid against its FIGO definition. Build 1.3's page kept under `/v1.3/` | Nothing from the operations, and nothing from the normal tour, which is as it was unless pathology is chosen. In the code: the anatomy case's fixed pair of start-sheet rows (its rows are now made for what has been chosen), the rule that a row of choices has exactly one of them chosen, and the map's own copy of the set-up for the drawing under the picture (now shared with the section) | https://phillintheblank.github.io/TLH/ |
+| 1.3 | The look of the tissue corrected by a surgeon against four operative photographs, and the pelvis carried up to the bowel above the brim. **Surface vessels** between 1.1's dense net and 1.2's few trees: on the peritoneum many fine branching vessels that cross one another into a loose net, a few larger ones with a vein beside them, and a second, finer layer laid in where they are thickest (beside the adnexa and in the cul-de-sac); the uterus, the broad ligament and the bowel changed to match. **The sigmoid's fat as part of the bowel:** broad pads raised in the bowel's own wall, under the same serosa and the same vessels, and a mesocolon from the bowel to its root on the back wall. **The utero-ovarian ligament runs into the ovary**, and the infundibulopelvic ligament into its other pole. **More mesosalpinx:** the fimbriae lie about 2 cm from the ovary, so they can be lifted off it. **A picture that holds still:** the scope moves only when it is moved or a step moves it. **Above the brim:** drawn right back, the scope looks more toward the head, and the edge of the small bowel and of the omentum come into the bottom of the picture; the cecum lies in the right iliac fossa with the terminal ileum entering it and the appendix below it, and the three are new structures in the anatomy case, with a view of their own. **The bladder** as a bulge in the same peritoneum as the vesicouterine fold. **The superior vesical artery** in the anatomy case, from the open part of the umbilical artery to the bladder, on both sides (54 structures in all). Build 1.2's page kept under `/v1.2/` | The slow sway and roll of the picture while the scope is held still. The fat tags on the sigmoid, which were separate lumps beside the bowel, and their texture. The bladder's own texture, which showed as tiles. 1.2's sparse vessels (seven large trees to a tile of the wall, each with its vein). The gap between the utero-ovarian ligament and the ovary. A fault the still picture brought out: with the scope exactly on the midline, a click on the midline of the uterus or the bladder could fall through the seam of its surface onto what lay behind | https://phillintheblank.github.io/TLH/v1.3/ |
 | 1.2 | The anatomy case's **pelvic brim re-laid** against published measurements and an open reference model. The common iliac artery now divides 3 cm from the middle of the promontory (it was 6 to 7 cm away, out on the lateral wall), with the ureter crossing it there, the internal iliac artery turning down from it, and the infundibulopelvic ligament crossing the external iliac artery 2 to 3 cm lateral to the ureter. **Three more structures** (50 in all): the posterior division of the internal iliac artery, about 3 cm below the bifurcation; and, in front of the sacrum, the left common iliac vein and the superior hypogastric plexus, shown through a second window in the peritoneum, with the aorta, the vena cava, the right common iliac vein and the middle sacral vessels named when pointed at. The **hypogastric nerve** as a band 3.5 mm wide, from where the plexus divides 2 cm below the promontory to the lateral side of the uterosacral ligament. The sidewall triangle as peritoneum lying on the wall. **A new look for the tissue, in every case:** fat showing through the peritoneum of the pelvic wall, more in some regions than others; surface vessels as a few branching trees, each artery with its vein beside it; arteries pale pink, veins dark blue-grey and flatter than their arteries; ovaries with follicles; fat tags and a second band on the sigmoid; small bowel and omentum above the brim. Build 1.1's page kept under `/v1.1/` | The brim as 1.1 laid it: the bifurcation, the ureter's crossing and the end of the infundibulopelvic ligament together on the lateral wall, the common iliac artery sweeping 8 cm across the back wall to reach them, and a hypogastric nerve 2 mm wide that began above the promontory. The dense, even net of fine vessels on the wall, the uterus, the bladder, the broad ligament, the bowel and the fat (the old way of drawing vessels is kept only for the cords and three small textures). The saturated red and purple of the arteries and veins. The chalk-white, smooth ovary. The roof of the broad ligament as a tent beyond the ovary in the anatomy case, and lifting the ovary to show the ureter on the sidewall (the adnexa are held against the sidewall instead). With a sidewall opened, the fold of the infundibulopelvic ligament (its vessels stay as a cord) | https://phillintheblank.github.io/TLH/v1.2/ |
 | 1.1 | A seventh case, pelvic anatomy, which is not an operation: 47 structures of the normal pelvis in two tiers (29 at the surface, 18 under the peritoneum of the sidewall) with where each is, how to know it and why it matters; a tour, and two tests of the learner (*Find it*, by a click on the structure, and *Name it*, from four names, with eight questions on how structures lie to one another) that end in results by region. The retroperitoneum of each sidewall, drawn under the peritoneum and shown by opening a window in it: the iliac vessels and their division, the internal iliac vessels, the obliterated umbilical artery, the obturator nerve and vessels, the hypogastric nerve, the ureter's whole pelvic course, the deep uterine vein, the cardinal ligament and the four spaces. The folds of the anterior wall, psoas, the genitofemoral nerve and the promontory. A map of where the scope is looking. A case can now have choices on the start sheet, its own controls list, its own words on the step card and the results, a single pointing instrument, and answers to choose from | Nothing from the six operations. In the code: the step card's and the debrief's fixed wording (*Step*, *Pearl*, *Deductions* and the rest are now each case's to set), the list of steps built inside the case chooser (now its own function), and the assumption that every case has two working instruments and a choice of depth | https://phillintheblank.github.io/TLH/v1.1/ |
 | Lab 0.3 | The lab corrected by a surgeon after playing 0.2. **Peritoneum** stretches and does not tear: a shaft pushed against the edge of an opening stretches the edge aside, and the opening is made longer only by cutting, a bite at a time, coagulated first or cold. It resists stretch and not compression, so it gathers where 0.2's buckled. **The adnexa move:** the medial edge of the opening held in the Maryland and drawn medially takes the IP ligament, the ovary and the tube with it and opens the space. **The round ligament** can be coagulated and divided where the trainee chooses; its stumps draw apart and the peritoneum along it hangs free. **Anatomy:** the internal iliac artery divides into a posterior and an anterior division; the umbilical artery is the anterior division's first branch, open as far as two superior vesical arteries and then the obliterated cord, which runs beside the bladder a centimetre off the wall and climbs the anterior wall as the medial umbilical fold to the umbilicus, with the left fold and the median fold; an obturator artery and vein under the nerve. **Spaces:** web laid across the lateral pararectal space and the lateral and medial paravesical spaces, each measured. **Names:** with labels on every structure and space is named, 41 names, grey until uncovered, kept off one another. The web is about a third denser (7,487 threads, 7,904 fibrils). The scope goes in to 2 cm | Tearing: an opening no longer widens when an instrument is pushed through its edge, and blunt widening is no longer counted. The deduction for peritoneum cut without coagulating it, and most of its bleeding. The pin that held the ovary and its ligament still. The rule that named a structure only once it was uncovered. The single internal iliac artery that ended at the uterine artery, and the obliterated umbilical artery that ran along the wall from there | https://phillintheblank.github.io/TLH/lab/ |
@@ -411,7 +471,7 @@ Each build's source is kept on a `checkpoint/…` branch (`checkpoint/v0.1-hands
 `checkpoint/v0.3a-depth`, `checkpoint/v0.3b-handdepth`, `checkpoint/v0.3c-assist`, `checkpoint/v0.4-twocam`,
 `checkpoint/v0.5-myomectomy`, `checkpoint/v0.6-ectopic`, `checkpoint/v0.7-cystectomy`,
 `checkpoint/v0.8-sacrocolpopexy`, `checkpoint/v0.9-tlh-order`, `checkpoint/v0.10-tlh-corrections`, `checkpoint/v1.0-tlh-review`,
-`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/v1.3-surface-and-bowel`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
+`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/v1.3-surface-and-bowel`, `checkpoint/v1.4-fibroids`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
 (the lab's under `docs/lab/`).
 
 Each build removes what it replaces. Size is tracked, with no target. Builds 0.5 to 0.7 each grew by a whole case
@@ -429,7 +489,10 @@ sigmoid's fat tags, small bowel and omentum). Build 1.3 added 76 lines and no ca
 cecum, ileum and appendix, the mesocolon, the fat pads in the sigmoid's wall, less the fat tags), 23 in the anatomy
 case (775 lines now: four structures, a view, and what the mesocolon rides over), 15 in the materials (the finer
 layer of vessels, fat in the bowel's wall, less two textures), 9 in the tube that can swell, and 3 in the scope and
-in how a click is aimed. (The review site, added between builds 1.0 and 1.1, is
+in how a click is aimed. Build 1.4 added 216 lines and no case: 195 in a new file for pathology (the ten fibroids'
+places and text, the cover that runs each into the uterus, the stalk that hangs, the section drawing) and 21 in the
+anatomy case (796 lines now: start-sheet rows that can hold several choices, a place under the picture for a drawing
+other than the map, and the uterus seen through). (The review site, added between builds 1.0 and 1.1, is
 111 of the source lines and 55 of the test lines.)
 
 | Build | Source (`src/`) | Tests (`test/`) | Built page |
@@ -446,6 +509,7 @@ in how a click is aimed. (The review site, added between builds 1.0 and 1.1, is
 | 1.1 | 6,762 lines | 2,145 lines | 557 KB |
 | 1.2 | 6,930 lines | 2,147 lines | 579 KB |
 | 1.3 | 7,006 lines | 2,151 lines | 590 KB |
+| 1.4 | 7,222 lines | 2,292 lines | 616 KB |
 
 The lab is counted apart, since it adds a page and takes nothing from the simulator's. Lab 0.2 took out the fat and
 put in the web, and is the longer for it; Lab 0.3 added anatomy, spaces and names:
@@ -748,9 +812,25 @@ settings under its own names in the browser's storage, so it and the simulator d
   text (where each structure is, how to know it, why it matters), the eight questions and their wrong answers, the
   views, and where each mark sits have not been reviewed by one.
 - The anatomy case shows one normal pelvis. There are no variants (no accessory obturator vessel over the pubic bone,
-  no duplex ureter, no high bifurcation) and no disease. Both sides are drawn from one description, with two
+  no duplex ureter, no high bifurcation) and, but for the fibroids a tour can add, no disease. Both sides are drawn from one description, with two
   differences on the left: the ureter crosses the common iliac artery a little above the bifurcation, and the
   hypogastric nerve lies nearer the ureter.
+- The fibroids are new in Build 1.4 and have been played by script only. Which fibroid stands for each FIGO type,
+  where each is put, its size, its text and its view are this build's choices: none has been seen by a surgeon. There
+  is one example of each type. They are small, 0.8 to 2 cm, so that all ten fit a uterus of normal size without
+  touching, and each is a ball: none is lobulated, degenerated or calcified. Type 8 is a posterior cervical fibroid;
+  there is no broad-ligament or parasitic one. The stalks are as thin as FIGO's 2018 wording allows, a tenth of the
+  fibroid's diameter, which is thinner than most stalks met at operation.
+- The fibroids change nothing but the uterus's surface over them. The uterus is not enlarged, the cavity is drawn
+  only when the uterus is seen through and is neither distended nor indented by the fibroids in it, and nothing else
+  in the pelvis is displaced: the cervical fibroid does not move the uterine vessels or the ureter, which is what a
+  cervical fibroid is feared for. The pedunculated fibroid swings by a rule (it leans the way gravity pulls, rests on
+  the uterus and keeps off the pelvic wall), not by physics: it can pass through the adnexa, the bowel and the other
+  fibroids, and its stalk does not twist. Seeing through the uterus is a teaching device, not something a scope
+  does; while it is on, the wall throws no shadow and the manipulator's cup is not drawn. The section under the
+  picture is a diagram of this model's uterus, not an image from a patient.
+- Fibroids are in the tour only. *Find it* and *Name it* keep to the normal pelvis, and the operations do not have
+  them: the myomectomy keeps its own fibroid, drawn its own way.
 - The brim was moved toward the promontory in the anatomy case only. The pelvis itself is shared by every case and
   by the lab, and it is wider and longer than a real one. So below the brim the sidewall is still about twice too
   long (the ureter runs 15 cm from the brim to the uterine artery, against about 8 cm measured); the external iliac
@@ -879,8 +959,11 @@ settings under its own names in the browser's storage, so it and the simulator d
     review as 1.0 (done)
 12. Pelvic anatomy as a case of its own: the surface and the retroperitoneum of the sidewall, to tour, find and
     name (1.1; its brim re-laid against measurements and the look of the tissue changed in 1.2; the surface
-    corrected against photographs, the bowel above the brim and the superior vesical artery in 1.3, this build). Still to
-    come in it: the other branches of the anterior division held back from 1.3 (the vaginal artery, the middle rectal
+    corrected against photographs, the bowel above the brim and the superior vesical artery in 1.3; optional
+    pathology in its tour, beginning with fibroids by FIGO type, in 1.4, this build). Still to come in it: the other
+    findings (adenomyosis, benign ovarian cysts, ovarian malignancy, hydrosalpinx and other common pathology), findings
+    in *Find it* and *Name it* and then in the operations, fibroids that displace what lies round them (a cervical or
+    broad-ligament fibroid and the ureter), the other branches of the anterior division held back from 1.3 (the vaginal artery, the middle rectal
     artery, and the stem that ends as the internal pudendal and inferior gluteal arteries), the shared pelvis brought to measured size (the length of the sidewall, the distance between the
     deep rings), areolar tissue and fat in the opened sidewall, a round scope field with darker edges, the third tier of the structure list (the nerves and deeper spaces of
     nerve-sparing and oncologic dissection), anatomic variants, and opening the retroperitoneum by dissection
@@ -911,26 +994,27 @@ Serve `docs/` with any static web server and open it on `localhost`. Source is i
 numbered files in `src/js/`, concatenated in order; each case is one `06…` file, beside `06-steps.js` for what they
 share). `docs/` is what GitHub Pages serves.
 
-The review site's page is built from the same files, less the other six cases (`06b` to `06g`) and hand control
-(`08-hands.js`), plus the two files in `src/review/`. In `template.html`, what is between `<!--@main-->` markers is
+The review site's page is built from the same files, less the other six cases and the pathology (`06b` to `06h`)
+and hand control (`08-hands.js`), plus the two files in `src/review/`. In `template.html`, what is between `<!--@main-->` markers is
 only in this site's page and what is between `<!--@review-->` markers only in the review site's.
 The lab's page (`docs/lab/`) is built the same way: the same files less the other six cases and hand control, plus
 the files in `src/lab/`, with what is between `<!--@lab-->` markers in the template. An earlier lab is kept as its
 built page under `docs/lab/` (`docs/lab/v0.1/`, `docs/lab/v0.2/`), which the build does not touch.
 `test/check.mjs` checks all three pages' scripts, that the review page and the lab page have every element their
 scripts look up and no hand-control code, that the simulator's page and the review site's page come out of the
-build exactly as they did at Build 1.3 (so that work on the lab, or on one of them, is seen to leave the other
-alone), and that Builds 1.0, 1.1 and 1.2 and Labs 0.1 and 0.2 are kept as they were published.
+build exactly as they did at Build 1.4 (so that work on the lab, or on one of them, is seen to leave the other
+alone), and that Builds 1.0, 1.1, 1.2 and 1.3 and Labs 0.1 and 0.2 are kept as they were published.
 
-Builds 1.1, 1.2 and 1.3 changed files that all three pages share (1.1: the wall's material, picking, the step card and
+Builds 1.1 to 1.4 changed files that all three pages share (1.1: the wall's material, picking, the step card and
 the results; 1.2: the tissue's textures and colours, the ovaries, the sigmoid, and small bowel and omentum above the brim;
 1.3: the surface vessels, the bladder's and the sigmoid's materials, the ovary's seat on its ligaments, the bowel above the
-brim, a scope that holds still, and how a click is aimed).
+brim, a scope that holds still, and how a click is aimed; 1.4: one line of the start sheet and its comment, so that a row of choices
+can have several of them chosen at once. The fibroids themselves are in a file that only the simulator's page has).
 So the review site's page as it now comes out of the build is no longer Review 1.0 byte for byte: laparoscape.com
 still carries Review 1.0 as published, the hysterectomy's tests pass on the new page, and it goes out only with the
 next review round. The lab's page in `docs/lab/` is likewise Lab 0.3 as it was published, built before those
-changes, and the next lab build will carry them. On a lab page built with 1.3's changes the lab's play-through
-scores 100 and 56 of its 57 checks pass. The one that fails is the traction check (`lab.mjs`, *peritoneum pulled too
+changes, and the next lab build will carry them. On a lab page built with the changes up to 1.4 the lab's
+play-through scores 100 and 56 of its 57 checks pass. The one that fails is the traction check (`lab.mjs`, *peritoneum pulled too
 far comes out of the jaws*): with the fimbriae now 2 cm off the ovary, the right tube crosses the line from the left
 port to the spot on the sidewall that the check grasps (node 33, 12), so the Maryland meets the tube first. The next
 lab build has to grasp somewhere else in that check or hold the adnexa aside first.
@@ -1009,6 +1093,15 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
 - `test/steps/anatquiz.mjs` plays *Find it* through with real clicks (a miss, the wrong side, three misses, *Show
   me*, and every other structure found first time) and *Name it* through by click and by number key (every item
   with four different names and one right one, a wrong name, the eight questions), and checks the results of each.
+- `test/steps/fib.mjs` checks the fibroids of the anatomy tour: the start sheet's rows (offered for a tour only, the
+  ten type boxes, several chosen at once, the choice kept); each of the ten measured against its FIGO definition
+  along its own axis (how much of its diameter lies in the cavity, in the wall and beyond the serosa; how thin its
+  stalk is; that no fibroid lies in another); the stops they add and their order; at every stop, that the outline is
+  in the picture and a click names the fibroid, on its cover for the five that show and through the wall for the five
+  that do not, and what `P` changes; the section drawn under the picture and the map coming back; the pedunculated
+  fibroid keeping its stalk's length and staying out of the uterus as the uterus is moved; that with all ten in the
+  pelvis every structure of the normal tour, on both sides, is still marked and still under a click on its mark; and
+  that leaving the case leaves nothing of them behind.
 - `test/steps/realcam.mjs` loads the real camera and model pipeline against Chrome's fake camera (`LIVE=1 QUERY=q=low`).
 - `test/steps/review.mjs` checks the review site's page (run it, and any hysterectomy test, with
   `ROOT=dist/laparoscape`): its name, the one case, no hand control, manual depth to start, the welcome sheet's
