@@ -103,8 +103,9 @@ class Tube {
     this.pts = vecArr(n); this.ua = 0; this.ub = 1; this.on = true;
     this._T = new V3(); this._N = new V3(); this._B = new V3(); this._c = [1, 1, 1, 0];
   }
-  // A: samples for u in [0,1]; radFn(u)->radius; colFn(u, c) optional, c = [r, g, b, dry]; flatK: second-axis scale
-  set(A, ua, ub, radFn, colFn, flatK) {
+  // A: samples for u in [0,1]; radFn(u)->radius; colFn(u, c) optional, c = [r, g, b, dry]; flatK: second-axis scale;
+  // nf(p, N) optional: sets N, the first axis, at p (a flat cord lying on a surface gives the surface's normal)
+  set(A, ua, ub, radFn, colFn, flatK, nf) {
     this.ua = ua; this.ub = ub;
     if (!this.on || ub - ua < 0.004) { this.mesh.visible = false; return; }
     this.mesh.visible = true;
@@ -113,7 +114,7 @@ class Tube {
     for (let i = 0; i < n; i++) {
       const a = P[Math.max(i - 1, 0)], b = P[Math.min(i + 1, n - 1)];
       T.subVectors(b, a); if (T.lengthSq() < 1e-10) T.set(0, 0, 1); T.normalize();
-      if (i === 0) { N.set(0, 1, 0); if (Math.abs(T.y) > 0.9) N.set(1, 0, 0); }
+      if (nf) nf(P[i], N); else if (i === 0) { N.set(0, 1, 0); if (Math.abs(T.y) > 0.9) N.set(1, 0, 0); }
       N.addScaledVector(T, -N.dot(T)).normalize();
       B.crossVectors(T, N);
       const u = ua + ((ub - ua) * i) / (n - 1), r = radFn(u), rb = r * (flatK || 1);

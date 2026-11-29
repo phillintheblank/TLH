@@ -17,8 +17,8 @@ export default async function (page) {
     const groups = []; for (const q of A) if (!groups.includes(q.g)) groups.push(q.g);
     return { n: A.length, t1: A.filter(q => q.t === 1).length, t2: A.filter(q => q.t === 2).length, uniq: new Set(ids).size === ids.length, bad, qs, groups, left: A.filter(q => q.left).map(q => q.id) };
   });
-  ok('47 structures, 29 seen at the surface and 18 under the peritoneum, each with a view, a place to mark, what to look for and why it matters', tab.n === 47 && tab.t1 === 29 && tab.t2 === 18 && tab.uniq && !tab.bad.length, { n: tab.n, t1: tab.t1, t2: tab.t2, bad: tab.bad });
-  ok('they are listed under eight regions', tab.groups.length === 8, tab.groups);
+  ok('50 structures, 29 seen at the surface and 21 under the peritoneum, each with a view, a place to mark, what to look for and why it matters', tab.n === 50 && tab.t1 === 29 && tab.t2 === 21 && tab.uniq && !tab.bad.length, { n: tab.n, t1: tab.t1, t2: tab.t2, bad: tab.bad });
+  ok('they are listed under nine regions', tab.groups.length === 9, tab.groups);
   ok('eight questions on how structures lie to one another, each with one right answer and three different wrong ones', tab.qs.length === 8 && tab.qs.every(q => q.ok), tab.qs.filter(q => !q.ok));
   // ---- the start sheet ----
   await page.click('#caseList .case:nth-child(7)'); await page.waitForTimeout(60);
@@ -30,18 +30,18 @@ export default async function (page) {
   ok('choosing Find it and At the surface makes a list of the 29 surface structures, and the choice is kept for next time', m.mode === 'find' && m.set === 'surface' && m.n === 29 && /"mode":"find"/.test(m.kept) && /"set":"surface"/.test(m.kept), m);
   await page.click('#caseOpts button:has-text("Tour")'); await page.click('#caseOpts button:has-text("Both")');
   m = await ev(() => { const s = window.__sim; s.ui(); return { n: s.STEPS.length, title: document.getElementById('stepTitle').textContent, no: document.getElementById('stepNo').textContent, ids: s.STEPS.map(x => x.id).join() }; });
-  ok('a tour of both tiers has 49 stops: the 47 structures, and the ureter at the brim and the hypogastric nerve again on the left, where they differ', m.n === 49 && /urbrimR,urbrimL/.test(m.ids) && /hgnR,hgnL/.test(m.ids), { n: m.n });
-  ok('before it is begun the card already names the first stop', m.title === 'Uterine fundus' && /^1 of 49$/.test(m.no), { title: m.title, no: m.no });
+  ok('a tour of both tiers has 52 stops: the 50 structures, and the ureter at the brim and the hypogastric nerve again on the left, where they differ', m.n === 52 && /urbrimR,urbrimL/.test(m.ids) && /hgnR,hgnL/.test(m.ids), { n: m.n });
+  ok('before it is begun the card already names the first stop', m.title === 'Uterine fundus' && /^1 of 52$/.test(m.no), { title: m.title, no: m.no });
   // ---- the tour: every mark, on the right and then on the left ----
   await page.click('#btnBegin'); await T(0.5);
   const walk = (side, mode) => ev(a => {
-    const s = window.__sim, V3 = s.THREE.Vector3, out = { n: 0, off: [], hid: [], other: [], near: [], win: [], min: 999 }, MID = { survey: 1, ant: 1, post: 1, prom: 1, vvs: 1, rvs: 1 };
+    const s = window.__sim, V3 = s.THREE.Vector3, out = { n: 0, off: [], hid: [], other: [], near: [], win: [], min: 999 }, MID = { survey: 1, ant: 1, post: 1, prom: 1, pre: 1, vvs: 1, rvs: 1 };
     const el = document.getElementById('ov').getBoundingClientRect(), W = el.width, H = el.height;
     for (let i = 0; i < s.STEPS.length; i++) {
       const st = s.STEPS[i], q = st.q, mid = MID[q.v]; if (a.mode === 'tour' && a.side === 'L' && (mid || st.k !== 'L')) continue;
       s.axGo(i); for (let t = 0; t < 135; t++) s.tick(0.033);
       const v = s.axV(st), k0 = st.k || 'R';
-      if (!!v.win !== (s.AX.win[k0].g > 0.95) || s.AX.win[k0 === 'R' ? 'L' : 'R'].g > 0.01) out.win.push(st.id);
+      const want = !v.win ? null : v.win === 1 ? k0 : v.win; for (const j in s.AX.win) if (j === want ? s.AX.win[j].g < 0.95 : s.AX.win[j].g > 0.01) { out.win.push(st.id + ' ' + j); break; }
       for (const k of s.axSides(st)) {
         out.n++; const p = q.at(k, new V3()), pr = s.proj(p.toArray()), id = q.id + (k || '');
         if (pr.x < 20 || pr.x > W - 20 || pr.y < 20 || pr.y > H - 20) out.off.push(id + ' ' + Math.round(pr.x) + ',' + Math.round(pr.y));
@@ -55,17 +55,17 @@ export default async function (page) {
   for (const side of ['R', 'L']) {
     if (side === 'L') { await ev(() => { const s = window.__sim; s.AX.tourSide = 'L'; s.startCase(false); }); await T(0.5); }
     const w = await walk(side, 'tour'), nm = side === 'R' ? 'right' : 'left';
-    ok('the tour on the ' + nm + ': every mark is in the picture', w.n === (side === 'R' ? 57 : 29) && !w.off.length, { marks: w.n, off: w.off });
+    ok('the tour on the ' + nm + ': every mark is in the picture', w.n === (side === 'R' ? 60 : 30) && !w.off.length, { marks: w.n, off: w.off });
     ok('the tour on the ' + nm + ': the scope sees every structure where it is marked', !w.hid.length, w.hid);
     ok('the tour on the ' + nm + ': a click on each mark falls on the structure it marks', !w.other.length, w.other);
     ok('the tour on the ' + nm + ': no two structures are marked within a ring\'s width of each other in the same view', !w.near.length, { nearest: w.min, near: w.near });
-    ok('the tour on the ' + nm + ': the sidewall\'s peritoneum is open in the views of the retroperitoneum, on that side only, and whole in the others', !w.win.length, w.win);
+    ok('the tour on the ' + nm + ': the peritoneum is open in the views of the retroperitoneum (that side\'s wall, or in front of the sacrum) and whole in the others', !w.win.length, w.win);
   }
   // ---- and as each is asked for: one side at a time, the scope not leaning toward it ----
   for (const side of ['R', 'L']) {
     await ev(k => { const s = window.__sim; s.AX.mode = 'find'; s.AX.fixed = true; s.AX.testSide = k; s.startCase(false); }, side); await T(0.5);
     const w = await walk(side, 'find');
-    ok('asked for on the ' + (side === 'R' ? 'right' : 'left') + ': all 47 are in the picture, seen, their own under a click, and clear of each other', w.n === 47 && !w.off.length && !w.hid.length && !w.other.length && !w.near.length && !w.win.length, { marks: w.n, off: w.off, hid: w.hid, other: w.other, near: w.near, win: w.win, nearest: w.min });
+    ok('asked for on the ' + (side === 'R' ? 'right' : 'left') + ': all 50 are in the picture, seen, their own under a click, and clear of each other', w.n === 50 && !w.off.length && !w.hid.length && !w.other.length && !w.near.length && !w.win.length, { marks: w.n, off: w.off, hid: w.hid, other: w.other, near: w.near, win: w.win, nearest: w.min });
   }
   // ---- the window in the peritoneum ----
   await ev(() => { const s = window.__sim; s.AX.mode = 'tour'; s.AX.testSide = null; s.AX.fixed = false; s.AX.tourSide = 'R'; s.startCase(false); }); await T(0.5);
@@ -109,7 +109,7 @@ export default async function (page) {
   ok('Next and Space go on, Back and B go back, and a click in the list goes straight to a structure', s1 === 1 && s2 === 2 && s3 === 1 && s4 === 0 && s5 === 20, [s1, s2, s3, s4, s5]);
   await page.keyboard.press('g'); await T(0.1); const g1 = await ev(() => window.__sim.S.guided); await page.keyboard.press('g'); await page.keyboard.press('l'); await T(0.1); const l1 = await ev(() => window.__sim.S.labels); await page.keyboard.press('l');
   ok('G hides the marks and L names everything in the view', g1 === false && l1 === true, { guided: g1, labels: l1 });
-  await ev(() => window.__sim.axGo(48)); await T(0.3); c = await card();
+  await ev(() => window.__sim.axGo(window.__sim.STEPS.length - 1)); await T(0.3); c = await card();
   await page.click('#stepBtn1'); await T(0.3); const end = await card();
   ok('the last stop\'s button finishes the tour and returns to the start sheet, with no score', c.b1 === 'Finish the tour' && !end.running && end.start && await ev(() => document.getElementById('debrief').hidden), { b1: c.b1, running: end.running, start: end.start });
   // ---- leaving it as it was found ----

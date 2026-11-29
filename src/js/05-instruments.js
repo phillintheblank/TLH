@@ -563,7 +563,7 @@ const decalMat = mulMat(burnTex(false), -3), holeMat = mulMat(burnTex(true), -4)
 let lastDecal = new V3(1e3, 0, 0);
 function addDecal(h, big) {
   const P = h.pick;
-  if (!P.hit || !P.mesh || !['uterus', 'bladder', 'wall', 'rectum'].includes(P.ent)) return;
+  if (!P.hit || !P.mesh || !['uterus', 'bladder', 'wall', 'rectum', 'bowel'].includes(P.ent)) return;
   if (!big && lastDecal.distanceTo(P.point) < 0.14) return;
   lastDecal.copy(P.point);
   const m = new THREE.Mesh(decalGeo, big ? holeMat : decalMat);
@@ -617,7 +617,7 @@ function thermal(h, dt, radius) {
   if (h.near && P.hit && CASE.heat && CASE.heat(h, dt, e, P.side)) return true; // tissue this case operates on: the case keeps its own account of it
   if (h.near && P.hit) {
     if (e === 'bladder') heatUp(h, 'bladder', '', dt * (h.inst === 'hook' ? 1 : 0.5));
-    else if (e === 'rectum') heatUp(h, 'rectum', '', dt);
+    else if (e === 'rectum' || e === 'bowel') heatUp(h, 'rectum', '', dt); // small bowel above the brim is bowel like the rest
     else if (e === 'iliac') heatUp(h, 'iliac', P.side, dt);
     else if (e === 'ovary') heatUp(h, 'ovary', P.side, dt);
     else if (e === 'ip') heatUp(h, 'ip', P.side, dt);

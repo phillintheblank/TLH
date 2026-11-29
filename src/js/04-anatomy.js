@@ -52,8 +52,8 @@ function lerpPose(a, b, t, o) { o.yaw = lerp(a.yaw, b.yaw, t); o.pitch = lerp(a.
 
 const COL = {
   lig: C(214, 150, 140), tube: C(222, 152, 146), fim: C(190, 70, 80), uo: C(214, 150, 140), ip: C(190, 120, 130),
-  art: C(186, 66, 62), vein: C(112, 100, 152), ureter: C(232, 204, 184), usl: C(200, 128, 120),
-  iliacA: C(204, 112, 102), iliacV: C(146, 116, 146), fold: C(210, 132, 114),
+  art: C(216, 122, 110), vein: C(108, 100, 132), ureter: C(232, 204, 184), usl: C(200, 128, 120), // an artery is pale pink in its sheath; a vein dark blue-grey
+  iliacA: C(230, 168, 156), iliacV: C(120, 112, 140), fold: C(210, 132, 114),
   seal: C(216, 184, 132), blanch: C(238, 220, 206), char: C(92, 56, 34), edge: C(150, 96, 80)
 };
 const SIDEK = {};
@@ -91,8 +91,8 @@ class SideGeom {
     const a = this.ovA.copy(ax).normalize(); a.x += 0.25 * s; a.normalize();
     const ovMed = c.ovMed.copy(ovR).addScaledVector(a, -1.2), ovLat = c.ovLat.copy(ovR).addScaledVector(a, 1.2);
     const ovTop = c.ovTop.copy(ovR); ovTop.y += 0.3;
-    const ipMid = c.ipMid.lerpVectors(ovLat, K.ip, 0.5); ipMid.x += 0.25 * s; ipMid.y -= 0.35;
-    spline([cU, ovMed, ovTop, ovLat, ipMid, K.ip], this.ridge);
+    const ipE = K.ipTo || K.ip, ipMid = c.ipMid.lerpVectors(ovLat, ipE, 0.5); ipMid.x += 0.25 * s; ipMid.y -= 0.35; // ipTo: a case may bring the ligament to the brim at another place
+    spline([cU, ovMed, ovTop, ovLat, ipMid, ipE], this.ridge);
     this.ovC.copy(ovR); this.ovC.x += 0.1 * s; this.ovC.y -= 0.5; this.ovC.z += 0.45;
     const fim = c.fim.copy(ovLat); fim.x += 0.3 * s; fim.y += 0.9; fim.z += 0.3;
     const t1 = c.t1.lerpVectors(cT, fim, 0.35); t1.y += 0.8; t1.z += 0.2;
@@ -158,6 +158,20 @@ const PICKS = [];
 function reg(mesh, ent, side, extra) { mesh.userData = Object.assign({ ent, side: side || null }, extra || {}); PICKS.push(mesh); return mesh; }
 const AN = { side: {} };
 
+// How much fat lies under the peritoneum at a place on the pelvic wall (0..1): most in front of the sacrum and the
+// lumbar spine, over the iliac vessels and in front of the bladder; least in the cul-de-sac and over the muscle of the
+// front wall. A slow noise breaks each region into patches.
+function fatAt(p) {
+  const th = Math.atan2(p.y - BOWL_YC, Math.abs(p.x)) / DEG, z = p.z;
+  let r = 0.4;
+  r = lerp(r, 0.66, sstep(-45, -75, th) * sstep(5, 9, z));
+  r = lerp(r, 0.56, sstep(3, 7, z) * (1 - sstep(35, 60, th)));
+  r = lerp(r, 0.12, sstep(-2, -5.5, z) * sstep(-25, -50, th));
+  r = lerp(r, 0.62, sstep(45, 70, th) * sstep(-1, -5, z));
+  r = lerp(r, 0.32, sstep(50, 75, th) * sstep(2, 8, z));
+  return clamp(r + (fbm3(p.x * 0.24 + 11, p.y * 0.24 + 3, p.z * 0.24 + 7, 3) - 0.5) * 1.15, 0, 1);
+}
+function fatAttr(g, k) { const P = g.attributes.position, a = new Float32Array(P.count), v = new V3(); for (let i = 0; i < P.count; i++) a[i] = fatAt(v.fromBufferAttribute(P, i)) * (k == null ? 1 : k); g.setAttribute('fat', new THREE.BufferAttribute(a, 1)); return g; }
 // pelvic walls and floor
 (function () {
   const g = paramSurface(84, 64, (u, v, p, c) => {
@@ -166,7 +180,7 @@ const AN = { side: {} };
     const up = Math.sin(th), deep = sstep(2, -8, z);
     c[0] = 1 - 0.1 * deep; c[1] = (1 + 0.1 * Math.max(0, up)) * (1 - 0.16 * deep); c[2] = (1 - 0.06 * Math.max(0, up)) * (1 - 0.16 * deep);
   }, { closedU: true, su: 6, sv: 5 });
-  AN.bowl = reg(new THREE.Mesh(g, MAT.bowl), 'wall');
+  AN.bowl = reg(new THREE.Mesh(fatAttr(g), MAT.bowl), 'wall');
   scene.add(AN.bowl);
 })();
 
@@ -175,9 +189,45 @@ const RECT = { ctrl: [V(0, -4.6, -8.6), V(-0.4, -5.7, -5.5), V(-1.4, -6.1, -2), 
 function setRectum(fn) {
   for (let i = 0; i < 7; i++) { RECT.c[i].copy(RECT.ctrl[i]); if (fn) fn(i, RECT.c[i]); }
   spline(RECT.c, AN.rectumArr);
-  RECT.t.set(AN.rectumArr, 0, 1, u => 1.3 * (1 + 0.13 * Math.pow(Math.abs(Math.sin(u * 27 + Math.sin(u * 9))), 0.55) + 0.05 * Math.sin(u * 13 + 1)), null);
+  RECT.t.set(AN.rectumArr, 0, 1, rectR, null);
+  // its fat tags (appendices epiploicae) lie on the sigmoid, in two rows beside the band on its free border; the rectum has none
+  for (const t of RECT.tags) {
+    const P = sampleArr(AN.rectumArr, t.u, _O), T = _Y.subVectors(sampleArr(AN.rectumArr, Math.min(1, t.u + 0.01), _Y), sampleArr(AN.rectumArr, t.u - 0.01, _X)).normalize();
+    const N = _X.set(0, 1, 0).addScaledVector(T, -T.y).normalize(), B = _Z.crossVectors(T, N), cs = Math.cos(t.ph), sn = Math.sin(t.ph), r = rectR(t.u) + 0.5 * t.sc.y;
+    t.rad.copy(N).multiplyScalar(cs).addScaledVector(B, sn); t.cir.copy(B).multiplyScalar(cs).addScaledVector(N, -sn);
+    t.lng.copy(T).multiplyScalar(Math.cos(t.tw)).addScaledVector(t.cir, -Math.sin(t.tw)); t.cir.multiplyScalar(Math.cos(t.tw)).addScaledVector(T, Math.sin(t.tw)); // each lies at its own angle on the bowel
+    t.mesh.matrix.makeBasis(t.cir, t.rad, t.lng).scale(t.sc).setPosition(P.x + t.rad.x * r, P.y + t.rad.y * r, P.z + t.rad.z * r); t.mesh.matrixWorldNeedsUpdate = true;
+  }
 }
+const rectR = u => 1.3 * (1 + 0.13 * Math.pow(Math.abs(Math.sin(u * 27 + Math.sin(u * 9))), 0.55) + 0.05 * Math.sin(u * 13 + 1));
+RECT.tags = [];
+(function () {
+  const R = prng(907), g = paramSurface(14, 10, (u, v, p, c) => { // one lobule of fat: a flattened blob, lumpy, wider at its free end
+    const th = u * TAU, sv = Math.sin(Math.PI * v), cv = Math.cos(Math.PI * v), k = 1 + 0.75 * (fbm3(sv * Math.cos(th) * 2.1 + 3, cv * 2.1, sv * Math.sin(th) * 2.1 + 5, 3) - 0.5);
+    p.set(-cv * k * (1 + 0.3 * sv), sv * Math.sin(th) * 0.5 * k + 0.25 * sv, sv * Math.cos(th) * k); c[0] = 0.97; c[1] = 0.9; c[2] = 0.85;
+  }, { closedU: true, su: 1, sv: 0.6, flip: true });
+  for (let i = 0; i < 9; i++) {
+    const side = i % 2 ? 1 : -1, t = { u: 0.47 + 0.055 * i + 0.02 * R(), ph: side * (0.45 + 0.75 * R()), tw: (R() - 0.5) * 1.6, sc: new V3(0.45 + 0.55 * R(), 0.4 + 0.2 * R(), 0.35 + 0.25 * R()), rad: new V3(), cir: new V3(), lng: new V3() };
+    if (side < 0) t.sc.x = -t.sc.x; // it hangs away from the band, on either side of it
+    t.mesh = reg(new THREE.Mesh(g, MAT.tag), 'rectum'); t.mesh.matrixAutoUpdate = false; t.mesh.frustumCulled = false; scene.add(t.mesh); RECT.tags.push(t);
+  }
+})();
 AN.rectum = reg(RECT.t.mesh, 'rectum'); AN.rectumArr = vecArr(64); scene.add(RECT.t.mesh); setRectum();
+
+// Small bowel and omentum. Head down, they have fallen out of the pelvis and lie above the brim: seen at the near edge
+// of the picture when the scope looks at the promontory, or is drawn back.
+(function () {
+  const lp = [[-6.4, -2.6, 16.6], [-4.2, -4.3, 15.2], [-1.2, -4.9, 14.9], [1.8, -4.6, 15.3], [4.6, -4.4, 15.0], [6.2, -3.0, 16.4], [5.0, -3.4, 18.2], [2.2, -4.5, 17.9], [-0.8, -4.9, 17.6], [-3.6, -4.4, 18.2], [-5.8, -3.0, 19.4], [-4.4, -2.6, 21.2], [-1.4, -3.6, 20.7], [1.6, -3.4, 20.9], [4.4, -2.6, 21.6], [3.0, -1.9, 23.6], [0.4, -2.2, 18.9], [-2.4, -2.3, 16.5], [-5.0, -1.6, 17.6], [-6.6, -0.6, 20.4]].map(q => V(q[0], q[1], q[2]));
+  const A = spline(lp, vecArr(200)), t = new Tube(200, 14, MAT.sbowel, 1, 12);
+  t.set(A, 0, 1, u => 1.22 * (1 + 0.07 * Math.sin(u * 61) + 0.05 * Math.sin(u * 23 + 1)) * sstep(0, 0.02, u) * sstep(1, 0.98, u), null);
+  AN.bowel = reg(t.mesh, 'bowel'); scene.add(t.mesh);
+  const g = paramSurface(34, 22, (u, v, p, c) => { // the omentum: a lobulated apron of fat lying on the loops, its hem uneven
+    const x = lerp(-6.6, 6.6, u), hem = 18.2 + 1.5 * (fbm3(x * 0.5 + 2, 0.3, 4.1, 3) - 0.5) + 0.25 * x * x / 10, z = lerp(hem, 24.5, v), e = sstep(0, 0.12, v);
+    const lob = fbm3(x * 0.9 + 7, z * 0.9, 1.7, 3) - 0.5;
+    p.set(x, -1.9 + 0.05 * x * x + 1.3 * e + 0.5 * lob * e + 0.9 * sstep(20, 24.5, z), z); c[0] = 1 + 0.06 * lob; c[1] = 1 + 0.12 * lob; c[2] = 1 + 0.1 * lob;
+  }, { su: 1.3, sv: 0.8, flip: true });
+  AN.omentum = reg(new THREE.Mesh(g, MAT.fatP), 'omentum'); scene.add(AN.omentum);
+})();
 
 // iliac vessels, medial umbilical folds, ureters
 const URETER = {};
@@ -187,7 +237,7 @@ const URETER = {};
     const aA = spline([wallPt(-24, 14, 0.0, s), wallPt(-6, 7, 0.0, s), wallPt(13, 1.5, 0.0, s), wallPt(30, -2.6, 0.05, s)], vecArr(33));
     const aV = spline([wallPt(-36, 14, -0.2, s), wallPt(-17, 7, -0.2, s), wallPt(2, 1.5, -0.2, s), wallPt(20, -2.8, -0.1, s)], vecArr(33));
     const ta = new Tube(33, 12, MAT.cord, 1, 4), tv = new Tube(33, 12, MAT.cord, 1, 4);
-    tv.set(aV, 0, 1, () => 0.55, (u, c) => { c[0] = COL.iliacV[0]; c[1] = COL.iliacV[1]; c[2] = COL.iliacV[2]; });
+    tv.set(aV, 0, 1, () => 0.62, (u, c) => { c[0] = COL.iliacV[0]; c[1] = COL.iliacV[1]; c[2] = COL.iliacV[2]; }, 0.7); // a vein lies flatter than its artery
     reg(ta.mesh, 'iliac', side); reg(tv.mesh, 'iliac', side); scene.add(ta.mesh, tv.mesh);
     const uA = spline([wallPt(-41, 12, -0.08, s), wallPt(-34, 8.5, -0.08, s), wallPt(-30, 5, -0.08, s), wallPt(-34, 1.5, -0.08, s), wallPt(-38, -2, 0.02, s), V(3.5 * s, -3.0, -4.5), V(2.7 * s, -2.1, -6.5), V(1.9 * s, -1.0, -8.0)], vecArr(49));
     const tu = new Tube(49, 8, MAT.cord, 1, 5);
@@ -313,10 +363,13 @@ function mkSide(name, s) {
   P('mesoM', 5, 6, MAT.leaf, 'meso', 0.3, 0.5); P('mesoL', 14, 6, MAT.leaf, 'meso', 1, 0.5);
   P('cardM', 6, 8, MAT.card, 'card', 0.4, 1); P('cardL', 12, 8, MAT.card, 'card', 1, 1);
   P('areolar', 14, 8, MAT.areolar, 'areolar', 1.5, 1.2);
-  const og = paramSurface(28, 20, (u, v, p) => {
-    const th = u * TAU, sv = Math.sin(Math.PI * v), cv = Math.cos(Math.PI * v);
-    const k = 1 + 0.16 * (fbm3(sv * Math.sin(th) * 2.2 + s * 4, cv * 2.2 + 1, sv * Math.cos(th) * 2.2, 2) - 0.5);
-    p.set(-cv * 1.3 * k, sv * Math.sin(th) * 0.85 * k, sv * Math.cos(th) * 0.7 * k);
+  // the ovary of a woman who ovulates: pearly, a little lobed, with follicles showing as smooth blue-grey domes
+  const FR = prng(s > 0 ? 411 : 733), fol = []; for (let i = 0; i < 5; i++) { const a = FR() * TAU, y = 0.15 + 0.8 * FR(), q = Math.sqrt(1 - y * y), w = 0.3 + 0.22 * FR(); fol.push([q * Math.cos(a), y, q * Math.sin(a), w, 0.03 + 0.16 * w]); } // each: where on the ovary (its upper, free surface), how wide, how proud
+  const og = paramSurface(44, 30, (u, v, p, c) => {
+    const th = u * TAU, sv = Math.sin(Math.PI * v), cv = Math.cos(Math.PI * v), dx = -cv, dy = sv * Math.sin(th), dz = sv * Math.cos(th);
+    let k = 1 + 0.16 * (fbm3(dy * 2.2 + s * 4, cv * 2.2 + 1, dz * 2.2, 2) - 0.5), f = 0;
+    for (const o of fol) { const t = Math.acos(clamp(dx * o[0] + dy * o[1] + dz * o[2], -1, 1)) / o[3], b = t >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * t); k += o[4] * b; f = Math.max(f, sstep(0.15, 0.8, b)); }
+    p.set(dx * 1.3 * k, dy * 0.85 * k, dz * 0.7 * k); c[0] = lerp(1, 0.8, f); c[1] = lerp(1, 0.87, f); c[2] = lerp(1, 0.98, f);
   }, { closedU: true, su: 2, sv: 1, flip: true });
   sd.ovary = reg(new THREE.Mesh(og, MAT.ovary), 'ovary', name); scene.add(sd.ovary);
   sd.uslArr = vecArr(17);

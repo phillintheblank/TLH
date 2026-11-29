@@ -42,10 +42,10 @@ function scLeaf(c0, a, v, out) {
 (function () {
   spline([[0.95, 9.3], [1.0, 7.6], [1.35, 5.6], [1.75, 3.2], [1.8, 0.8], [1.6, -1.6], [1.4, -3.3], [1.3, -4.5]].map(q => V(q[0], 0, q[1])), SC.xz);
   // the promontory and the lumbar spine above it, under peritoneum
-  SC.prom = reg(new THREE.Mesh(paramSurface(44, 52, (u, v, p, c) => {
+  SC.prom = reg(new THREE.Mesh(fatAttr(paramSurface(44, 52, (u, v, p, c) => {
     const x = lerp(-5.6, 5.6, u), z = lerp(3.4, 18.5, v), e = sstep(0, 0.1, Math.min(u, 1 - u, v, 1 - v)), h = scH(x, z) / 1.3;
     scFloor(x, z, lerp(-0.26, 0, e), p); c[0] = 1 + 0.05 * h; c[1] = 1 + 0.1 * h; c[2] = 1 + 0.1 * h;
-  }, { su: 2, sv: 3, flip: true }), MAT.perit), 'prom');
+  }, { su: 2, sv: 3, flip: true })), MAT.perit), 'prom');
   // the left common iliac vein, crossing above the promontory, and the middle sacral vessels in the midline
   const tube = (pts, lift, r, col, ent, flat) => { // r(u): it tapers out of sight under the peritoneum at its ends
     const A = spline(pts.map(q => scFloor(q[0], q[1], lift, new V3())), vecArr(33)), t = new Tube(33, 10, MAT.cord, 1, 4);
