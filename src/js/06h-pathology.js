@@ -210,9 +210,9 @@ const CYSTS = [
   { id: 'dermoid', t: 'Dermoid', tip: 'Mature cystic teratoma: sebum and hair', k: 'R', R: 2.2, off: [0.8, -1.5, 1.0], lob: 0.05, d: 12, pose: { yaw: -0.25 },
     n: 'Dermoid cyst of the right ovary',
     tint(p, c, w) { const m = fbm3(p.x * 0.8 + 2, p.y * 0.8, p.z * 0.8 + 9, 3); c[0] = lerp(1, lerp(1.08, 1.05, m), w); c[1] = lerp(1, lerp(0.98, 1.03, m), w); c[2] = lerp(1, lerp(0.7, 0.9, m), w); },
-    f: ['A mature cystic teratoma: a cyst lined by skin, which fills it with sebum and hair. It is the commonest germ-cell tumour of the ovary, found at a mean age of about 30, and one in ten is in both ovaries.', 'Smooth, firm and pale, yellow-white where the sebum shows through the stretched ovary. It is heavy, and can carry the ovary into the cul-de-sac or in front of the uterus, and twist it.', 'Cut open: sebum, which is liquid at body heat, and hair, most of it growing from a nodule on the wall, where a tooth or bone lies if there is one. On ultrasound the nodule is a bright ball with a shadow behind it, and hair shows as bright lines and dots.'],
+    f: ['A mature cystic teratoma: a cyst lined by skin, which fills it with sebum and hair. It is the commonest germ-cell tumour of the ovary, found at a mean age of about 30, and one in ten is in both ovaries.', 'Smooth, firm and pale, yellow-white where the sebum shows through the stretched ovary. It is heavy, and can carry the ovary into the cul-de-sac or in front of the uterus, and twist it.', 'Cut open: sebum, which is liquid at body heat, and hair, most of it growing from a nodule on the wall. Teeth or fragments of bone lie in that nodule in about half. On ultrasound the nodule is a brighter mound on the wall; a tooth or a piece of bone is a bright, irregular echo with a clean shadow behind it; hair shows as bright lines and dots.'],
     w: 'It is shelled out of the ovary, which is kept. Look at the other ovary. Spilled sebum and hair can inflame the peritoneum, so it is taken out in a bag: in one series the contents spilled from 62% of those drawn out through a port unbagged and from 14% of those bagged. Peritonitis afterwards is rare, about 0.2%; wash until the fluid is clear. Malignant change is rare, and the nodule is a common site of it.',
-    cap: '<b>Cut open, and on ultrasound.</b> Sebum and hair, and the nodule on the wall that the hair grows from. On the scan: a bright ball with a shadow behind it, and bright lines and dots from hair.' },
+    cap: '<b>Cut open, and on ultrasound.</b> Sebum and hair, and the nodule on the wall that the hair grows from, with two teeth and a plate of bone in it. On the scan: the nodule is a brighter mound; each tooth and the bone is a bright, irregular echo that casts its own shadow; hair is bright lines and dots.' },
   { id: 'endo', t: 'Endometrioma', tip: 'A cyst of old blood, lined by endometriosis', k: 'L', R: 1.75, off: [-0.3, -0.8, 0.2], lob: 0.07, d: 11.5, pose: { yaw: 0.3, pitch: 0.4 }, sig: 0.6,
     n: 'Endometrioma of the left ovary',
     tint(p, c, w) { const m = sstep(0.3, 0.46, fbm3(p.x * 1.5 + 4, p.y * 1.5 + 1, p.z * 1.5, 3)), r = sstep(0.58, 0.7, fbm3(p.x * 3.6, p.y * 3.6 + 5, p.z * 3.6, 2)) * (1 - 0.5 * m); c[0] = lerp(1, lerp(lerp(0.96, 0.27, m), 0.6, r), w); c[1] = lerp(1, lerp(lerp(0.9, 0.18, m), 0.3, r), w); c[2] = lerp(1, lerp(lerp(0.92, 0.27, m), 0.14, r), w); }, // m: where the old blood shows through the wall; r: rust-brown spots
@@ -304,6 +304,28 @@ function cystImg(cy) {
   c.font = '600 8px "IBM Plex Sans", system-ui, sans-serif'; c.textBaseline = 'top'; c.fillStyle = 'rgba(223,232,236,0.78)'; c.fillText('CUT OPEN', 6, 5); c.fillText('ULTRASOUND', CYI.W - CYI.w + 6, 5);
   return cv;
 }
+// A dermoid's nodule (the Rokitansky protuberance) and what lies in it, in its own frame: x along the cyst's wall, y in
+// toward the middle of the cyst, in points of the cut view, from the nodule's middle. What is hard in it is teeth and
+// bone, each an outline of its own: a small molar, a single-rooted tooth that stands out of the nodule, and a curved
+// plate of bone. edge(a): how far the nodule reaches from its middle, a round from x: a mound with lobes, not a ball.
+const DERM = { IN: 12, edge: a => 16 * (1 + 0.14 * Math.sin(3 * a + 0.7) + 0.09 * Math.sin(5 * a + 2.1)), parts: [ // IN: how far inside the cyst's wall its middle lies
+  { kind: 'tooth', at: [-8, 0.5], rot: 2.9, k: 0.82, pts: [[-4.6, -1.5], [-5, -4.5], [-3.8, -6.6], [-2, -5.8], [0, -6.9], [2, -5.8], [3.8, -6.6], [5, -4.5], [4.6, -1.5], [4.1, 0.6], [4.4, 3], [3.7, 7], [2.6, 7.4], [1.7, 3.2], [0, 1.5], [-1.7, 3.2], [-2.8, 7.6], [-3.8, 7], [-4.3, 3], [-4.1, 0.6]] },
+  { kind: 'tooth', at: [10, 8], rot: Math.PI, k: 0.75, pts: [[-2.6, -1], [-2.8, -4], [-1.4, -6.2], [0, -7], [1.4, -6.2], [2.8, -4], [2.6, -1], [2.1, 1], [1.6, 5], [0.6, 9], [-0.4, 9.2], [-1.4, 5], [-2.1, 1]] },
+  { kind: 'bone', at: [6.1, -4.2], rot: 1.45, k: 0.8, pts: [[-6, -0.6], [-3.5, -1.9], [0, -2.3], [3.4, -1.7], [6.2, -0.2], [6.6, 1.6], [4, 1.1], [0.2, 0.7], [-3.2, 1.2], [-5.6, 2.2], [-6.6, 1]] }] };
+// The nodule in a picture: its middle at (ox, oy), the cyst's wall behind it the way a points, k of the picture's units
+// to a point of the cut view. to(x, y, out): a place in its frame, in the picture; from(x, y, out): the other way;
+// parts: the outlines of its teeth and bone in the picture, each with the box it lies in and its long axis (tip, root).
+function dermIn(ox, oy, a, k) {
+  const tx = -Math.sin(a), ty = Math.cos(a), nx = -Math.cos(a), ny = -Math.sin(a), to = (x, y, o) => { o[0] = ox + k * (x * tx + y * nx); o[1] = oy + k * (x * ty + y * ny); return o; };
+  const from = (x, y, o) => { const dx = (x - ox) / k, dy = (y - oy) / k; o[0] = dx * tx + dy * ty; o[1] = dx * nx + dy * ny; return o; };
+  const parts = DERM.parts.map(p => {
+    const c = Math.cos(p.rot), sn = Math.sin(p.rot), at = (q, o) => to(p.at[0] + p.k * (q[0] * c - q[1] * sn), p.at[1] + p.k * (q[0] * sn + q[1] * c), o), pts = p.pts.map(q => at(q, [0, 0])), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+    return { kind: p.kind, pts, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], tip: at([0, -7], [0, 0]), root: at([0, 8], [0, 0]) };
+  });
+  return { to, from, parts, inside: (x, y) => { const q = from(x, y, _dm); return Math.hypot(q[0], q[1]) < DERM.edge(Math.atan2(q[1], q[0])); } };
+}
+const _dm = [0, 0];
+function inPoly(pts, x, y) { let on = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > y) !== (b[1] > y) && x < a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1])) on = !on; } return on; }
 // The ovary in section. What is left of the ovary is a lobe at one pole with follicles in it; its cortex goes on round
 // the cyst, stretched thin. Inside that is the cyst's own wall, and what it holds.
 function cystCut(cy, c) {
@@ -317,12 +339,19 @@ function cystCut(cy, c) {
   } else if (cy.id === 'dermoid') {
     disc(R + 0.5, 'rgb(246,234,216)'); disc(R - 2.4, 'rgb(236,202,108)'); // a wall like skin; sebum
     c.lineWidth = 3; for (let i = 0; i < 7; i++) { const a = rnd() * TAU, r = 6 + rnd() * (R - 16); c.strokeStyle = 'rgba(250,232,160,0.5)'; c.beginPath(); c.arc(x + r * Math.cos(a) * 0.5, y + r * Math.sin(a) * 0.5, 8 + rnd() * 14, a, a + 0.8 + rnd()); c.stroke(); }
-    const na = 0.75, nx = x + (R - 10) * Math.cos(na), ny = y + (R - 10) * Math.sin(na); // the nodule on the wall, with fat, a tooth and a fleck of bone in it
+    const na = 0.75, nx = x + (R - DERM.IN) * Math.cos(na), ny = y + (R - DERM.IN) * Math.sin(na), nod = dermIn(nx, ny, na, 1), o = [0, 0]; // the nodule on the wall: skin and fat, with teeth and a plate of bone in it
+    const outline = pts => { c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); };
     c.save(); c.beginPath(); c.arc(x, y, R - 2.2, 0, TAU); c.clip();
-    c.fillStyle = 'rgb(226,174,154)'; c.beginPath(); c.arc(nx, ny, 12.5, 0, TAU); c.fill(); c.fillStyle = 'rgb(246,216,134)'; c.beginPath(); c.ellipse(nx + 2, ny + 3, 6, 4, 0.6, 0, TAU); c.fill();
-    c.fillStyle = 'rgb(252,252,246)'; c.beginPath(); c.ellipse(nx - 4, ny - 3, 2.6, 3.8, -0.5, 0, TAU); c.fill(); c.fillStyle = 'rgb(236,230,214)'; c.fillRect(nx + 5, ny - 6, 3.4, 1.8);
+    c.fillStyle = 'rgb(226,174,154)'; c.beginPath(); for (let i = 0; i <= 48; i++) { const a = (i / 48) * TAU, e = DERM.edge(a); nod.to(e * Math.cos(a), e * Math.sin(a), o); if (i) c.lineTo(o[0], o[1]); else c.moveTo(o[0], o[1]); } c.fill();
+    c.fillStyle = 'rgb(246,216,134)'; for (const [fx, fy, fa, fb] of [[-2, -8.5, 4.4, 2.6], [11, -3, 3.4, 2.4], [-3, 9.5, 4, 2.6], [-11.5, 7, 2.8, 2]]) { nod.to(fx, fy, o); c.beginPath(); c.ellipse(o[0], o[1], fa, fb, na + 0.9, 0, TAU); c.fill(); } // lobules of fat
+    for (const p of nod.parts) {
+      outline(p.pts);
+      if (p.kind === 'tooth') { const g = c.createLinearGradient(p.tip[0], p.tip[1], p.root[0], p.root[1]); g.addColorStop(0, 'rgb(255,255,250)'); g.addColorStop(0.42, 'rgb(250,246,234)'); g.addColorStop(0.5, 'rgb(240,228,200)'); g.addColorStop(1, 'rgb(230,214,180)'); c.fillStyle = g; } // enamel on the crown, the root yellower
+      else c.fillStyle = 'rgb(232,220,192)';
+      c.fill(); c.strokeStyle = 'rgba(112,88,62,0.85)'; c.lineWidth = 0.55; c.stroke();
+    }
     c.strokeStyle = 'rgba(62,40,28,0.9)'; c.lineWidth = 0.65; // hair, growing from the nodule and coiled in the sebum
-    for (let i = 0; i < 40; i++) { const a = na + Math.PI + (rnd() - 0.5) * 2.2, sx = nx + 11.5 * Math.cos(a), sy = ny + 11.5 * Math.sin(a), tw = (rnd() - 0.5) * 2.6, L = 18 + rnd() * 38, mx = sx + L * 0.5 * Math.cos(a + tw * 0.4), my = sy + L * 0.5 * Math.sin(a + tw * 0.4); c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(mx + 12 * (rnd() - 0.5), my + 12 * (rnd() - 0.5), sx + L * Math.cos(a + tw), sy + L * Math.sin(a + tw)); c.stroke(); }
+    for (let i = 0; i < 40; i++) { const a = na + Math.PI + (rnd() - 0.5) * 2.2, e = DERM.edge(a - na - Math.PI / 2) - 1, sx = nx + e * Math.cos(a), sy = ny + e * Math.sin(a), tw = (rnd() - 0.5) * 2.6, L = 18 + rnd() * 38, mx = sx + L * 0.5 * Math.cos(a + tw * 0.4), my = sy + L * 0.5 * Math.sin(a + tw * 0.4); c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(mx + 12 * (rnd() - 0.5), my + 12 * (rnd() - 0.5), sx + L * Math.cos(a + tw), sy + L * Math.sin(a + tw)); c.stroke(); }
     c.restore();
   } else {
     c.fillStyle = 'rgb(226,166,156)'; c.beginPath(); c.moveTo(168, 62); c.quadraticCurveTo(140, 96, 96, 112); c.lineTo(168, 112); c.closePath(); c.fill(); // the sidewall it is stuck to
@@ -338,30 +367,41 @@ function cystCut(cy, c) {
 // The scan: a sector from a probe at the top, speckled like tissue, with the cyst in the middle of it. data is the
 // picture's own pixels (W by H of them, sc to a point). What each cyst shows is from the ultrasound literature: a
 // simple cyst has no echoes within it and brighter tissue behind it; an endometrioma is filled with even, low echoes;
-// a dermoid has a bright ball on its wall that casts a shadow, and bright lines and dots from hair.
+// a dermoid has a nodule on its wall, brighter than the sebum, which dims what lies behind it; the teeth and bone in
+// it are bright at the face the sound meets and cast a clean shadow, each of its own shape; hair is bright lines and dots.
 function cystEcho(cy, data, W, H, sc) {
   const ax = W / 2, ay = -14 * sc, R0 = 16 * sc, R1 = 121 * sc, TH = 33 * DEG, cx = ax + 4 * sc, cyy = 55 * sc, Rc = 29 * sc, rnd = prng(311 + cy.R * 100), kind = cy.id;
   const hash = (i, j) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const vn = (a, b) => { const i = Math.floor(a), j = Math.floor(b), fa = a - i, fb = b - j; return lerp(lerp(hash(i, j), hash(i + 1, j), fa), lerp(hash(i, j + 1), hash(i + 1, j + 1), fa), fb); };
   const cr = Math.hypot(cx - ax, cyy - ay), cth = Math.atan2(cx - ax, cyy - ay), half = Math.asin(Rc / cr);
-  const px = cx - 13 * sc, py = cyy - 10 * sc, pR = 11 * sc, pr = Math.hypot(px - ax, py - ay), pth = Math.atan2(px - ax, py - ay), phalf = Math.asin(pR / pr); // a dermoid's nodule, against the wall nearest the probe
+  // a dermoid's nodule, on the wall nearest the probe. Along each beam (NB of them across the sector): where it enters
+  // and leaves the nodule (n0, n1), and where it first meets tooth or bone (hard), beyond which nothing is seen.
+  const NB = 240, n0 = new Float32Array(NB).fill(1e9), n1 = new Float32Array(NB), hard = new Float32Array(NB).fill(1e9), beam = th => clamp(Math.round(((th + TH) / (2 * TH)) * (NB - 1)), 0, NB - 1);
+  const na = Math.atan2(-0.94, -0.34), kn = Rc / 40, nod = kind === 'dermoid' ? dermIn(cx + (Rc - DERM.IN * kn) * Math.cos(na), cyy + (Rc - DERM.IN * kn) * Math.sin(na), na, kn) : null;
+  const inHard = (x, y) => { for (const p of nod.parts) if (x >= p.box[0] && x <= p.box[2] && y >= p.box[1] && y <= p.box[3] && inPoly(p.pts, x, y)) return true; return false; };
+  if (nod) for (let b = 0; b < NB; b++) { const th = -TH + (2 * TH * b) / (NB - 1), sn = Math.sin(th), cs = Math.cos(th); for (let r = cr - Rc; r < cr + Rc; r += 0.5) { const x = ax + r * sn, y = ay + r * cs; if (Math.hypot(x - cx, y - cyy) >= Rc) continue; if (nod.inside(x, y)) { n0[b] = Math.min(n0[b], r); n1[b] = r; } if (hard[b] > 1e8 && inHard(x, y)) hard[b] = r; } }
   const hair = []; if (kind === 'dermoid') for (let i = 0; i < 26; i++) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * (Rc - 5 * sc), hx = cx + r * Math.cos(a), hy = cyy + r * Math.sin(a), b = rnd() * Math.PI, L = i < 14 ? (3 + 7 * rnd()) * sc : 0.4 * sc; hair.push([hx - L * Math.cos(b), hy - L * Math.sin(b), hx + L * Math.cos(b), hy + L * Math.sin(b)]); }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const dx = x - ax, dy = y - ay, r = Math.hypot(dx, dy), th = Math.atan2(dx, dy); let v = 0;
     if (r > R0 && r < R1 && Math.abs(th) < TH) {
-      const d = Math.hypot(x - cx, y - cyy), rel = (th - cth) / half, mid = Math.sqrt(Math.max(0, 1 - rel * rel)), shade = kind === 'dermoid' && Math.abs(th - pth) < phalf && r > pr; // mid: how much of the cyst the beam through here crosses; shade: behind the nodule
+      const d = Math.hypot(x - cx, y - cyy), rel = (th - cth) / half, mid = Math.sqrt(Math.max(0, 1 - rel * rel)), b = beam(th), past = r - hard[b]; // mid: how much of the cyst the beam through here crosses; past: how far beyond the face of a tooth or bone
       let E = 0.3 + 0.2 * (fbm3(x * 0.012 / sc * 2, y * 0.012 / sc * 2, 3.3, 3) - 0.5) + 0.3 * Math.exp(-Math.pow((r - 109 * sc) / (2.5 * sc), 2)), g = 1, fine = 1, lo = 0.25, hi = 1.5; // tissue, with a bright layer deep to everything
       if (d < Rc) { // within the cyst
         if (kind === 'simple') { E = 0.012 + 0.1 * Math.exp(-(r - (cr * Math.cos((th - cth)) - Math.sqrt(Math.max(0, Rc * Rc - Math.pow(cr * Math.sin(th - cth), 2))))) / (2.5 * sc)); lo = 0.5; hi = 1; } // no echoes, but for a haze just inside the near wall
         else if (kind === 'endo') { E = 0.3; fine = 0.6; lo = 0.62; hi = 0.7; } // even, low echoes: ground glass
         else {
           E = 0.07 + 0.22 * sstep(0.45, 0.7, fbm3(x * 0.02 / sc * 2 + 9, y * 0.02 / sc * 2, 1.1, 2)); fine = 0.8; // sebum, with patches of more echoes
-          for (const h of hair) { const ex = h[2] - h[0], ey = h[3] - h[1], t = clamp(((x - h[0]) * ex + (y - h[1]) * ey) / (ex * ex + ey * ey || 1), 0, 1); if (Math.hypot(x - h[0] - t * ex, y - h[1] - t * ey) < 0.55 * sc) { E = 0.95; lo = 0.8; hi = 0.3; } }
-          if (Math.hypot(x - px, y - py) < pR) { E = 0.97; fine = 0.7; lo = 0.8; hi = 0.3; }
+          if (!nod.inside(x, y)) for (const h of hair) { const ex = h[2] - h[0], ey = h[3] - h[1], t = clamp(((x - h[0]) * ex + (y - h[1]) * ey) / (ex * ex + ey * ey || 1), 0, 1); if (Math.hypot(x - h[0] - t * ex, y - h[1] - t * ey) < 0.55 * sc) { E = 0.95; lo = 0.8; hi = 0.3; } }
+          if (nod.inside(x, y)) { E = 0.5 + 0.5 * (fbm3(x * 0.05 / sc * 2 + 4, y * 0.05 / sc * 2, 7.7, 2) - 0.5); fine = 0.75; lo = 0.55; hi = 0.8; } // the nodule: fat, skin and matted hair, brighter than the sebum and uneven
+          if (past >= 0 && inHard(x, y)) { E = past < 2.2 * sc ? 1.25 : 0.25 + 0.75 * Math.exp(-(past - 2.2 * sc) / (5 * sc)); fine = 0.7; lo = 0.85; hi = 0.25; } // tooth or bone: brightest at the face the sound meets, and fading behind it, so that its shape still shows
         }
       } else if (Math.abs(rel) < 1 && r > cr) g = kind === 'simple' ? 1 + 1.15 * mid : kind === 'endo' ? 1 + 0.45 * mid : 1; // fluid lets sound through: the tissue behind it is brighter
       if (Math.abs(d - Rc) < (kind === 'endo' ? 1.5 : kind === 'dermoid' ? 1.2 : 0.9) * sc) E = Math.max(E, 0.2 + 0.75 * Math.pow(Math.abs(((x - cx) * dx + (y - cyy) * dy) / (d * r || 1)), 1.6)); // the wall: bright where the beam meets it square, faint at the sides
-      if (shade && Math.hypot(x - px, y - py) > pR) g = 0.1; // the nodule's shadow, through the cyst and beyond it
+      if (nod) { // behind tooth or bone, a clean shadow through the cyst and beyond it; behind the rest of the nodule, only dimmer
+        const own = d < Rc && past >= 0 && inHard(x, y); // on the tooth or bone itself
+        if (r > n0[b] && !own) g *= 1 - 0.45 * clamp((Math.min(r, n1[b]) - n0[b]) / (16 * sc), 0, 1);
+        if (past > 2.2 * sc && !own) g = 0.07;
+      }
       const sp = vn(r / (1.5 * sc * fine), th / (0.021 * fine)); v = E * g * (lo + hi * sp * sp) * (1 - 0.28 * (r - R0) / (R1 - R0));
     }
     const b = Math.round(255 * Math.pow(clamp(v, 0, 1), 0.85)), i = 4 * (y * W + x); data[i] = data[i + 1] = data[i + 2] = b; data[i + 3] = 255;

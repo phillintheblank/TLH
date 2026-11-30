@@ -16,6 +16,12 @@ function bowlPoint(cs, sn, z, inset, out) {
   return out.set((r[0] * k - inset) * cs, BOWL_YC + (r[1] * k - inset) * sn, z);
 }
 function wallPt(thDeg, z, inset, s) { const th = thDeg * DEG; return bowlPoint(s * Math.cos(th), Math.sin(th), z, inset, new V3()); }
+function wallTh(p, s) { // the other way: how far round the wall a point lies, in degrees from the side toward the front, as seen from side s
+  const r = bowlR(p.z, 0), dy = p.y - BOWL_YC, f = 0.25 + 1.3 * sstep(-7, 4, p.z);
+  const sn = dy <= 0 ? dy / r[1] : (-r[1] + Math.sqrt(r[1] * r[1] + 4 * f * r[1] * dy)) / (2 * f * r[1]);
+  return Math.atan2(sn, (p.x * s) / r[0]) / DEG;
+}
+function wallCol(sn, z, c) { const up = Math.max(0, sn), deep = sstep(2, -8, z); c[0] = 1 - 0.1 * deep; c[1] = (1 + 0.1 * up) * (1 - 0.16 * deep); c[2] = (1 - 0.06 * up) * (1 - 0.16 * deep); } // the wall's own colour: sn is the sine of how far round toward the front
 const UT_PROF = [[0, 1.9], [0.35, 1.93], [0.8, 1.64], [1.4, 1.4], [2.2, 1.29], [3.0, 1.3], [3.8, 1.55], [4.8, 2.0], [5.8, 2.4], [6.8, 2.6], [7.5, 2.5], [8.0, 2.1], [8.35, 1.4], [8.55, 0.55], [8.6, 0]];
 function utRlin(y) {
   y = clamp(y, 0, 8.6);
@@ -191,13 +197,85 @@ function fatAttr(g, k) {
 (function () {
   const g = paramSurface(84, 64, (u, v, p, c) => {
     const th = u * TAU, z = 22 - v * 30.5;
-    bowlPoint(Math.cos(th), Math.sin(th), z, 0, p);
-    const up = Math.sin(th), deep = sstep(2, -8, z);
-    c[0] = 1 - 0.1 * deep; c[1] = (1 + 0.1 * Math.max(0, up)) * (1 - 0.16 * deep); c[2] = (1 - 0.06 * Math.max(0, up)) * (1 - 0.16 * deep);
+    bowlPoint(Math.cos(th), Math.sin(th), z, 0, p); wallCol(Math.sin(th), z, c);
   }, { closedU: true, su: 6, sv: 5 });
   AN.bowl = reg(new THREE.Mesh(fatAttr(g), MAT.bowl), 'wall');
   scene.add(AN.bowl);
 })();
+
+// ---------- the peritoneum over what lies under it ----------
+// A vessel, a ureter or a nerve on the pelvic wall lies under the wall's peritoneum, not on it. A drape is that
+// peritoneum where it is raised by one of them: a strip of the wall's own peritoneum along the thing's course, which
+// stands over it as a smooth ridge, comes down to the wall on either side with no edge, and lets a little of its
+// colour through. Its two edges are sunk under the wall, so it comes out of the wall cleanly; where a case opens the
+// wall's peritoneum (PEEL), the drape opens with it, since it is the same material. A pick on the part of it that
+// covers the thing is a pick on the thing; one on its skirt is a pick on the wall under it (firstShown).
+// wall: the surface it lies on. mat: its material; pt(th, z, s, o): the place on it th degrees round and z along, on
+// side s; col(th, z, s, c): its colour there; fat(p, th, z): how much fat lies under it there.
+const WALL = { mat: MAT.bowl, pt: (th, z, s, o) => bowlPoint(s * Math.cos(th * DEG), Math.sin(th * DEG), z, 0, o), col: (th, z, s, c) => wallCol(Math.sin(th * DEG), z, c), fat: p => fatAt(p) };
+const PERIT = C(224, 164, 158), DRAPE_SUNK = 0.04; // the peritoneum's colour; how far a drape's edges are sunk under the wall
+// A drape's points across it, as parts of its half-width: the middle five span what it covers and two more on each side are its skirt.
+const DRAPE_X = [-1, -0.725, -0.45, -0.225, 0, 0.225, 0.45, 0.725, 1], DRAPE_NT = DRAPE_X.length, drapeOver = r => 1.15 * r + 0.03; // drapeOver: how far from the thing's middle the peritoneum over it lies
+const _dp1 = new V3(), _dp2 = new V3(), _dp3 = new V3(), _dp4 = new V3(), _dp5 = new V3(), _dp6 = new V3(), _dp7 = new V3(), _dp8 = new V3(), _dpc = [1, 1, 1, 0];
+class Drape {
+  constructor(n, s, wall) {
+    this.n = n; this.s = s; this.wall = wall; this.st = new Strip(n, DRAPE_NT, wall.mat, 1, 1); this.mesh = this.st.mesh; this.pick = { strip: this.st, drape: this }; const N = n * DRAPE_NT; // pick: what its mesh carries for picking (reg)
+    this.foot = new Float32Array(N * 3); this.own = new Float32Array(N * 3); this.lit = new Float32Array(N); this.nrm = new Float32Array(n * 3); this.off = new Float32Array(n); this.wide = new Float32Array(n); this.rad = new Float32Array(n); this.up = new Float32Array(n);
+    this.st.geo.setAttribute('fat', new THREE.BufferAttribute(new Float32Array(N), 1)); this.st.geo.setAttribute('ves', new THREE.BufferAttribute(new Float32Array(N), 1));
+  }
+  over(face) { const j = (Math.min(face.a, face.b, face.c) / this.n) | 0; return j >= 2 && j <= 5; } // is this face of it over the thing, not part of the skirt?
+  // Lay it along the course A, from u0 to u1, over a thing of radius rFn(u) there and `flat` times as wide as it is
+  // thick. This finds, once, where the wall is under each of its points (foot), which way the wall faces (nrm), how
+  // far the thing's middle stands off the wall (off: negative under it), how wide the drape is (wide), and whether
+  // the thing raises the peritoneum anywhere (rises): if not, there is nothing of it to see and no drape is wanted.
+  lay(A, u0, u1, rFn, flat) {
+    const { n, s, wall, foot, own, nrm, off, wide, up } = this, P = _dp1, F = _dp2, a = _dp3, b = _dp4, T = _dp5, N = _dp6, B = _dp7, q = _dp8, c = _dpc, fat = this.st.geo.attributes.fat.array, ves = this.st.geo.attributes.ves.array;
+    this.u0 = u0; this.u1 = u1; this.flat = flat || 1; this.st.map = (x, y) => [u0 + (u1 - u0) * x, y];
+    for (let i = 0; i < n; i++) {
+      const u = u0 + ((u1 - u0) * i) / (n - 1), r = rFn(u), rb = r * this.flat; let th = wallTh(sampleArr(A, u, P), s), z = P.z, aa, bb, ab, det;
+      for (let it = 0; ; it++) { // the foot is the place on the wall straight under the thing: a and b are the ways along the wall from it, round (per degree) and along (per cm)
+        wall.pt(th, z, s, F); wall.pt(th + 1.5, z, s, a).sub(wall.pt(th - 1.5, z, s, q)).multiplyScalar(1 / 3); wall.pt(th, z + 0.15, s, b).sub(wall.pt(th, z - 0.15, s, q)).multiplyScalar(1 / 0.3);
+        aa = a.dot(a); bb = b.dot(b); ab = a.dot(b); det = aa * bb - ab * ab; if (it === 4) break;
+        const ea = q.subVectors(P, F).dot(a), eb = q.dot(b); th += (ea * bb - eb * ab) / det; z += (eb * aa - ea * ab) / det;
+      }
+      N.crossVectors(a, b).normalize(); if (N.dot(q.set(-F.x, BOWL_YC - F.y, 0)) < 0) N.negate(); // toward the pelvis
+      T.subVectors(sampleArr(A, Math.min(u1, u + 0.01), q), sampleArr(A, Math.max(u0, u - 0.01), P)); T.addScaledVector(N, -T.dot(N)).normalize(); B.crossVectors(N, T); // across, so that the strip faces the pelvis
+      const d = sampleArr(A, u, P).sub(F).dot(N), across = d >= 0 ? rb : rb * Math.sqrt(Math.max(0, 1 - (d * d) / (r * r))); // across: half the width of what stands out of the wall
+      off[i] = d; wide[i] = drapeOver(across) / DRAPE_X[6]; nrm[i * 3] = N.x; nrm[i * 3 + 1] = N.y; nrm[i * 3 + 2] = N.z;
+      const Ba = B.dot(a), Bb = B.dot(b), dth = (Ba * bb - Bb * ab) / det, dz = (Bb * aa - Ba * ab) / det; // a centimetre across, as so far round and so far along
+      for (let j = 0; j < DRAPE_NT; j++) {
+        const k = j * n + i, w = wide[i] * DRAPE_X[j], t2 = th + dth * w, z2 = z + dz * w;
+        wall.pt(t2, z2, s, q); wall.col(t2, z2, s, c); foot[k * 3] = q.x; foot[k * 3 + 1] = q.y; foot[k * 3 + 2] = q.z; own[k * 3] = c[0]; own[k * 3 + 1] = c[1]; own[k * 3 + 2] = c[2]; fat[k] = wall.fat(q, t2, z2); ves[k] = vesAt(q);
+      }
+    }
+    // where the thing leaves the wall by a centimetre it goes on under something else, and the drape is let down to
+    // the wall: over half a centimetre of its length, not at a step. An end that stands off the wall is leaving it too.
+    const m = ((DRAPE_NT - 1) / 2) * n * 3, far = i => Math.hypot(foot[m + i * 3] - foot[m + i * 3 - 3], foot[m + i * 3 + 1] - foot[m + i * 3 - 2], foot[m + i * 3 + 2] - foot[m + i * 3 - 1]) / 0.5;
+    for (let i = 0; i < n; i++) up[i] = 1 - sstep(0.75, 1.15, off[i]);
+    if (off[0] > 0.3) up[0] = 0; if (off[n - 1] > 0.3) up[n - 1] = 0;
+    for (let i = 1; i < n; i++) up[i] = Math.min(up[i], up[i - 1] + far(i)); for (let i = n - 2; i >= 0; i--) up[i] = Math.min(up[i], up[i + 1] + far(i + 1));
+    this.rises = false;
+    for (let i = 0; i < n; i++) { const r = rFn(u0 + ((u1 - u0) * i) / (n - 1)), top = off[i] + drapeOver(r); if (up[i] > 0 && off[i] + drapeOver(1.1 * r) > 0) this.rises = true;
+      for (let j = 0; j < DRAPE_NT; j++) { const x = DRAPE_X[j], bell = (1 - x * x) * (1 - x * x); fat[j * n + i] *= 1 - 0.7 * bell * bell * bell * up[i] * sstep(-0.1, 0.1, top); } } // stretched over the thing, the peritoneum has less fat under it there
+    this.st.geo.attributes.fat.needsUpdate = true; this.st.geo.attributes.ves.needsUpdate = true; return this;
+  }
+  // Raise it over the thing as it is now: of radius rFn(u) and colour colFn(u, c), of which `tint` shows at the crest.
+  // Toward its edges it is lit as the wall is (the wall's normal, not its own), so that no crease shows where it leaves the wall.
+  rise(rFn, colFn, tint) {
+    const { n, foot, own, lit: L, nrm, off, wide, rad, up, flat, u0, u1 } = this, fat = this.st.geo.attributes.fat.array, D = DRAPE_SUNK, cc = _dpc;
+    for (let i = 0; i < n; i++) rad[i] = rFn(u0 + ((u1 - u0) * i) / (n - 1));
+    this.st.update((sx, t, o, c) => {
+      const i = Math.round(sx * (n - 1)), j = Math.round(t * (DRAPE_NT - 1)), k = (j * n + i) * 3, r = drapeOver(rad[i]), rb = drapeOver(rad[i] * flat), d = off[i], x = DRAPE_X[j], w = wide[i] * x, top = d + r, on = up[i];
+      let h = -D, lit = 0;
+      if (top > 0 && on > 0) { const bell = (1 - x * x) * (1 - x * x), body = Math.abs(w) < rb * 1.001 ? d + r * Math.sqrt(Math.max(0, 1 - (w * w) / (rb * rb))) : -9; h = lerp(-D, Math.max((top + D) * bell, body + D) - D, on); lit = bell * on * sstep(0, 0.1, top); }
+      o.set(foot[k] + nrm[i * 3] * h, foot[k + 1] + nrm[i * 3 + 1] * h, foot[k + 2] + nrm[i * 3 + 2] * h); L[k / 3] = lit;
+      colFn(u0 + (u1 - u0) * sx, cc); const v = tint * lit * lit * lit * (1 - 0.4 * fat[k / 3]); // the thing shows through over itself, not over the whole of the ridge
+      c[0] = lerp(own[k], cc[0] / PERIT[0], v); c[1] = lerp(own[k + 1], cc[1] / PERIT[1], v); c[2] = lerp(own[k + 2], cc[2] / PERIT[2], v);
+    });
+    const nor = this.st.geo.attributes.normal.array;
+    for (let k = 0; k < L.length; k++) { const i = (k % n) * 3, w = sstep(0.04, 0.45, L[k]), x = lerp(nrm[i], nor[k * 3], w), y = lerp(nrm[i + 1], nor[k * 3 + 1], w), z = lerp(nrm[i + 2], nor[k * 3 + 2], w), l = Math.hypot(x, y, z) || 1; nor[k * 3] = x / l; nor[k * 3 + 1] = y / l; nor[k * 3 + 2] = z / l; }
+  }
+}
 
 // rectosigmoid. A case may lay it somewhere else (setRectum): fn(i, p) moves the i-th point of its course.
 // Fat in the wall of the colon, under its own serosa: a lobulated fringe down each side of the bowel, where the
@@ -255,23 +333,29 @@ AN.rectum = reg(RECT.t.mesh, 'rectum'); AN.mesocolon = reg(RECT.meso.mesh, 'meso
   AN.omentum = reg(new THREE.Mesh(g, MAT.fatP), 'omentum'); scene.add(AN.omentum);
 })();
 
-// iliac vessels, medial umbilical folds, ureters
-const URETER = {};
+// Iliac vessels and ureters. They lie under the wall's peritoneum, and what is seen is the peritoneum over them. The
+// iliac vessels are drawn as that alone, since no operation opens the wall over them. The ureter is a cord as well,
+// because it leaves the wall at the base of the broad ligament and runs on to the bladder; its peritoneum goes with
+// it (it is hidden when the cord is). On the lab's page the wall is what lies under the lab's own sheet of
+// peritoneum, so there (WALL_BARE) all of them are cords lying bare on it, with nothing over them.
+const URETER = {}, WALL_BARE = !!(SITE && SITE.lab), tintOf = col => (u, c) => { c[0] = col[0]; c[1] = col[1]; c[2] = col[2]; };
 (function () {
   for (const s of [1, -1]) {
     const side = s > 0 ? 'R' : 'L';
     const aA = spline([wallPt(-24, 14, 0.0, s), wallPt(-6, 7, 0.0, s), wallPt(13, 1.5, 0.0, s), wallPt(30, -2.6, 0.05, s)], vecArr(33));
     const aV = spline([wallPt(-36, 14, -0.2, s), wallPt(-17, 7, -0.2, s), wallPt(2, 1.5, -0.2, s), wallPt(20, -2.8, -0.1, s)], vecArr(33));
-    const ta = new Tube(33, 12, MAT.cord, 1, 4), tv = new Tube(33, 12, MAT.cord, 1, 4);
-    tv.set(aV, 0, 1, () => 0.62, (u, c) => { c[0] = COL.iliacV[0]; c[1] = COL.iliacV[1]; c[2] = COL.iliacV[2]; }, 0.7); // a vein lies flatter than its artery
-    reg(ta.mesh, 'iliac', side); reg(tv.mesh, 'iliac', side); scene.add(ta.mesh, tv.mesh);
+    let ia, iv; // the artery and the vein as they are drawn; a vein lies flatter than its artery
+    if (WALL_BARE) { ia = new Tube(33, 12, MAT.cord, 1, 4); iv = new Tube(33, 12, MAT.cord, 1, 4); iv.set(aV, 0, 1, () => 0.62, tintOf(COL.iliacV), 0.7); reg(ia.mesh, 'iliac', side); reg(iv.mesh, 'iliac', side); }
+    else { ia = new Drape(33, s, WALL).lay(aA, 0, 1, () => 0.47, 1); iv = new Drape(33, s, WALL).lay(aV, 0, 1, () => 0.43, 1.45); iv.rise(() => 0.43, tintOf(COL.iliacV), 0.7); reg(ia.mesh, 'iliac', side, ia.pick); reg(iv.mesh, 'iliac', side, iv.pick); }
+    scene.add(ia.mesh, iv.mesh);
     const uA = spline([wallPt(-41, 12, -0.08, s), wallPt(-34, 8.5, -0.08, s), wallPt(-30, 5, -0.08, s), wallPt(-34, 1.5, -0.08, s), wallPt(-38, -2, 0.02, s), V(3.5 * s, -3.0, -4.5), V(2.7 * s, -2.1, -6.5), V(1.9 * s, -1.0, -8.0)], vecArr(49));
-    const tu = new Tube(49, 8, MAT.cord, 1, 5);
-    reg(tu.mesh, 'ureter', side); scene.add(tu.mesh);
-    URETER[side] = { arr: uA, tube: tu, s, phase: s > 0 ? 0 : 2.6 };
-    AN['iliac' + side] = { aA, ta, aV, tv };
+    const tu = new Tube(49, 8, MAT.cord, 1, 5), du = WALL_BARE ? null : new Drape(49, s, WALL).lay(uA, 0, 1, () => 0.165, 1);
+    reg(tu.mesh, 'ureter', side, { tube: tu }); scene.add(tu.mesh); if (du) { reg(du.mesh, 'ureter', side, du.pick); tu.mesh.add(du.mesh); }
+    URETER[side] = { arr: uA, tube: tu, drape: du, s, phase: s > 0 ? 0 : 2.6 };
+    AN['iliac' + side] = { aA, aV, ia, iv };
   }
 })();
+function wallCords(on) { for (const k of ['R', 'L']) URETER[k].tube.on = AN['iliac' + k].ia.mesh.visible = AN['iliac' + k].iv.mesh.visible = on; } // a case that draws these for itself turns the shared ones off
 
 // bladder
 const BL = { c0: V(0, 0.9, -5.2), c: V(0, 0.9, -5.2), r: V(3.4, 1.6, 2.6) };
@@ -666,12 +750,12 @@ function updateAnatomy(dt, time) {
     updateSide(sd, time);
     if (!vis) for (const m of [sd.t.roundA, sd.t.uoA, sd.t.tube, sd.t.tubeS, sd.t.uaA, sd.t.uvA]) m.mesh.visible = false;
     for (const m of ['antM', 'roofM', 'postM', 'mesoM', 'cardM']) sd.st[m].mesh.visible = vis || (m === 'cardM' && !S.side[k].card.cut); // an undivided cardinal ligament stays on the cervix
-    // ureters with peristalsis, iliac pulse
-    const U = URETER[k], ph = ((time + U.phase) % 5.2) / 1.7;
-    U.tube.set(U.arr, 0, 1, u => 0.165 * (1 + 0.42 * Math.exp(-Math.pow((u - ph + 0.1) / 0.07, 2)) - 0.2 * Math.exp(-Math.pow((u - ph + 0.24) / 0.06, 2))),
-      (u, c) => { const inj = S.injuries['ureter' + k]; let r = COL.ureter[0], g = COL.ureter[1], b = COL.ureter[2]; if (inj) { const q = 1 - sstep(0.02, 0.06, Math.abs(u - inj.u)); r = lerp(r, 1, q); g = lerp(g, 0.95, q); b = lerp(b, 0.85, q); } c[0] = r; c[1] = g; c[2] = b; });
-    const I = AN['iliac' + k], pl = 1 + 0.035 * pulse(time);
-    I.ta.set(I.aA, 0, 1, () => 0.47 * pl, (u, c) => { c[0] = COL.iliacA[0]; c[1] = COL.iliacA[1]; c[2] = COL.iliacA[2]; });
+    // ureters with peristalsis, iliac pulse: seen as the peritoneum over them moves
+    const U = URETER[k], ph = ((time + U.phase) % 5.2) / 1.7, I = AN['iliac' + k], pl = 1 + 0.035 * pulse(time);
+    const rU = u => 0.165 * (1 + 0.42 * Math.exp(-Math.pow((u - ph + 0.1) / 0.07, 2)) - 0.2 * Math.exp(-Math.pow((u - ph + 0.24) / 0.06, 2)));
+    const cU = (u, c) => { const inj = S.injuries['ureter' + k]; let r = COL.ureter[0], g = COL.ureter[1], b = COL.ureter[2]; if (inj) { const q = 1 - sstep(0.02, 0.06, Math.abs(u - inj.u)); r = lerp(r, 1, q); g = lerp(g, 0.95, q); b = lerp(b, 0.85, q); } c[0] = r; c[1] = g; c[2] = b; };
+    U.tube.set(U.arr, 0, 1, rU, cU); if (U.drape && U.tube.mesh.visible) U.drape.rise(rU, cU, 0.65);
+    if (WALL_BARE) I.ia.set(I.aA, 0, 1, () => 0.47 * pl, tintOf(COL.iliacA)); else if (I.ia.mesh.visible) I.ia.rise(() => 0.47 * pl, tintOf(COL.iliacA), 0.65);
   }
   // vesicouterine peritoneum
   VUF.up.mesh.visible = S.specimen !== 'out';

@@ -81,8 +81,8 @@ export default async function (page) {
   const ink = () => ev(() => {
     const cv = document.getElementById('axMap'), t = document.createElement('canvas'); t.width = cv.width; t.height = cv.height; const x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0);
     const d = x.getImageData(0, 0, t.width, t.height).data, k = cv.width / 348, px = (X, Y) => { const i = 4 * (Math.round(Y * k) * t.width + Math.round(X * k)); return [d[i], d[i + 1], d[i + 2]]; };
-    // the scan: the probe's apex above the top edge, the cyst, and where a dermoid's nodule is drawn against its near wall
-    const ax = 264, ay = -14, cx = 268, cy = 55, Rc = 29, nx = 255, ny = 45, nR = 11, cr = Math.hypot(cx - ax, cy - ay), cth = Math.atan2(cx - ax, cy - ay), half = Math.asin(Rc / cr), nr = Math.hypot(nx - ax, ny - ay), nth = Math.atan2(nx - ax, ny - ay), nhalf = Math.asin(nR / nr);
+    // the scan: the probe's apex above the top edge, the cyst, and where a dermoid's nodule is drawn on its near wall (its middle 12/40 of the cyst's radius inside the wall, toward eleven o'clock)
+    const ax = 264, ay = -14, cx = 268, cy = 55, Rc = 29, nx = cx - 0.34 * 0.7 * Rc, ny = cy - 0.94 * 0.7 * Rc, nR = 11, cr = Math.hypot(cx - ax, cy - ay), cth = Math.atan2(cx - ax, cy - ay), half = Math.asin(Rc / cr), nr = Math.hypot(nx - ax, ny - ay), nth = Math.atan2(nx - ax, ny - ay), nhalf = Math.asin(nR / nr);
     const A = {}; for (const key of ['inside', 'behind', 'beside', 'tissue', 'nodule', 'shadow']) A[key] = { n: 0, s: 0, s2: 0, hi: 0 };
     const add = (a, v) => { a.n++; a.s += v; a.s2 += v * v; if (v > 150) a.hi++; };
     for (let Y = 0; Y < 112; Y++) for (let X = 180; X < 348; X++) {
@@ -96,6 +96,22 @@ export default async function (page) {
       if (Math.abs(th - nth) < 0.6 * nhalf && r > 97 && r < 105) add(A.shadow, v); // deep to the cyst, straight behind the nodule
     }
     const echo = {}; for (const key in A) { const a = A[key], mean = a.s / a.n; echo[key] = { mean, cv: Math.sqrt(Math.max(0, a.s2 / a.n - mean * mean)) / (mean || 1), hi: a.hi }; }
+    // what is bright in the nodule, by the picture's own pixels: how much of the nodule it takes up (of), and each
+    // patch of it (pixels that touch) of min pixels or more, largest first
+    const patches = (inside, bright, min) => {
+      const W = t.width, seen = new Uint8Array(W * t.height), out = []; let all = 0, lit = 0;
+      for (let y = 0; y < t.height; y++) for (let x = 0; x < W; x++) { if (!inside(x / k, y / k)) continue; all++; const i0 = y * W + x; if (!bright(d[4 * i0], d[4 * i0 + 1], d[4 * i0 + 2])) continue; lit++; if (seen[i0]) continue;
+        const st = [i0]; seen[i0] = 1; let n = 0;
+        while (st.length) { const i = st.pop(), px0 = i % W, py0 = (i / W) | 0; n++; for (const [qx, qy] of [[px0 + 1, py0], [px0 - 1, py0], [px0, py0 + 1], [px0, py0 - 1]]) { const j = qy * W + qx; if (qx < 0 || qy < 0 || qx >= W || qy >= t.height || seen[j] || !inside(qx / k, qy / k) || !bright(d[4 * j], d[4 * j + 1], d[4 * j + 2])) continue; seen[j] = 1; st.push(j); } }
+        if (n >= min * k * k) out.push(Math.round(n / (k * k))); }
+      return { of: +(lit / all).toFixed(3), all: Math.round(all / (k * k)), patches: out.sort((p, q) => q - p) };
+    };
+    const hard = patches((X, Y) => Math.hypot(X - nx, Y - ny) < nR + 3 && Math.hypot(X - cx, Y - cy) < Rc - 1.5, r => r > 150, 3);
+    // the shadows: along an arc deep to the cyst, the runs of beams that are dark, in degrees, with the lit gaps between them
+    const runs = []; { const lim = 0.3 * (A.beside.s / A.beside.n); let from = null; for (let a = cth - half; a <= cth + half + 1e-9; a += 0.004) { let sum = 0, n = 0; for (let r = 97; r < 105; r += 0.5) { sum += px(ax + r * Math.sin(a), ay + r * Math.cos(a))[0]; n++; } const dark = sum / n < lim; if (dark && from == null) from = a; if (!dark && from != null) { runs.push(+(((a - from) * 180) / Math.PI).toFixed(1)); from = null; } } if (from != null) runs.push(+(((cth + half - from) * 180) / Math.PI).toFixed(1)); }
+    // the section's nodule, 12 points inside the wall toward the lower right: what is white in it (the crowns of teeth)
+    const white = patches((X, Y) => Math.hypot(X - (100 + 28 * Math.cos(0.75)), Y - (59 + 28 * Math.sin(0.75))) < 19, (r, g, b) => Math.min(r, g, b) > 228, 5);
+    echo.hard = hard; echo.runs = runs.filter(w => w > 0.6); echo.white = white;
     // the section: what the cyst holds, within 30 points of its centre, and a follicle in what is left of the ovary
     const c = [0, 0, 0]; let n = 0, lum = 0, dark = 0;
     for (let Y = 20; Y < 100; Y++) for (let X = 60; X < 140; X++) if (Math.hypot(X - 100, Y - 59) < 30) { const q = px(X, Y), l = 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2]; c[0] += q[0]; c[1] += q[1]; c[2] += q[2]; lum += l; n++; if (l < 110) dark++; }
@@ -123,12 +139,17 @@ export default async function (page) {
   // ---- the two drawings under the picture ----
   ok('at a cyst\'s stop the drawing under the picture is twice the map\'s width and holds the cyst cut open beside its ultrasound, with a caption that says so; at the next stop it is the map again',
     IDS.every(id => seen[id].w === 348 && seen[id].h === 112 && /^Cut open, and on ultrasound\./.test(seen[id].cap)) && map.id === 'fundus' && map.w === 168 && map.h === 112 && /^Where the scope is looking/.test(map.cap), { cyst: IDS.map(id => [seen[id].w, seen[id].h]), map });
-  const E = id => pic[id].echo, C = id => pic[id].cut, brighter = id => E(id).behind.mean / E(id).beside.mean, num = o => r2(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [v.mean, v.cv, v.hi]])));
+  const E = id => pic[id].echo, C = id => pic[id].cut, brighter = id => E(id).behind.mean / E(id).beside.mean, num = o => r2(Object.fromEntries(Object.entries(o).filter(([, v]) => v.mean != null).map(([k, v]) => [k, [v.mean, v.cv, v.hi]])));
   ok('on ultrasound the simple cyst has no echoes within it, and the tissue behind it is brighter than the tissue as deep to either side of it', E('simple').inside.mean < 15 && E('simple').inside.hi === 0 && brighter('simple') > 1.5, { brighterBehind: +brighter('simple').toFixed(2), echo: num(E('simple')) });
   ok('the endometrioma is filled with low echoes, far more even than the tissue beside it, with nothing bright in them: ground glass. It has more echoes than the simple cyst and lets less sound through',
     E('endo').inside.mean > 40 && E('endo').inside.mean < 100 && E('endo').inside.cv < 0.2 && E('endo').tissue.cv > 0.25 && E('endo').inside.hi === 0 && E('simple').inside.mean < 0.25 * E('endo').inside.mean && brighter('endo') > 1.15 && brighter('endo') < brighter('simple') - 0.2 && E('endo').shadow.mean > 0.8 * E('endo').beside.mean, { brighterBehind: +brighter('endo').toFixed(2), echo: num(E('endo')) });
-  ok('the dermoid has a bright ball against its wall with a dark shadow behind it, and bright lines and dots in the rest of it',
-    E('dermoid').nodule.mean > 160 && E('dermoid').shadow.mean < 0.3 * E('dermoid').beside.mean && E('dermoid').inside.hi > 40 && E('simple').nodule.mean < 15 && E('endo').nodule.mean < 100, { echo: num(E('dermoid')) });
+  const D = E('dermoid');
+  ok('the dermoid has a nodule on its near wall, brighter than its sebum but not a bright ball: what is bright in it is tooth and bone, three separate patches or more, the largest under a fifth of the nodule and all of them together under a third',
+    D.nodule.mean > 1.5 * D.inside.mean && D.hard.patches.length >= 3 && D.hard.patches[0] < 0.2 * D.hard.all && D.hard.of > 0.04 && D.hard.of < 0.33 && E('simple').hard.patches.length === 0 && E('endo').hard.patches.length === 0 && E('simple').nodule.mean < 15 && E('endo').nodule.mean < 100, { hard: D.hard, simple: E('simple').hard, endo: E('endo').hard, echo: num(D) });
+  ok('each of them casts a dark shadow of its own through the cyst and the tissue behind it, of different widths, with lit tissue between; the other two cysts cast none; and the rest of the dermoid has bright lines and dots in it',
+    D.runs.length >= 2 && Math.max(...D.runs) > 1.4 * Math.min(...D.runs) && D.runs.reduce((a, b) => a + b, 0) < 0.5 * ((2 * 180) / Math.PI) * Math.asin(29 / Math.hypot(4, 69)) && E('simple').runs.length === 0 && E('endo').runs.length === 0 && D.inside.hi > 40, { shadowsDeg: D.runs, simple: E('simple').runs, endo: E('endo').runs, lines: D.inside.hi });
+  ok('cut open, the dermoid\'s nodule holds teeth: the white crowns of two, apart from each other; the other two cysts have nothing white there',
+    D.white.patches.length === 2 && E('simple').white.patches.length === 0 && E('endo').white.patches.length === 0, { dermoid: D.white, simple: E('simple').white, endo: E('endo').white });
   ok('cut open, the simple cyst holds pale, clear fluid; the dermoid yellow sebum with dark hair in it; the endometrioma dark brown fluid; and in each a follicle shows in what is left of the ovary',
     C('simple').lum > 200 && C('simple').dark < 5 && C('dermoid').rgb[0] - C('dermoid').rgb[2] > 60 && C('dermoid').dark > 150 && C('endo').lum < 80 && C('endo').rgb[0] > C('endo').rgb[2] + 20 && IDS.every(id => C(id).fol[2] > C(id).fol[0] + 20), IDS.map(id => [id, C(id).rgb.map(Math.round), Math.round(C(id).lum), C(id).dark, C(id).fol]));
 

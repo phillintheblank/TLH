@@ -80,9 +80,9 @@ export default async function (page) {
   ok('a far bite that does not match the near one is refused', p1 && m.pend && m.deep === 0, { p1, deep: m.deep });
   await at(await aim(0, 1)); await click(); m = await M();
   ok('near edge then far edge makes a stitch', m.deep === 1 && !m.pend, m.deep);
-  // ---- a structure this operation keeps ----
-  await inst('R', 'bipolar'); await at(await W(() => { const s = window.__sim; return s.AN.side.R.cur.tubeCur[14].toArray(); })); await hold(1.6); m = await M();
-  ok('energy on a fallopian tube is an injury here', m.inj.includes('tubeR'), m.inj);
+  // ---- a structure this operation keeps ---- (the left tube: the fibroid, set down against the right sidewall, lies in front of the right one)
+  await inst('L', 'bipolar'); await at(await W(() => { const s = window.__sim; return s.AN.side.L.cur.tubeCur[14].toArray(); })); await hold(1.6); m = await M();
+  ok('energy on a fallopian tube is an injury here', m.inj.includes('tubeL'), m.inj);
   const sc = await ev(() => window.__sim.CASE.score());
   const want = [/injur/, /cavity entered/, /without a seal/, /before anaesthesia/, /Bipolar on the uterine wall/, /let go away/];
   ok('each of these shows in the score', want.every(r => sc.notes.some(t => r.test(t))) && sc.pts < 60, sc);

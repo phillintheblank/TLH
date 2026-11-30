@@ -19,6 +19,11 @@ function scFloor(x, z, lift, out) { // a point on the posterior wall, promontory
   const cs = clamp(x / bowlR(z, 0)[0], -0.98, 0.98);
   return bowlPoint(cs, -Math.sqrt(1 - cs * cs), z, scH(x, z) + 0.06 + (lift || 0), out);
 }
+const scRim = (x, z) => lerp(-0.26, 0, sstep(0, 0.1, Math.min((x + 5.6) / 11.2, (5.6 - x) / 11.2, (z - 3.4) / 15.1, (18.5 - z) / 15.1))); // the sheet of peritoneum over the promontory (SC.prom) sinks under the wall at its edges
+// The posterior wall's peritoneum as this operation has it, the promontory under it: what the peritoneum over a vessel lies on (Drape).
+const SCW = { mat: MAT.perit, fat: p => fatAt(p),
+  pt(th, z, s, o) { const cs = s * Math.cos(th * DEG), x = bowlR(z, 0)[0] * cs; return bowlPoint(cs, Math.sin(th * DEG), z, Math.max(0, scH(x, z) + 0.06 + scRim(x, z)), o); },
+  col(th, z, s, c) { wallCol(Math.sin(th * DEG), z, c); const h = scH(bowlR(z, 0)[0] * Math.cos(th * DEG) * s, z) / 1.3; c[0] *= 1 + 0.05 * h; c[1] *= 1 + 0.1 * h; c[2] *= 1 + 0.1 * h; } };
 // On the peritoneal incision: t along it from the promontory (0) to the cul-de-sac (1), a across it in cm (+: the patient's right).
 function scPath(t, a, lift, out) {
   sampleArr(SC.xz, t, _s1); sampleArr(SC.xz, Math.min(1, t + 0.02), _s2).sub(sampleArr(SC.xz, Math.max(0, t - 0.02), _s3)).normalize();
@@ -43,18 +48,22 @@ function scLeaf(c0, a, v, out) {
   spline([[0.95, 9.3], [1.0, 7.6], [1.35, 5.6], [1.75, 3.2], [1.8, 0.8], [1.6, -1.6], [1.4, -3.3], [1.3, -4.5]].map(q => V(q[0], 0, q[1])), SC.xz);
   // the promontory and the lumbar spine above it, under peritoneum
   SC.prom = reg(new THREE.Mesh(fatAttr(paramSurface(44, 52, (u, v, p, c) => {
-    const x = lerp(-5.6, 5.6, u), z = lerp(3.4, 18.5, v), e = sstep(0, 0.1, Math.min(u, 1 - u, v, 1 - v)), h = scH(x, z) / 1.3;
-    scFloor(x, z, lerp(-0.26, 0, e), p); c[0] = 1 + 0.05 * h; c[1] = 1 + 0.1 * h; c[2] = 1 + 0.1 * h;
+    const x = lerp(-5.6, 5.6, u), z = lerp(3.4, 18.5, v), h = scH(x, z) / 1.3;
+    scFloor(x, z, scRim(x, z), p); c[0] = 1 + 0.05 * h; c[1] = 1 + 0.1 * h; c[2] = 1 + 0.1 * h;
   }, { su: 2, sv: 3, flip: true })), MAT.perit), 'prom');
-  // the left common iliac vein, crossing above the promontory, and the middle sacral vessels in the midline
-  const tube = (pts, lift, r, col, ent, flat) => { // r(u): it tapers out of sight under the peritoneum at its ends
-    const A = spline(pts.map(q => scFloor(q[0], q[1], lift, new V3())), vecArr(33)), t = new Tube(33, 10, MAT.cord, 1, 4);
-    t.set(A, 0, 1, r, (u, c) => { c[0] = col[0]; c[1] = col[1]; c[2] = col[2]; }, flat); reg(t.mesh, ent); return { A, mesh: t.mesh };
-  };
-  const civ = tube([[-7.6, 8.6], [-6.2, 9.4], [-3.8, 10.3], [-1.4, 11.2], [0.9, 12.3], [2.2, 14], [2.9, 17.5]], 0.1, () => 0.34, COL.iliacV, 'civ', 1.7); SC.civA = civ.A;
-  const ms = [[SC.MSX - 0.02, 13.5], [SC.MSX - 0.1, 11.2], [SC.MSX - 0.06, 9], [SC.MSX - 0.12, 7], [SC.MSX - 0.05, 4.8], [SC.MSX - 0.2, 2.6]], fade = u => sstep(0, 0.12, u) * (1 - sstep(0.8, 1, u));
-  const pale = (c, k) => [lerp(c[0], COL.lig[0], k), lerp(c[1], COL.lig[1], k), lerp(c[2], COL.lig[2], k)]; // seen through peritoneum
-  SC.fixed = [SC.prom, civ.mesh, tube(ms, 0.035, u => 0.055 * fade(u), pale(COL.art, 0.25), 'msv').mesh, tube(ms.map(q => [q[0] + 0.16, q[1]]), 0.035, u => 0.07 * fade(u), pale(COL.vein, 0.3), 'msv').mesh];
+  // The left common iliac vein, crossing above the promontory, and the middle sacral vessels in the midline. They lie
+  // under the peritoneum, and what is seen of each is the peritoneum it raises (Drape). The vein is drawn as that
+  // alone. The middle sacral vessels are cords as well, for the incision uncovers them: on[i] is where each point of
+  // their peritoneum lies against the incision, and up0 how it stands while the peritoneum is whole.
+  const course = (pts, lift) => spline(pts.map(q => scFloor(q[0], q[1], lift, new V3())), vecArr(33));
+  const under = (A, r, col, ent, flat, show) => { const d = new Drape(33, 1, SCW).lay(A, 0, 1, r, flat); d.r = r; d.paint = tintOf(col); d.show = show; d.rise(r, d.paint, show); reg(d.mesh, ent, null, d.pick); return d; };
+  SC.civA = course([[-7.6, 8.6], [-6.2, 9.4], [-3.8, 10.3], [-1.4, 11.2], [0.9, 12.3], [2.2, 14], [2.9, 17.5]], 0.1);
+  const ms = [[SC.MSX - 0.02, 13.5], [SC.MSX - 0.1, 11.2], [SC.MSX - 0.06, 9], [SC.MSX - 0.12, 7], [SC.MSX - 0.05, 4.8], [SC.MSX - 0.2, 2.6]], fade = u => sstep(0, 0.12, u) * (1 - sstep(0.8, 1, u)); // they taper out of sight at their ends
+  SC.ms = [[ms, 0.055, COL.art], [ms.map(q => [q[0] + 0.16, q[1]]), 0.07, COL.vein]].map(([pts, r0, col]) => {
+    const A = course(pts, 0.035), r = u => r0 * fade(u), t = new Tube(33, 10, MAT.cord, 1, 4), d = under(A, r, col, 'msv', 1, 0.6);
+    t.set(A, 0, 1, r, d.paint); reg(t.mesh, 'msv', null, { tube: t }); return { cord: t.mesh, d, up0: Float32Array.from(d.up), on: A.map(q => scOnPath(q)) };
+  });
+  SC.fixed = [SC.prom, under(SC.civA, () => 0.34, COL.iliacV, 'civ', 1.7, 0.7).mesh].concat(SC.ms.map(v => v.cord), SC.ms.map(v => v.d.mesh));
   // the opened retroperitoneum, the bared posterior vaginal wall, and the mesh
   const weave = (function () {
     const cv = mkCanvas(64), g = cv.getContext('2d'); g.fillStyle = '#f3f5f9'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#a3abbb';
@@ -68,6 +77,7 @@ function scLeaf(c0, a, v, out) {
   SC.moving = [SC.rib, SC.lig, SC.rvs, SC.leafP, SC.leafA, SC.arm].map(s => s.mesh);
   for (const m of SC.fixed.concat(SC.moving)) { m.visible = false; scene.add(m); }
 })();
+const scGap = (t, a0, a1) => (0.95 + 0.3 * (1 - sstep(0.12, SC.T1 + 0.05, t))) * sstep(0, 0.05, a1 - t + 0.004) * sstep(0, 0.04, t - a0 + 0.004); // half the width of the opened peritoneum at t along the incision, open from a0 to a1
 function scShow(on) {
   for (const m of SC.fixed) m.visible = on;
   if (!on) { for (const m of SC.moving) m.visible = false; if (SC.rkey) { SC.rkey = ''; setRectum(); } }
@@ -89,9 +99,12 @@ function scUpdate(dt) {
   const a0 = m.shut, a1 = m.cut;
   SC.rib.mesh.visible = a1 - a0 > 0.004;
   if (SC.rib.mesh.visible) SC.rib.update((sx, v, o, c) => {
-    const t = lerp(a0, a1, sx), a = v * 2 - 1, w = (0.95 + 0.3 * (1 - sstep(0.12, SC.T1 + 0.05, t))) * sstep(0, 0.05, a1 - t + 0.004) * sstep(0, 0.04, t - a0 + 0.004);
+    const t = lerp(a0, a1, sx), a = v * 2 - 1, w = scGap(t, a0, a1);
     scPath(t, a * w, 0.04, o); edgeCol(c, 1, Math.abs(a)); c[1] *= 0.9; c[2] *= 1.25; // loose fat and areolar tissue, redder at the cut edges
   });
+  // the peritoneum over the middle sacral vessels is opened with the rest: it is let down where the incision has uncovered them
+  const key = a0.toFixed(3) + '/' + a1.toFixed(3);
+  if (SC.mkey !== key) { SC.mkey = key; for (const v of SC.ms) { for (let i = 0; i < 33; i++) { const w = scGap(v.on[i].t, a0, a1); v.d.up[i] = v.up0[i] * (1 - sstep(0.05, 0.3, w) * sstep(w + 0.1, w - 0.08, Math.abs(v.on[i].a))); } v.d.rise(v.d.r, v.d.paint, v.d.show); } }
   // the anterior longitudinal ligament, white, where the fat has been swept off the bone
   SC.lig.mesh.visible = m.clearP > 0.03 && a0 < SC.T1 - 0.05;
   if (SC.lig.mesh.visible) SC.lig.update((sx, v, o, c) => {

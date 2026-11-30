@@ -182,7 +182,18 @@ function fillPick(h, hit) {
   if (ud.tube) P.u = ud.tube.uAt(hit.face.a);
   else if (ud.strip) { const st = ud.strip.stAt(hit.face.a); if (ud.strip.map) { const m = ud.strip.map(st[0], st[1]); P.u = m[0]; P.v = m[1]; } else { P.u = st[0]; P.v = st[1]; } }
 }
-function firstShown(hits, from = 0) { for (let i = 0; i < hits.length; i++) if (hits[i].distance >= from && solidHit(hits[i])) return hits[i]; return null; }
+// The first thing drawn along a line, from `from` on. Where that is the skirt of a drape (the peritoneum sloping down
+// beside what it covers), what is hit is the wall under the skirt, at the skirt's surface.
+function firstShown(hits, from = 0) {
+  let skirt = null;
+  for (const h of hits) {
+    if (h.distance < from || !solidHit(h)) continue;
+    const d = h.object.userData.drape; if (d && !d.over(h.face)) { skirt = skirt || h; continue; }
+    if (skirt && h.distance - skirt.distance < 0.6) { h.point.copy(skirt.point); h.distance = skirt.distance; }
+    return h;
+  }
+  return null;
+}
 function doPick(h) { // auto depth: what lies under this hand's pointer
   let hit = null;
   if (h.ptr.on) { sight(RAY, h.ptr.ndc); h.ray.copy(RAY.ray); hit = firstShown(RAY.intersectObjects(PICKS, false)); }
