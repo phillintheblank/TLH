@@ -66,14 +66,14 @@ for (const s of [1, -1]) {
     uaX, uaO, uaM2: V().lerpVectors(uaX, uaO, 0.5).add(V(0, 0.1, -0.3)),
     cl1: V(3.0 * s, -2.9, -5.6), cl2: wallPt(-35, -5.6, 0.2, s),
     ft1: V(4.1 * s, -0.3, -0.8), ft2: wallPt(4, -0.6, 0.3, s),
-    uslSac: wallPt(-62, -2.0, 0.1, s)
+    uslSac: wallPt(s > 0 ? -62 : -54, -2.0, -0.12, s) // the uterosacral ligament's far end, where it sinks into the wall: on the left the rectosigmoid lies between it and the midline, so it reaches the sacrum further out
   };
 }
-const NS = 33, VC = 0.35, OVLIFT = V(0.2, 2.3, -0.3); // how far an ovary is lifted off the sidewall by an instrument under the adnexa: almost straight anteriorly (toward the midline, anteriorly, cephalad)
+const NS = 33, VC = 0.35, OV_R = [1.3, 0.85, 0.7], OVLIFT = V(0.2, 2.3, -0.3); // OV_R: an ovary's half-axes (along it, toward its free surface, through it); OVLIFT: how far an ovary is lifted off the sidewall by an instrument under the adnexa: almost straight anteriorly (toward the midline, anteriorly, cephalad)
 class SideGeom {
   constructor(s) {
     this.s = s; this.M = new THREE.Matrix4();
-    for (const k of ['round', 'ridge', 'tube', 'tubeAtt', 'floorA', 'floorP', 'ua', 'uv', 'cardLow', 'fatTop']) this[k] = vecArr(NS);
+    for (const k of ['round', 'ridge', 'tube', 'tubeAtt', 'floorA', 'floorP', 'att', 'ua', 'uv', 'cardLow', 'fatTop']) this[k] = vecArr(NS);
     this.tubeCur = this.tubeAtt; this.ovC = new V3(); this.ovA = new V3();
     this.c = {}; for (const k of ['cR', 'cT', 'cU', 'r1', 'r2', 'ax', 'ovR', 'ovMed', 'ovLat', 'ovTop', 'ipMid', 'fim', 't1', 't2', 'f1', 'f2', 'f3', 'a0', 'a1', 'a2', 'a3', 'm1']) this.c[k] = new V3();
   }
@@ -106,6 +106,7 @@ class SideGeom {
     } else this.tubeCur = this.tubeAtt;
     spline([this.L(c.a0, 1.21 * s, 3.3, -0.6), K.fa1, K.wallAnt], this.floorA);
     spline([this.L(c.a1, 1.05 * s, 1.6, 0.85), K.fp1, K.fp2, K.fp3], this.floorP);
+    for (let i = 0; i < NS; i++) { const v = i / (NS - 1); utWarp(utSurf(lerp(66, 49, v) * s, lerp(6.75, 1.6, v), -0.05, this.att[i])).applyMatrix4(M); } // where the posterior leaf leaves the uterus: down its side, from the cornu to the leaf's foot
     const u0 = this.L(c.a2, 1.42 * s, 2.7, 0.05), m1 = c.m1.lerpVectors(u0, K.uaX, 0.5); m1.y += 0.25; m1.z += 0.2;
     spline([u0, m1, K.uaX, K.uaM2, K.uaO], this.ua);
     for (let i = 0; i < NS; i++) { const p = this.ua[i]; this.uv[i].set(p.x + 0.06 * s, p.y - 0.24, p.z - 0.3); }
@@ -199,16 +200,15 @@ function fatAttr(g, k) {
 })();
 
 // rectosigmoid. A case may lay it somewhere else (setRectum): fn(i, p) moves the i-th point of its course.
-// Fat in the wall of the colon, under its own serosa: broad lobulated pads, most of them beside the band on its free
-// border (the appendices epiploicae) and along its mesenteric border, with bare bowel wall between. u0: where along the
-// tube they begin; ku: how many pads' lengths the tube is long.
+// Fat in the wall of the colon, under its own serosa: a lobulated fringe down each side of the bowel, where the
+// appendices epiploicae hang, running on round its mesenteric border beneath. The front of the bowel, which faces the
+// scope, is bare from end to end: no pad crosses it. u0: where along the tube the fat begins; ku: how many lobes'
+// lengths the tube is long.
 const colonFat = (u0, seed, ku) => (u, a) => {
-  const d = Math.min(a, 1 - a), ca = 1.3 * Math.cos(a * TAU), sa = 1.3 * Math.sin(a * TAU);
-  const bias = 0.6 * Math.exp(-Math.pow((d - 0.17) / 0.1, 2)) + 0.9 * sstep(0.3, 0.42, d) - 0.6 * Math.exp(-Math.pow(d / 0.045, 2));
-  const n = fbm3(u * ku + seed, ca + 4, sa + seed, 2), lob = fbm3(u * ku * 3.7 + seed, ca * 5, sa * 5, 2);
-  return clamp(sstep(0.47, 0.6, n + 0.16 * bias) * (0.8 + 0.5 * (lob - 0.5)), 0, 1) * sstep(u0, u0 + 0.1, u);
+  const d = Math.min(a, 1 - a), edge = 0.15 + 0.1 * (fbm3(u * ku + seed, a < 0.5 ? 3.1 : -3.1, 1.7, 2) - 0.5); // d: how far round from the front (0.25 is the side); each side's fringe has its own scalloped edge
+  return sstep(edge, edge + 0.07, d) * clamp(0.85 + 0.6 * (fbm3(u * ku * 3.7 + seed, 6.5 * Math.cos(a * TAU), 6.5 * Math.sin(a * TAU), 2) - 0.5), 0, 1) * sstep(u0, u0 + 0.14, u);
 };
-const RECT = { ctrl: [V(0, -4.6, -8.6), V(-0.4, -5.7, -5.5), V(-1.4, -6.1, -2), V(-3.3, -5.8, 2), V(-5.1, -5.0, 6), V(-6.5, -3.8, 10), V(-7.4, -2.0, 16)], c: vecArr(7), t: new Tube(84, 28, MAT.bowel, 1, 6).swell(colonFat(0.4, 0, 20), 0.34),
+const RECT = { ctrl: [V(0, -4.6, -8.6), V(-0.4, -5.7, -5.5), V(-1.4, -6.1, -2), V(-3.3, -5.8, 2), V(-5.1, -5.0, 6), V(-6.5, -3.8, 10), V(-7.4, -2.0, 16)], c: vecArr(7), t: new Tube(84, 28, MAT.bowel, 1, 6).swell(colonFat(0.1, 0, 20), 0.34),
   // the sigmoid mesocolon: a fold of fat and peritoneum from the bowel to its root, which runs up the front of the
   // sacrum just left of the midline, medial to the left ureter, and does not move when the bowel is moved
   meso: new Strip(26, 6, MAT.fatP, 3, 0.6), root: spline([V(-0.5, 0, -2.4), V(-0.9, 0, 2), V(-1.5, 0, 6), V(-1.5, 0, 9.6), V(-2.2, 0, 13), V(-2.5, 0, 17)], vecArr(26)) };
@@ -391,11 +391,16 @@ function mkSide(name, s) {
   P('areolar', 14, 8, MAT.areolar, 'areolar', 1.5, 1.2);
   // the ovary of a woman who ovulates: pearly, a little lobed, with follicles showing as smooth blue-grey domes
   const FR = prng(s > 0 ? 411 : 733), fol = []; for (let i = 0; i < 5; i++) { const a = FR() * TAU, y = 0.15 + 0.8 * FR(), q = Math.sqrt(1 - y * y), w = 0.3 + 0.22 * FR(); fol.push([q * Math.cos(a), y, q * Math.sin(a), w, 0.03 + 0.16 * w]); } // each: where on the ovary (its upper, free surface), how wide, how proud
-  const og = paramSurface(44, 30, (u, v, p, c) => {
-    const th = u * TAU, sv = Math.sin(Math.PI * v), cv = Math.cos(Math.PI * v), dx = -cv, dy = sv * Math.sin(th), dz = sv * Math.cos(th);
-    let k = 1 + 0.16 * (fbm3(dy * 2.2 + s * 4, cv * 2.2 + 1, dz * 2.2, 2) - 0.5), f = 0;
+  // its surface in its own frame (x along it, toward its tubal pole; y toward its free surface): how far out it lies in the direction (dx, dy, dz), as a share of its half-axes; c, if given, is coloured for a follicle
+  sd.ovK = (dx, dy, dz, c) => {
+    let k = 1 + 0.16 * (fbm3(dy * 2.2 + s * 4, 1 - dx * 2.2, dz * 2.2, 2) - 0.5), f = 0;
     for (const o of fol) { const t = Math.acos(clamp(dx * o[0] + dy * o[1] + dz * o[2], -1, 1)) / o[3], b = t >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * t); k += o[4] * b; f = Math.max(f, sstep(0.15, 0.8, b)); }
-    p.set(dx * 1.3 * k, dy * 0.85 * k, dz * 0.7 * k); c[0] = lerp(1, 0.8, f); c[1] = lerp(1, 0.87, f); c[2] = lerp(1, 0.98, f);
+    if (c) { c[0] = lerp(1, 0.8, f); c[1] = lerp(1, 0.87, f); c[2] = lerp(1, 0.98, f); }
+    return k;
+  };
+  const og = paramSurface(44, 30, (u, v, p, c) => {
+    const th = u * TAU, sv = Math.sin(Math.PI * v), dx = -Math.cos(Math.PI * v), dy = sv * Math.sin(th), dz = sv * Math.cos(th), k = sd.ovK(dx, dy, dz, c);
+    p.set(dx * OV_R[0] * k, dy * OV_R[1] * k, dz * OV_R[2] * k);
   }, { closedU: true, su: 2, sv: 1, flip: true });
   sd.ovary = reg(new THREE.Mesh(og, MAT.ovary), 'ovary', name); scene.add(sd.ovary);
   sd.uslArr = vecArr(17);
@@ -468,6 +473,14 @@ function stripPt(E0, u0, E1, u1, v, sag, out) {
   sampleArr(E0, u0, _a); sampleArr(E1, u1, _b); out.lerpVectors(_a, _b, v);
   if (sag) out.y -= sag * Math.sin(Math.PI * v);
   return out;
+}
+// A place on the posterior leaf of the broad ligament: u out along it from the uterus, v from the adnexal ridge down to
+// its foot. The leaf leaves the uterus along a line down the uterus's side (G.att), which is not the chord from the
+// cornu to the foot: the uterus is waisted between them. Near the uterus the leaf is drawn in onto that line, so that
+// nothing shows between the two.
+function postLeafPt(G, u, v, o) {
+  stripPt(G.ridge, u, G.floorP, u, v, 0.3, o); const w = 1 - sstep(0, 0.3, u);
+  return w > 0 ? o.addScaledVector(stripPt(G.ridge, 0, G.floorP, 0, v, 0.3, _lf).sub(sampleArr(G.att, v, _lg)), -w) : o;
 }
 // A bipolar seal on a cord: the band the jaws compressed is desiccated to tan and loses its wet film, its margins
 // are scorched, and heat blanches the tissue a little way beyond. p is seal progress, 0..1.
@@ -568,7 +581,7 @@ function updateSide(sd, time) {
   // uterosacral ligament (stays with the vaginal cuff)
   _a.set(1.0 * s, -0.2, 1.5).applyMatrix4(VG.M); _b.lerpVectors(_a, SIDEK[s].uslSac, 0.5); _b.y -= 0.35; _b.x += 0.3 * s;
   spline([_a, _b, SIDEK[s].uslSac], sd.uslArr);
-  t.usl.set(sd.uslArr, 0, 1, u => 0.2 + 0.12 * u, (u, c) => { c[0] = COL.usl[0]; c[1] = COL.usl[1]; c[2] = COL.usl[2]; });
+  t.usl.set(sd.uslArr, 0, 1, u => (0.2 + 0.12 * u) * (1 - sstep(0.8, 1, u)), (u, c) => { c[0] = COL.usl[0]; c[1] = COL.usl[1]; c[2] = COL.usl[2]; });
 
   // anterior leaf
   const antMask = v => Math.max(rd.gk * sstep(0.72, 1, v), st.antP > 0 ? sstep(1 - st.antP - 0.12, 1 - st.antP + 0.02, v) : 0);
@@ -587,8 +600,8 @@ function updateSide(sd, time) {
   // posterior leaf
   const postMask = v => Math.max(uo.gk * sstep(0.28, 0, v), st.postP > 0 ? 1 - sstep(st.postP - 0.02, st.postP + 0.12, v) : 0);
   const postG = 0.05 + 0.05 * sstep(0.9, 1, st.postP);
-  p.postM.update((sx, v, o, c) => { const m = postMask(v), ucv = uU - (uU - 0.03) * v, u = sx * Math.max(0, ucv - postG * m); stripPt(Um.ridge, u, Um.floorP, u, v, 0.3, o); edgeCol(c, m, sx); biteSeal(c, v, st.postGoal, st.postS, sx); }); setM(p.postM.mesh, UT_);
-  p.postL.update((sx, v, o, c) => { const m = postMask(v), ucv = uU - (uU - 0.03) * v, u = lerp(ucv + postG * m, 1, sx); stripPt(Ul.ridge, u, Ul.floorP, u, v, 0.3, o); edgeCol(c, m, 1 - sx); biteSeal(c, v, st.postGoal, st.postS, 1 - 2.5 * sx); });
+  p.postM.update((sx, v, o, c) => { const m = postMask(v), ucv = uU - (uU - 0.03) * v, u = sx * Math.max(0, ucv - postG * m); postLeafPt(Um, u, v, o); edgeCol(c, m, sx); biteSeal(c, v, st.postGoal, st.postS, sx); }); setM(p.postM.mesh, UT_);
+  p.postL.update((sx, v, o, c) => { const m = postMask(v), ucv = uU - (uU - 0.03) * v, u = lerp(ucv + postG * m, 1, sx); postLeafPt(Ul, u, v, o); edgeCol(c, m, 1 - sx); biteSeal(c, v, st.postGoal, st.postS, 1 - 2.5 * sx); });
   p.postM.map = (sx, v) => [sx * (uU - (uU - 0.03) * v), v]; p.postL.map = (sx, v) => [lerp(uU - (uU - 0.03) * v, 1, sx), v];
   // mesosalpinx fin (ridge up to the tube)
   const wU = uU / 0.6, me = st.meso;

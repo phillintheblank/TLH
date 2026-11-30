@@ -19,13 +19,13 @@ export default async function (page) {
   // ---- the start sheet ----
   await click('#caseList .case:nth-child(7)');
   let m = await sheet();
-  ok('with Tour chosen the start sheet offers pathology to add to the pelvis: one box, Fibroids, not chosen, and the tour is the normal one of 56 stops', m.rows.length === 3 && m.rows[2].label === 'Pathology' && m.rows[2].b.join() === 'Fibroids' && m.n === 56 && !m.drawn.length, { rows: m.rows.map(r => r.label), b: m.rows[2] && m.rows[2].b, n: m.n });
+  ok('with Tour chosen the start sheet offers pathology to add to the pelvis: two boxes, Fibroids and Ovarian cysts, neither chosen, and the tour is the normal one of 56 stops', m.rows.length === 3 && m.rows[2].label === 'Pathology' && m.rows[2].b.join() === 'Fibroids,Ovarian cysts' && m.n === 56 && !m.drawn.length, { rows: m.rows.map(r => r.label), b: m.rows[2] && m.rows[2].b, n: m.n });
   await click('#caseOpts button:has-text("Find it")'); const find = await sheet();
   await click('#caseOpts button:has-text("Tour")'); m = await sheet();
   ok('the pathology row is offered for a tour only: it goes when Find it is chosen and comes back with Tour', find.rows.length === 2 && m.rows.length === 3, { find: find.rows.length, tour: m.rows.length });
   await click('#caseOpts button:has-text("Fibroids")'); m = await sheet();
   ok('choosing Fibroids brings a row of the ten FIGO types, 0 to 8 and the hybrid 2–5, none of them chosen, each box saying what its type is',
-    m.rows.length === 4 && m.rows[2].b.join() === 'Fibroids*' && m.rows[3].label === 'FIGO types' && m.rows[3].b.join() === '0,1,2,3,4,5,6,7,8,2–5' && m.rows[3].tips.every(t => /^Type \d/.test(t) && t.length > 20) && m.n === 56 && !m.drawn.length, { b: m.rows[3] && m.rows[3].b, n: m.n });
+    m.rows.length === 4 && m.rows[2].b.join() === 'Fibroids*,Ovarian cysts' && m.rows[3].label === 'FIGO types' && m.rows[3].b.join() === '0,1,2,3,4,5,6,7,8,2–5' && m.rows[3].tips.every(t => /^Type \d/.test(t) && t.length > 20) && m.n === 56 && !m.drawn.length, { b: m.rows[3] && m.rows[3].b, n: m.n });
   for (const t of ['5', '7', '4']) await click(box(t));
   m = await sheet();
   ok('several types can be chosen at once: 4, 5 and 7 make a tour of 59 stops that begins with those three in FIGO order, whichever was clicked first', m.rows[3].b.filter(b => /\*$/.test(b)).join() === '4*,5*,7*' && m.n === 59 && m.ids.slice(0, 4).join() === 'figo4,figo5,figo7,fundus', { on: m.rows[3].b.filter(b => /\*$/.test(b)), n: m.n, first: m.ids.slice(0, 4) });

@@ -36,7 +36,7 @@ function leafStep(o) {
     const G = curG(k), st = S.side[k], uR = st.round.uc, uU = st.uo.uc;
     if (i >= N) { const f = 1 - 0.5 * (i - N + 0.5) / NF; return vufPt(k === 'R' ? f : 1 - f, out); }
     if (which === 'ant') { const v = 1 - (i + 0.5) / N, u = 0.03 + (uR - 0.03) * v; return antLeafPt(k, G, u, v, out); }
-    const v = (i + 0.5) / N, u = uU - (uU - 0.03) * v; return stripPt(G.ridge, u, G.floorP, u, v, 0.3, out);
+    const v = (i + 0.5) / N, u = uU - (uU - 0.03) * v; return postLeafPt(G, u, v, out);
   };
   const line = i => (i >= N ? ['vufS', 'vufGoal', i - N + 1, NF] : which === 'ant' ? ['antS', 'antGoal', i + 1, N] : ['postS', 'postGoal', i + 1, N]); // [sealed so far, cut so far, this bite's number on its line, bites on the line]
   const count = () => { const st = S.side[k]; return Math.round((which === 'ant' ? st.antGoal : st.postGoal) * N) + Math.round(NF * st.vufGoal); };

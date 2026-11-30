@@ -6,7 +6,7 @@
 const AX = {
   on: false, picks: [], c: { R: {}, L: {} }, win: {}, nCap: 0, shell: {}, dirty: true, sig: 0, sigP: 0, rv: 0, rvP: 0, blad: 0, bladP: 0, lift: null, sigKey: '',
   mode: 'tour', set: 'all', seed: 1, // what the start sheet has chosen: tour | find | name, and surface | retro | all
-  path: [], figo: [], px: null, thru: 0 // and, for a tour, the findings to add to the pelvis and the fibroids' FIGO types; px: what draws and teaches them (06h-pathology.js); thru: the uterus seen through
+  path: [], figo: [], cyst: [], px: null, thru: 0 // and, for a tour, the findings to add to the pelvis, with the fibroids' FIGO types and the ovarian cysts; px: what draws and teaches them (06h-pathology.js); thru: the uterus seen through
 };
 const COLX = { nerve: C(240, 232, 204), perit: C(224, 164, 158), umb: C(214, 150, 132), urachus: C(226, 176, 160) };
 const _x1 = new V3(), _x2 = new V3(), _x3 = new V3(), _xs = new V3(), _xq = new V3();
@@ -186,7 +186,6 @@ MAT.retro = wet({ map: TEX.card, tri: { k: 0.24, n: 0.4, m: 1 }, bs: 0.9, side: 
       c[0] = lerp(lerp(1.02, 0.86, mu), 1.06, bn) * dk; c[1] = lerp(lerp(0.95, 0.5, mu), 1.1, bn) * dk; c[2] = lerp(lerp(0.8, 0.44, mu), 1.08, bn) * dk;
     }, { su: 3, sv: 3, flip: R });
     AX.shell[k] = axReg(new THREE.Mesh(sg, MAT.retro), 'retro', k);
-    AX.fold = AX.fold || {}; AX.fold[k] = new Strip(14, 4, MAT.leaf, 1.2, 0.8); axReg(AX.fold[k].mesh, 'usl', k, { strip: AX.fold[k] });
     // the cardinal ligament as the opened sidewall shows it: the web between the uterine artery above and the deep uterine vein below
     AX.web = AX.web || {}; AX.web[k] = new Strip(18, 5, MAT.card, 2, 1); axReg(AX.web[k].mesh, 'card', k, { strip: AX.web[k] });
     // this side's window: the pararectal fossa, the internal iliac vessels from the bifurcation down, along the external
@@ -223,6 +222,70 @@ MAT.retro = wet({ map: TEX.card, tri: { k: 0.24, n: 0.4, m: 1 }, bs: 0.9, side: 
 })();
 
 AX.tugs = {}; for (const k of ['R', 'L']) AX.tugs[k] = { p: 0, a: { curve: 'ridge', s: axS(k), u: 0.42, off: new V3(), nat: new V3() }, b: { curve: 'ridge', s: axS(k), u: 0.7, off: new V3(), nat: new V3() } };
+// ---------- the peritoneum behind the cervix ----------
+// In the other cases the uterosacral ligament is a cord in the open and the posterior leaf ends at its foot, with the
+// parametrium to be seen under it. Here the peritoneum is whole, in three parts. The uterosacral ligament is the crest
+// of a fold whose two faces come down to the floor of the pelvis, or onto the rectosigmoid where that lies beside it
+// (AX.fold). The posterior leaf goes on below its foot (AX.skirt): beside the cervix down onto the ligament, which
+// lies under the foot there, and further out, where the two have parted, down to the floor of the pararectal fossa.
+// Both meet the cervix along one line down its side (axCorner), and between the two sides the back of the cervix and
+// vagina is covered (AX.pouch): the front wall of the cul-de-sac.
+AX.fold = {}; AX.skirt = {};
+for (const k of ['R', 'L']) { AX.fold[k] = new Strip(18, 7, MAT.leaf, 1.4, 1); axReg(AX.fold[k].mesh, 'usl', k, { strip: AX.fold[k] }); AX.skirt[k] = new Strip(22, 6, MAT.leaf, 1.6, 1); axReg(AX.skirt[k].mesh, 'post', k, { strip: AX.skirt[k] }); }
+const axCornerAt = y => lerp(32, 49, sstep(-0.2, 1.6, y)) * DEG; // how far round from the back of the cervix that line lies, y cm up the uterus from the top of the vagina (negative: down the vagina)
+// A place on it. It runs from the posterior leaf's foot, down past where the uterosacral ligament leaves the cervix, and on down the vagina.
+function axCorner(k, y, o) { const ph = axCornerAt(y) * axS(k), r = (y >= 0 ? utR(y) : 1.87) + 0.07; return o.set(r * Math.sin(ph), y, r * Math.cos(ph) * 0.94).applyMatrix4(UT.M); }
+AX.pouch = axReg(new THREE.Mesh(paramSurface(16, 20, (u, v, p, c) => { // it goes with the uterus, and is its serosa carried on down
+  const y = 0.5 - 6 * v, ph = lerp(-1, 1, u) * axCornerAt(y), r = lerp(1.875, utR(Math.max(0, y)) + 0.03, sstep(-0.1, 0.2, y)), k = 1 + 0.035 * (fbm3(r * Math.sin(ph) * 0.55 + 3, y * 0.55, r * Math.cos(ph) * 0.94 * 0.55 + 7, 3) - 0.5) * sstep(-0.1, 0.2, y), rim = sstep(0.75, 0.2, y) * sstep(-0.6, 0.3, y);
+  p.set(r * Math.sin(ph) * k, y, r * Math.cos(ph) * 0.94 * k); c[0] = 1.1 + 0.12 * rim; c[1] = 1.22 + 0.3 * rim; c[2] = 1.2 + 0.3 * rim;
+}, { su: 1, sv: 2, flip: true }), MAT.uterus), 'vagina'); UT.g.add(AX.pouch);
+// What a sheet hanging from p comes down onto: the floor of the pelvis straight under it, or the rectosigmoid or the
+// back of the vagina where either lies under it. A fold of peritoneum ends on an organ; it does not pass through it.
+function axDrop(p, o) {
+  const cs = clamp(p.x / bowlR(p.z, 0)[0], -0.97, 0.97), R = AN.rectumArr, py = p.y; bowlPoint(cs, -Math.sqrt(1 - cs * cs), p.z, -0.08, o);
+  let b = 0, bd = 1e9; for (let i = 0; i < 36; i++) { const d = Math.hypot(R[i].x - o.x, R[i].z - o.z); if (d < bd) { bd = d; b = i; } }
+  const r = rectR(b / (R.length - 1)) - 0.1; if (bd < r) o.y = Math.max(o.y, R[b].y + Math.sqrt(r * r - bd * bd));
+  // the vagina is a slanting tube: where the line straight down from p meets it, worked out in the uterus's own frame
+  const e = UT.M.elements, q = _xq.set(o.x, py, o.z).applyMatrix4(UT.Minv), dx = -e[1], dy = -e[5], dz = -e[9] / 0.94, qz = q.z / 0.94, A = dx * dx + dz * dz, B = q.x * dx + qz * dz, C = q.x * q.x + qz * qz - 3.53, D = B * B - A * C;
+  if (C <= 0) { if (q.y < 0.6) o.y = Math.max(o.y, py); } else if (D > 0 && A > 1e-6) { const t = (-B - Math.sqrt(D)) / A, y = q.y + t * dy; if (t > 0 && y < 0.6 && y > -6.5) o.y = Math.max(o.y, py - t); }
+  return o;
+}
+// A place on a uterosacral fold: sx along the ligament from the cervix, v across the fold from its lateral foot (0)
+// over the crest (0.5) to its medial foot (1). Each face flares as it comes down, the more the higher the ligament
+// stands, and the two are never laid on one another. Beside the cervix the medial face comes down onto the back of the
+// vagina, and the lateral face closes onto the line down the vagina's side.
+function axFoldPt(k, sx, v, o) {
+  const A = AN.side[k].uslArr, d = (v - 0.5) * 2, t = Math.abs(d);
+  sampleArr(A, sx, o); if (!t) return o;
+  sampleArr(A, Math.min(1, sx + 0.04), _x2).sub(sampleArr(A, Math.max(0, sx - 0.04), _x3)); const L = Math.hypot(_x2.x, _x2.z) || 1, nx = -_x2.z / L, nz = _x2.x / L, y0 = o.y; // across the ligament, in plan
+  const w = clamp((d < 0 ? 0.5 : 0.4) * (y0 - axDrop(o, _x3).y), 0.3, d < 0 ? 2 : 1.5) * lerp(0.35, 1, sstep(0, 0.35, sx)) * Math.sign(d) * axS(k);
+  axDrop(_x2.set(o.x + nx * w, y0, o.z + nz * w), _x3); o.x = lerp(o.x, _x3.x, t * t); o.z = lerp(o.z, _x3.z, t * t); o.y = lerp(y0, _x3.y, 2 * t - t * t);
+  if (t < 1) o.y = Math.max(o.y, axDrop(o, _x3).y);
+  const near = d < 0 ? 1 - sstep(0, 0.16, sx) : 0; return near > 0 ? o.lerp(axCorner(k, -0.2 - 6 * t, _x2), near) : o;
+}
+const _near = [0, 0];
+function axNearUsl(k, p) { // the place on a uterosacral ligament nearest to p in plan: how far along it, and how far off
+  const A = AN.side[k].uslArr; let bs = 0, bd = 1e9;
+  for (let i = 0; i < A.length - 1; i++) { const ax = A[i].x, az = A[i].z, ex = A[i + 1].x - ax, ez = A[i + 1].z - az, t = clamp(((p.x - ax) * ex + (p.z - az) * ez) / (ex * ex + ez * ez || 1), 0, 1), d = Math.hypot(p.x - ax - t * ex, p.z - az - t * ez); if (d < bd) { bd = d; bs = (i + t) / (A.length - 1); } }
+  _near[0] = bs; _near[1] = bd; return _near;
+}
+function axBehind() {
+  for (const k of ['R', 'L']) {
+    const G = AN.side[k].cur, open = AX.win[k].g > 0.35;
+    AX.fold[k].update((sx, v, o) => axFoldPt(k, sx, v, o));
+    AX.skirt[k].mesh.visible = !open; if (open) continue; // with the sidewall opened it is out of the way, as the leaf is
+    // From the leaf's foot down. Where the foot stands over the ligament the sheet comes down onto the ligament; as the
+    // foot draws away from it the sheet's lower edge runs down the fold's lateral face, and then out along the floor to
+    // under the foot itself.
+    AX.skirt[k].update((a, v, o) => {
+      const u = 0.8 * a; postLeafPt(G, u, 1, o); if (!v) return;
+      const N = axNearUsl(k, o), sx = N[0] * sstep(0, 0.08, u), off = N[1], t = sstep(0.5, 1.4, off);
+      axFoldPt(k, sx, 0.5 - 0.5 * t, _x1); if (t >= 1) axDrop(_x1.lerp(o, sstep(1.4, 3, off)), _x1);
+      o.lerp(_x1, v);
+    });
+  }
+}
+
 // ---------- showing it ----------
 function axShow(on) {
   AX.on = on;
@@ -245,8 +308,6 @@ function axUpdate(dt, time) {
     // over the external iliac vein, and rises from it to the round ligament in front and the infundibulopelvic ligament behind.
     if (!open) { const Gc = sd.cur, uR = S.side[k].round.uc, uU = S.side[k].uo.uc; sd.st.roofL.update((sx, v, o) => { const u0 = uR + (uU - uR) * v, u = lerp(u0, 1, sx), w = sstep(0.45, 0.8, u) * Math.pow(Math.sin(Math.PI * v), 0.6); stripPt(Gc.round, u, Gc.ridge, u, v, 0.3, o); if (w > 0) o.lerp(axPt([axTh(o, s), o.z, -0.1], s, _x1), w); }); }
     if (open || S.flap > 0.05) sd.st.areolar.mesh.visible = false;
-    // the uterosacral ligament is the edge of a fold of peritoneum, not a cord in the open: the fold, down to the floor
-    AX.fold[k].update((sx, v, o) => { sampleArr(sd.uslArr, sx, o); if (v > 0) { const cs = clamp(o.x / bowlR(o.z, 0)[0], -0.97, 0.97); o.lerp(bowlPoint(cs, -Math.sqrt(1 - cs * cs), o.z, -0.08, _x1), v); } });
     AX.shell[k].visible = AX.win[k].g > 0.001 || pre;
     sd.t.ip.mesh.visible = !open; C.ovl.t.on = open; if (open) for (let i = 0; i < 17; i++) sampleArr(sd.cur.ridge, lerp(0.57, 1, i / 16), C.ovl.A[i]);
     const hg = C.hgn; for (let i = 0; i < 3; i++) { const p = sampleArr(sd.uslArr, 0.96 - 0.23 * i, hg.cp[5 + i]); p.x += (0.3 - 0.02 * i) * s; p.y -= 0.14 * i; } spline(hg.cp, hg.A); // the nerve's lower end lies on the lateral side of the uterosacral ligament
@@ -258,6 +319,7 @@ function axUpdate(dt, time) {
     { const sv = C.sva, b = AN.bladder.position; sampleArr(C.umb.A, 0.2, sv.cp[0]); sv.cp[3].set(b.x + 2.95 * s, b.y + 0.35, b.z + 0.45); sv.cp[4].set(b.x + 2.6 * s, b.y + 0.75, b.z + 0.7); sv.cp[1].lerpVectors(sv.cp[0], sv.cp[3], 0.35); sv.cp[1].y += 0.2; sv.cp[2].lerpVectors(sv.cp[0], sv.cp[3], 0.72); sv.cp[2].y += 0.15; spline(sv.cp, sv.A); } // it goes with the umbilical artery at one end and the bladder at the other
     for (const id in C) { const c = C[id]; if (moved || c.pulse || c.beat || c.live) axDraw(c, time); }
   }
+  axBehind();
   // The probe comes in from the side the pointer is on, so that its shaft does not lie across the picture, and it is
   // in the picture only while it is pointing.
   if (INP.inside && S.running && CTRL.mode === 'mouse') { const f = INP.x / VW; if (ACTIVE === 'R' ? f < 0.42 : f > 0.58) setActive(ACTIVE === 'R' ? 'L' : 'R'); }
@@ -398,7 +460,7 @@ const AXS = [
   { id: 'ip', n: 'Infundibulopelvic ligament', g: 'Uterus and adnexa', t: 1, v: 'adnex', bi: 1, at: (k, o) => sampleArr(axG(k).ridge, 0.8, o), line: k => [axG(k).ridge, 0.58, 1], hit: axIs('ip'),
     f: ['The fold of peritoneum from the lateral pole of the ovary up over the pelvic brim.', 'It carries the ovarian artery and veins.'],
     w: 'The ureter crosses the brim just medial to it and beneath it. See the ureter, or open the peritoneum and find it, before this ligament is sealed.' },
-  { id: 'meso', n: 'Mesosalpinx', g: 'Uterus and adnexa', t: 1, v: 'adnex', bi: 1, at: (k, o) => sampleArr(axG(k).ridge, 0.33, o).lerp(sampleArr(axG(k).tubeAtt, 0.55, _x1), 0.4), hit: axIs('meso'),
+  { id: 'meso', n: 'Mesosalpinx', g: 'Uterus and adnexa', t: 1, v: 'adnex', bi: 1, at: (k, o) => sampleArr(axG(k).ridge, 0.33, o).lerp(sampleArr(axG(k).tubeAtt, 0.55, _x3), 0.4), hit: axIs('meso'), // on the sheet between the ovary and the tube; not _x1, which is what the mark is drawn with
     f: ['The thin fold of broad ligament between the tube above and the ovary and its ligaments below.'],
     w: 'It carries the tubal branches of the uterine and ovarian vessels. A salpingectomy divides it close to the tube.' },
 
@@ -436,7 +498,7 @@ const AXS = [
   { id: 'rectum', n: 'Rectosigmoid', g: 'Posterior compartment', t: 1, v: 'post', at: (k, o) => { sampleArr(AN.rectumArr, 0.3, o); o.y += 1.25; return o; }, hit: axIs('rectum'),
     f: ['The sigmoid comes down the left side of the pelvis and becomes the rectum in the midline, behind the uterus and vagina.'],
     w: 'The sigmoid lies over the left pelvic brim. The left ureter and the left iliac vessels are usually hidden under it until it is moved toward the midline.' },
-  { id: 'postleaf', n: 'Broad ligament, posterior leaf', g: 'Posterior compartment', t: 1, v: 'post', bi: 1, at: (k, o) => stripPt(axG(k).ridge, 0.14, axG(k).floorP, 0.14, 0.6, 0.3, o), hit: axIs('post'),
+  { id: 'postleaf', n: 'Broad ligament, posterior leaf', g: 'Posterior compartment', t: 1, v: 'post', bi: 1, at: (k, o) => postLeafPt(axG(k), 0.14, 0.6, o), hit: axIs('post'),
     f: ['The sheet of peritoneum behind the adnexa, from the ovary and its ligaments down to the uterosacral ligament and the floor of the pelvis.'],
     w: 'The ureter is attached to its deep surface. When the broad ligament is opened and this leaf is drawn medially, the ureter goes with it.' },
 
@@ -706,18 +768,19 @@ function axLabels() {
 // round what the picture in hand shows. A laparoscope has no view from outside; this is what stands in for one.
 const AXI = { cv: $('axMap'), W: 168, H: 112, cam: null, t: -9, o: { x: 0, y: 0 }, cap: document.querySelector('.axmap p') };
 AXI.cap0 = AXI.capNow = AXI.cap.innerHTML;
-function axPaper() { // the small drawing under the picture, wiped
-  const cv = AXI.cv, pr = Math.min(window.devicePixelRatio || 1, 2), c = cv.getContext('2d');
-  if (cv.width !== AXI.W * pr) { cv.width = AXI.W * pr; cv.height = AXI.H * pr; }
-  c.setTransform(pr, 0, 0, pr, 0, 0); c.clearRect(0, 0, AXI.W, AXI.H); c.lineJoin = c.lineCap = 'round'; c.lineWidth = 1;
+function axPaper(W) { // the small drawing under the picture, wiped; W: its width, if it is wider than the map
+  const cv = AXI.cv, pr = Math.min(window.devicePixelRatio || 1, 2), c = cv.getContext('2d'); W = W || AXI.W;
+  if (cv.width !== W * pr) { cv.width = W * pr; cv.height = AXI.H * pr; cv.style.width = W + 'px'; }
+  c.setTransform(pr, 0, 0, pr, 0, 0); c.clearRect(0, 0, W, AXI.H); c.lineJoin = c.lineCap = 'round'; c.lineWidth = 1;
   return c;
 }
-// It is the map, unless the stop in hand has a drawing of its own to put there (q.inset, with its caption q.cap): a
-// fibroid's stop shows the uterus in section.
+// It is the map, unless the stop in hand has a drawing of its own to put there (q.inset, with its caption q.cap, and
+// its width q.insetW if it is wider than the map): a fibroid's stop shows the uterus in section, an ovarian cyst's the
+// cyst cut open beside its ultrasound.
 function axInset() {
   const q = S.running ? STEPS[S.step].q : null, own = q && q.inset ? q : null, cap = own ? own.cap : AXI.cap0;
   if (AXI.capNow !== cap) { AXI.capNow = cap; AXI.cap.innerHTML = cap; }
-  if (own) own.inset(axPaper(), AXI.W, AXI.H); else axMap();
+  if (own) own.inset(axPaper(own.insetW), own.insetW || AXI.W, AXI.H); else axMap();
 }
 function axMap() {
   const I = AXI, W = I.W, H = I.H, o = I.o;
@@ -761,10 +824,10 @@ function axDebrief(row) {
 }
 
 // ---------- the case ----------
-try { const o = JSON.parse(localStorage.getItem(AX_KEY) || 'null'); if (o && ['tour', 'find', 'name'].includes(o.mode)) AX.mode = o.mode; if (o && ['surface', 'retro', 'all'].includes(o.set)) AX.set = o.set; for (const key of ['path', 'figo']) if (o && Array.isArray(o[key])) AX[key] = o[key].map(String); } catch (_) {}
+try { const o = JSON.parse(localStorage.getItem(AX_KEY) || 'null'); if (o && ['tour', 'find', 'name'].includes(o.mode)) AX.mode = o.mode; if (o && ['surface', 'retro', 'all'].includes(o.set)) AX.set = o.set; for (const key of ['path', 'figo', 'cyst']) if (o && Array.isArray(o[key])) AX[key] = o[key].map(String); } catch (_) {}
 // A choice on the start sheet. In most rows one is chosen and AX[key] is that one; in a row where several may be chosen
 // at once (multi) each is put in or taken out, and AX[key] lists them.
-const axOpt = (key, multi) => ({ multi, get: () => AX[key], set(v) { if (!multi) AX[key] = v; else { const i = AX[key].indexOf(v); if (i < 0) AX[key].push(v); else AX[key].splice(i, 1); } try { localStorage.setItem(AX_KEY, JSON.stringify({ mode: AX.mode, set: AX.set, path: AX.path, figo: AX.figo })); } catch (_) {} axBuild(); } });
+const axOpt = (key, multi) => ({ multi, get: () => AX[key], set(v) { if (!multi) AX[key] = v; else { const i = AX[key].indexOf(v); if (i < 0) AX[key].push(v); else AX[key].splice(i, 1); } try { localStorage.setItem(AX_KEY, JSON.stringify({ mode: AX.mode, set: AX.set, path: AX.path, figo: AX.figo, cyst: AX.cyst })); } catch (_) {} axBuild(); } });
 axBuild();
 const AX_OPTS = [
   Object.assign({ label: 'What to do', opts: [['tour', 'Tour', 'Each structure in turn, named, with where to find it and why it matters'], ['find', 'Find it', 'A structure is named: click on it in the picture'], ['name', 'Name it', 'A structure is marked: choose its name']] }, axOpt('mode')),
@@ -775,7 +838,7 @@ const ANAT = {
   sub: 'A normal pelvis at laparoscopy: the surface, then the retroperitoneum of the sidewall.',
   brief: ['The scope is at the umbilicus, looking into the pelvis: her right is on the right of the screen. A uterine manipulator is in place. Nothing is operated on here: the scope and the uterus are moved for you from one view to the next, and you can move both yourself. A small map under the picture shows where in the pelvis the scope is looking.',
     '<b>Tour</b> shows each structure in turn, with where to find it and why it matters. <b>Find it</b> names a structure and you click on it. <b>Name it</b> marks one and you choose its name; it also asks how structures lie to one another. Under the peritoneum, the sidewall is shown with its peritoneum opened as a window.',
-    'A tour can also add <b>pathology</b> to the pelvis. For now that is fibroids, by FIGO type: choose Fibroids below, then any of the types. The tour begins with them, and where one does not show at the surface the uterus is seen through.'],
+    'A tour can also add <b>pathology</b> to the pelvis: fibroids, by FIGO type, and benign ovarian cysts. Choose a finding below, then which of its kinds. The tour begins with them. A fibroid that does not show at the surface is shown through the uterus, and each cyst is shown cut open and on ultrasound under the picture.'],
   get options() { return AX_OPTS.concat(AX.mode === 'tour' && AX.px ? AX.px.options() : []); }, // pathology can be added to a tour, so its rows are offered once Tour is chosen
   help: [['Click', 'Find it: click on the structure asked for. Tour: click anything to name it.'], ['Point', 'Tour: the name of what is under the pointer is shown'], ['Space, Enter', 'Next'], ['B', 'Tour: back'], ['1 to 4', 'Name it: choose an answer'], ['P', 'Tour: put the peritoneum back, or open it again. At a fibroid: see through the uterus, or show its surface again'], ['L', 'Tour: name everything in view'], ['G', 'Tour: hide or show the marks, to test yourself'], ['W A S D, Q E', 'Uterine manipulator: tilt, deviate, push cephalad'], ['Wheel, + and &minus;, arrows', 'Advance and aim the scope']],
   get steps() { return AX.steps; }, insts: ['suction'], hands: { L: 'suction', R: 'suction' }, pointer: true, noHands: true, warp: [0, 0], tipZ: 11, ureters: false, eblWarn: 1e9, needleHint: '',
