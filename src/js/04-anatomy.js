@@ -75,12 +75,12 @@ for (const s of [1, -1]) {
     uslSac: wallPt(s > 0 ? -62 : -54, -2.0, -0.12, s) // the uterosacral ligament's far end, where it sinks into the wall: on the left the rectosigmoid lies between it and the midline, so it reaches the sacrum further out
   };
 }
-const NS = 33, VC = 0.35, OV_R = [1.3, 0.85, 0.7], OVLIFT = V(0.2, 2.3, -0.3); // OV_R: an ovary's half-axes (along it, toward its free surface, through it); OVLIFT: how far an ovary is lifted off the sidewall by an instrument under the adnexa: almost straight anteriorly (toward the midline, anteriorly, cephalad)
+const NS = 33, TUBE_I0 = 16, tubeLimp = i => (i - TUBE_I0) / (NS - 1 - TUBE_I0), VC = 0.35, OV_R = [1.3, 0.85, 0.7], OVLIFT = V(0.2, 2.3, -0.3); // TUBE_I0: the sample halfway along a tube, where it stops being stiff; tubeLimp: how limp it is from there on (0) to the fimbriae (1); OV_R: an ovary's half-axes (along it, toward its free surface, through it); OVLIFT: how far an ovary is lifted off the sidewall by an instrument under the adnexa: almost straight anteriorly (toward the midline, anteriorly, cephalad)
 class SideGeom {
   constructor(s) {
     this.s = s; this.M = new THREE.Matrix4();
     for (const k of ['round', 'ridge', 'tube', 'tubeAtt', 'floorA', 'floorP', 'att', 'ua', 'uv', 'cardLow', 'fatTop']) this[k] = vecArr(NS);
-    this.tubeCur = this.tubeAtt; this.ovC = new V3(); this.ovA = new V3();
+    this.tubeCur = this.tubeAtt; this.ovC = new V3(); this.ovA = new V3(); this.ovQ = new THREE.Quaternion(); this.limp = vecArr(NS - TUBE_I0); this.held = new Float32Array(NS - TUBE_I0); // limp: where the limp end of the tube comes to rest, or is held, sample by sample; held: how firmly each is held (0 to 1)
     this.c = {}; for (const k of ['cR', 'cT', 'cU', 'r1', 'r2', 'ax', 'ovR', 'ovMed', 'ovLat', 'ovTop', 'ipMid', 'fim', 't1', 't2', 'f1', 'f2', 'f3', 'a0', 'a1', 'a2', 'a3', 'm1']) this.c[k] = new V3();
   }
   L(v, x, y, z) { return utWarp(v.set(x, y, z)).applyMatrix4(this.M); }
@@ -100,16 +100,7 @@ class SideGeom {
     const ipE = K.ipTo || K.ip, ipMid = c.ipMid.lerpVectors(ovLat, ipE, 0.5); ipMid.x += 0.25 * s; ipMid.y -= 0.35; // ipTo: a case may bring the ligament to the brim at another place
     spline([cU, ovMed, ovTop, ovLat, ipMid, ipE], this.ridge);
     this.ovC.copy(ovR); this.ovC.y -= 0.22; this.ovC.z += 0.08; // the ovary hangs just under the ridge, so the utero-ovarian ligament runs into its uterine pole and the infundibulopelvic ligament into its tubal pole
-    const fim = c.fim.copy(ovLat); fim.x += 0.75 * s; fim.y += 1.7; fim.z += 0.55; // the fimbriae lie about 2 cm from the ovary, on that much mesosalpinx
-    const t1 = c.t1.lerpVectors(cT, fim, 0.35); t1.y += 0.8; t1.z += 0.2;
-    const t2 = c.t2.lerpVectors(cT, fim, 0.72); t2.x += 0.5 * s; t2.y += 0.7; t2.z += 0.2;
-    spline([cT, t1, t2, fim], this.tubeAtt);
-    if (st && st.spec) { for (let i = 0; i < NS; i++) this.tube[i].copy(st.spec.pts[i]).add(st.spec.off); this.tubeCur = this.tube; }
-    else if (st && st.tubeFree > 0) {
-      const k = easeIO(st.tubeFree);
-      t1.lerp(this.L(c.f1, 2.6 * s, 7.3, 0.7), k); t2.lerp(this.L(c.f2, 2.2 * s, 6.4, 1.25), k); fim.lerp(this.L(c.f3, 1.6 * s, 5.3, 1.45), k); // freed of its mesosalpinx it falls back behind the uterus, on its cornu
-      spline([cT, t1, t2, fim], this.tube); this.tubeCur = this.tube;
-    } else this.tubeCur = this.tubeAtt;
+    this.ovQ.setFromUnitVectors(_tx.set(1, 0, 0), a);
     spline([this.L(c.a0, 1.21 * s, 3.3, -0.6), K.fa1, K.wallAnt], this.floorA);
     spline([this.L(c.a1, 1.05 * s, 1.6, 0.85), K.fp1, K.fp2, K.fp3], this.floorP);
     for (let i = 0; i < NS; i++) { const v = i / (NS - 1); utWarp(utSurf(lerp(66, 49, v) * s, lerp(6.75, 1.6, v), -0.05, this.att[i])).applyMatrix4(M); } // where the posterior leaf leaves the uterus: down its side, from the cornu to the leaf's foot
@@ -118,19 +109,57 @@ class SideGeom {
     for (let i = 0; i < NS; i++) { const p = this.ua[i]; this.uv[i].set(p.x + 0.06 * s, p.y - 0.24, p.z - 0.3); }
     spline([this.L(c.a3, 1.75 * s, 0.25, 0.15), K.cl1, K.cl2], this.cardLow);
     spline([this.L(c.a0, 2.1 * s, 5.6, 0), K.ft1, K.ft2], this.fatTop);
-    if (pulls) for (const p of pulls) {
-      if (p.s !== s) continue;
-      const arr = p.curve === 'tube' ? this.tubeCur : this[p.curve], rigid = p.curve === 'tube' && st && st.spec; // a tube cut free comes along whole
-      sampleArr(arr, p.u, p.nat); if (p.gp) p.nat.add(p.gp); // gp: where the jaws are, when that is off the curve (an ovary is held by its surface)
-      for (let i = 0; i < NS; i++) {
-        const ui = i / (NS - 1), w = rigid ? 1 : Math.exp(-Math.pow((ui - p.u) / 0.2, 2)) * sstep(0, 0.1, ui) * (p.curve === 'tube' ? 1 : sstep(1, 0.9, ui));
-        arr[i].addScaledVector(p.off, w);
-      }
-      if (p.curve === 'ridge') this.ovC.addScaledVector(p.off, Math.exp(-Math.pow((0.4 - p.u) / 0.2, 2)));
+    // What is held is taken where it is held: everything but the tube first, since the tube's end lies on the ovary wherever the ovary has been taken.
+    if (pulls) for (const p of pulls) if (p.s === s && p.curve !== 'tube') this.pull(p, st);
+    // The uterus carries the tube as far as its ampulla, on about 2 cm of mesosalpinx. Beyond that the tube is not stiff: more and
+    // more toward the fimbriae it comes down onto the ovary, and its end lies over the ovary's tubal pole. A case may have put a
+    // ball in the ovary's place (K.ovary: { C, R }).
+    const fim = c.fim.copy(ovLat); fim.x += 0.75 * s; fim.y += 1.7; fim.z += 0.55;
+    const t1 = c.t1.lerpVectors(cT, fim, 0.35); t1.y += 0.8; t1.z += 0.2;
+    const t2 = c.t2.lerpVectors(cT, fim, 0.72); t2.x += 0.5 * s; t2.y += 0.7; t2.z += 0.2;
+    spline([cT, t1, t2, fim], this.tubeAtt);
+    const name = st && st.name, O = K.ovary ? K.ovary.C : this.ovC; this.held.fill(0);
+    for (let i = TUBE_I0; i < NS; i++) {
+      const f = tubeLimp(i), b = lerp(0.2, 0.95, f), p = this.tubeAtt[i], d = _tx.set(0, Math.cos(b), 0).addScaledVector(a, Math.sin(b)).normalize();
+      this.limp[i - TUBE_I0].copy(p.lerp(_ty.copy(O).addScaledVector(d, this.ovOut(O, d) + tubeLie(name, i)), f * f));
     }
+    if (st && st.spec) { for (let i = 0; i < NS; i++) this.tube[i].copy(st.spec.pts[i]).add(st.spec.off); this.tubeCur = this.tube; }
+    else if (st && st.tubeFree > 0) { // freed of its mesosalpinx it falls back behind the uterus, on its cornu
+      const k = easeIO(st.tubeFree); spline([cT, this.L(c.f1, 2.6 * s, 7.3, 0.7), this.L(c.f2, 2.2 * s, 6.4, 1.25), this.L(c.f3, 1.6 * s, 5.3, 1.45)], this.tube);
+      for (let i = 0; i < NS; i++) this.tube[i].lerpVectors(this.tubeAtt[i], this.tube[i], k); this.tubeCur = this.tube;
+    } else this.tubeCur = this.tubeAtt;
+    if (pulls) for (const p of pulls) if (p.s === s && p.curve === 'tube') this.pull(p, st);
+    if (this.tubeCur === this.tubeAtt) this.clear(name);
     return this;
   }
+  // On its mesosalpinx the tube does not pass into the ovary: where it would, it is put out along the line from the ovary's centre.
+  clear(name) { const K = SIDEK[this.s], O = K.ovary ? K.ovary.C : this.ovC; for (let i = 5; i < NS; i++) { const p = this.tubeAtt[i], d = _tx.subVectors(p, O), far = d.length(), out = this.ovOut(O, d.divideScalar(far || 1)) + tubeLie(name, i); if (far < out) p.copy(O).addScaledVector(d, out); } }
+  // The limp end trails what carries it and then settles, the nearer the fimbriae the further behind (at: where each sample of
+  // it is, kept by the side's state); where an instrument holds it, it goes with the instrument.
+  trail(at, name, dt) {
+    if (this.tubeCur !== this.tubeAtt) return;
+    for (let j = 0; j < at.length; j++) { const to = this.limp[j]; at[j].lerp(to, Math.max(this.held[j], 1 - Math.exp((-8 * dt) / Math.max(0.05, tubeLimp(TUBE_I0 + j))))); this.tubeAtt[TUBE_I0 + j].add(_tx.subVectors(at[j], to).clampLength(0, 1.2)); }
+    this.clear(name);
+  }
+  // How far from the ovary's centre O the ovary's surface is, the way d points: its own, or the ball a case has put in its place
+  // (K.ovary), and beyond that any ball a case has put on it that holds O (K.lumps: each { C, R }).
+  ovOut(O, d) {
+    const K = SIDEK[this.s], l = _tz.copy(d).applyQuaternion(_tq.copy(this.ovQ).invert()); let out = K.ovary ? K.ovary.R : 1 / Math.hypot(l.x / OV_R[0], l.y / OV_R[1], l.z / OV_R[2]);
+    if (K.lumps) for (const m of K.lumps) { const b = l.subVectors(O, m.C).dot(d), c = l.lengthSq() - m.R * m.R; if (m.R > 0 && c < 0) out = Math.max(out, Math.sqrt(b * b - c) - b); }
+    return out;
+  }
+  pull(p, st) {
+    const tube = p.curve === 'tube', arr = tube ? this.tubeCur : this[p.curve], rigid = tube && st && st.spec, wt = ui => (rigid ? 1 : Math.exp(-Math.pow((ui - p.u) / 0.2, 2)) * sstep(0, 0.1, ui) * (tube ? 1 : sstep(1, 0.9, ui))); // a tube cut free comes along whole
+    sampleArr(arr, p.u, p.nat); if (p.gp) p.nat.add(p.gp); // gp: where the jaws are, when that is off the curve (an ovary is held by its surface)
+    for (let i = 0; i < NS; i++) arr[i].addScaledVector(p.off, wt(i / (NS - 1)));
+    if (p.curve === 'ridge') this.ovC.addScaledVector(p.off, Math.exp(-Math.pow((0.4 - p.u) / 0.2, 2)));
+    if (tube) for (let j = 0; j < this.held.length; j++) { const w = wt((TUBE_I0 + j) / (NS - 1)); this.limp[j].addScaledVector(p.off, w); this.held[j] = Math.max(this.held[j], w); }
+  }
 }
+const _tx = new V3(), _ty = new V3(), _tz = new V3(), _tq = new THREE.Quaternion();
+// A tube's radius along it: narrow at the isthmus, wider through the ampulla, flared at the fimbriae; a case can add to it (CASE.tube).
+function tubeRad(name, u) { const look = name && CASE.tube && CASE.tube(name); return lerp(0.15, 0.27, sstep(0.15, 0.8, u)) + 0.2 * sstep(0.9, 1, u) + (look ? look.rad(u) : 0); }
+const tubeLie = (name, i) => 0.8 * tubeRad(name, i / (NS - 1)); // how far the tube's middle is from what it lies on
 
 // ---------- simulation state ----------
 let S = null;
@@ -141,6 +170,7 @@ function newSide(s, name) {
     meso: { p: 0, pGoal: 0, seals: [], act: null, cut: false, uc: 0, gk: 0 },
     antP: 0, antGoal: 0, antS: 0, postP: 0, postGoal: 0, postS: 0, roofP: 0, roofGoal: 0, roofS: 0, roofGk: 0, roofCut: false, tubeFree: 0, tubeGoal: 0,
     vufP: 0, vufGoal: 0, vufS: 0, ovLift: 0, ovGoal: 0, // vuf: how much of this side's half of the vesicouterine fold is cut, from the side toward the midline; ov: the ovary lifted off the sidewall
+    limp: null, // the limp end of the tube as it trails what carries it: where each sample of it is
     rel: { upper: null, ua: null, card: null },
     spec: null // a tube cut free of the uterus: { pts: its shape, off: how far it has been carried, gone: taken out }
   };
@@ -466,10 +496,13 @@ function mkSide(name, s) {
   T('tube', 30, 10, 'tube'); T('tubeS', 6, 10, 'tube');
   T('uaA', 14, 8, 'ua'); T('uaB', 32, 8, 'ua'); T('uvA', 14, 8, 'ua'); T('uvB', 32, 8, 'ua');
   T('usl', 14, 8, 'usl');
-  const P = (k, ns, nt, mat, ent, uvS, uvT) => { const p = new Strip(ns, nt, mat, uvS, uvT); reg(p.mesh, ent, name, { strip: p, piece: k }); p.mesh.matrixAutoUpdate = false; scene.add(p.mesh); sd.st[k] = p; return p; };
-  P('antM', 8, 9, MAT.leaf, 'ant', 0.5, 1); P('antL', 12, 9, MAT.leaf, 'ant', 1, 1);
-  P('roofM', 8, 9, MAT.leaf, 'roof', 0.5, 1); P('roofL', 12, 9, MAT.leaf, 'roof', 1.4, 1.4);
-  P('postM', 8, 9, MAT.leaf, 'post', 0.5, 1); P('postL', 12, 9, MAT.leaf, 'post', 1.4, 1.2);
+  const P = (k, ns, nt, mat, ent, uvS, uvT, ves) => { // ves: how thickly a leaf carries the finer net of vessels
+    const p = new Strip(ns, nt, mat, uvS, uvT); if (ves) p.geo.setAttribute('ves', new THREE.BufferAttribute(new Float32Array(ns * nt).fill(ves), 1));
+    reg(p.mesh, ent, name, { strip: p, piece: k }); p.mesh.matrixAutoUpdate = false; scene.add(p.mesh); sd.st[k] = p; return p;
+  };
+  P('antM', 8, 9, MAT.leaf, 'ant', 0.5, 1, 0.6); P('antL', 12, 9, MAT.leaf, 'ant', 1, 1, 0.6);
+  P('roofM', 8, 9, MAT.leaf, 'roof', 0.5, 1, 0.6); P('roofL', 12, 9, MAT.leaf, 'roof', 1.4, 1.4, 0.6);
+  P('postM', 8, 9, MAT.leaf, 'post', 0.5, 1, 0.6); P('postL', 12, 9, MAT.leaf, 'post', 1.4, 1.2, 0.6);
   P('mesoM', 5, 6, MAT.leaf, 'meso', 0.3, 0.5); P('mesoL', 14, 6, MAT.leaf, 'meso', 1, 0.5);
   P('cardM', 6, 8, MAT.card, 'card', 0.4, 1); P('cardL', 12, 8, MAT.card, 'card', 1, 1);
   P('areolar', 14, 8, MAT.areolar, 'areolar', 1.5, 1.2);
@@ -619,9 +652,10 @@ function sheetSeal(c, d, p) {
 }
 const pulse = t => { const x = (t * 1.25) % 1; return Math.exp(-Math.pow((x - 0.15) / 0.09, 2)) + 0.35 * Math.exp(-Math.pow((x - 0.42) / 0.12, 2)); };
 
-function updateSide(sd, time) {
+function updateSide(sd, time, dt) {
   const st = S.side[sd.name], s = sd.s, cur = sd.cur;
   cur.compute(UT.M, st, S.pulls);
+  cur.trail(st.limp || (st.limp = cur.limp.map(p => p.clone())), st.name, dt);
   for (const g of ['upper', 'ua', 'card']) {
     const r = st.rel[g]; if (!r) continue;
     if (r.stay) { r.ref.compute(VG.M, st, null); continue; } // held by what is left behind when the body of the uterus is taken off its cervix: it does not go with the specimen
@@ -648,10 +682,10 @@ function updateSide(sd, time) {
   t.uoA.set(Um.ridge, 0, uU - gU, u => 0.23 * taper(u, uU - gU, uo.gk, 0.02) * (1 - 0.3 * sealK(uo, u)), cordCol(uo, COL.uo, 0.035)); setM(t.uoA.mesh, UT_);
   t.uoB.set(Ul.ridge, uU + gU, 0.22, u => 0.23 * taper(u, uU + gU, uo.gk, 0.02) * (1 - 0.3 * sealK(uo, u)), cordCol(uo, COL.uo, 0.035));
   t.ip.set(Ul.ridge, 0.56, 1, u => 0.3 + 0.06 * Math.sin(u * 40), (u, c) => { const k = 0.5 + 0.5 * Math.sin(u * 55); c[0] = lerp(COL.ip[0], COL.lig[0], k); c[1] = lerp(COL.ip[1], COL.lig[1], k); c[2] = lerp(COL.ip[2], COL.lig[2], k); });
-  sd.ovary.position.copy(Ul.ovC); sd.ovary.quaternion.setFromUnitVectors(_a.set(1, 0, 0), Ul.ovA);
+  sd.ovary.position.copy(Ul.ovC); sd.ovary.quaternion.copy(Ul.ovQ);
   // fallopian tube: in one piece unless its isthmus has been divided, which leaves a stump at the cornu. A case can change how it looks (CASE.tube).
   const it = st.isth, uI = it.cut ? it.uc : 0, gI = 0.03 * it.gk, look = CASE.tube && CASE.tube(sd.name);
-  const tubeR = u => (lerp(0.15, 0.27, sstep(0.15, 0.8, u)) + 0.2 * sstep(0.9, 1, u) + (look ? look.rad(u) : 0)) * (1 - 0.3 * sealK(it, u));
+  const tubeR = u => tubeRad(sd.name, u) * (1 - 0.3 * sealK(it, u));
   const tubeC = cordCol(it, (u, c) => { const k = sstep(0.86, 1, u); c[0] = lerp(COL.tube[0], COL.fim[0], k); c[1] = lerp(COL.tube[1], COL.fim[1], k); c[2] = lerp(COL.tube[2], COL.fim[2], k); if (look) look.col(u, c); }, 0.03);
   t.tube.on = !(st.spec && st.spec.gone);
   t.tube.set(cur.tubeCur, uI + gI, 1, u => tubeR(u) * taper(u, uI + gI, it.gk, 0.02), tubeC);
@@ -747,7 +781,7 @@ function updateAnatomy(dt, time) {
   vufFrame(); // before the leaves, which hang from it
   for (const k of ['R', 'L']) {
     const sd = AN.side[k], vis = S.specimen !== 'out';
-    updateSide(sd, time);
+    updateSide(sd, time, dt);
     if (!vis) for (const m of [sd.t.roundA, sd.t.uoA, sd.t.tube, sd.t.tubeS, sd.t.uaA, sd.t.uvA]) m.mesh.visible = false;
     for (const m of ['antM', 'roofM', 'postM', 'mesoM', 'cardM']) sd.st[m].mesh.visible = vis || (m === 'cardM' && !S.side[k].card.cut); // an undivided cardinal ligament stays on the cervix
     // ureters with peristalsis, iliac pulse: seen as the peritoneum over them moves

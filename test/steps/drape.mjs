@@ -3,7 +3,8 @@
 // operations share, and over the promontory in the sacrocolpopexy. For each drape: it stands over its cord and comes
 // down under the wall at its edges. From the scope: no bare cord shows through peritoneum that is whole, a click on
 // the ridge is a click on the thing under it, a click on its skirt is a click on the wall, and a window opened in the
-// peritoneum opens the drape with it.
+// peritoneum opens the drape with it. What lies deeper raises it less (the genitofemoral nerve) or not at all (the
+// superior hypogastric plexus, a web of fine strands that lies on the left common iliac vein).
 export default async function (page) {
   const ev = (fn, a) => page.evaluate(fn, a);
   const ok = (name, pass, info) => console.log((pass ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : ''));
@@ -58,13 +59,40 @@ export default async function (page) {
   await page.click('#btnBegin'); await page.mouse.move(5, 5); await T(1);
   const cords = await ev(() => { const s = window.__sim, out = { with: [], deep: [], moves: [], wrong: [] }; for (const k of ['R', 'L']) for (const id in s.AX.c[k]) { const c = s.AX.c[k][id]; (c.drape ? out.with : c.bare || c.live ? out.moves : out.deep).push(k + id); if (c.drape && (c.bare || c.live || !c.drape.rises || c.drape.mesh.material !== s.MAT.bowl)) out.wrong.push(k + id); } return out; });
   ok('each cord of the anatomy case that keeps to the wall and stands out of it has the wall\'s own peritoneum over it; those that lie wholly under the wall, and the 8 fixed to something that moves, have none',
-    cords.with.length >= 26 && cords.with.length + cords.deep.length === 44 && cords.moves.length === 8 && ['ur', 'cia', 'eia', 'eiv', 'gfn', 'ovv', 'umb'].every(id => cords.with.includes('R' + id) && cords.with.includes('L' + id)) && !cords.wrong.length, { with: cords.with.length, deep: cords.deep, moves: cords.moves, wrong: cords.wrong });
+    cords.with.length >= 26 && cords.with.length + cords.deep.length === 49 && cords.moves.length === 8 && ['ur', 'cia', 'eia', 'eiv', 'gfn', 'ovv', 'umb'].every(id => cords.with.includes('R' + id) && cords.with.includes('L' + id)) && !cords.wrong.length, { with: cords.with.length, deep: cords.deep, moves: cords.moves, wrong: cords.wrong });
   const fitAll = () => ev(() => { const s = window.__sim, D = window.__dr, bad = []; let rows = 0, side = 0, out = -9, lo = 9, hi = -9;
     for (const k of ['R', 'L']) for (const id in s.AX.c[k]) { const c = s.AX.c[k][id]; if (!c.drape) continue; const f = D.fit(c.drape, c.t); rows += f.rows; if (!f.rows) continue; side = Math.max(side, f.side); out = Math.max(out, f.out); lo = Math.min(lo, f.edge[0]); hi = Math.max(hi, f.edge[1]); if (f.side > 0.03 || f.out > -0.005 || f.edge[0] < -0.045 || f.edge[1] > -0.035) bad.push([k + id, f]); }
     return { rows, side, out, edge: [lo, hi], bad }; });
   let f1 = await fitAll(); await T(1.3); const f2 = await fitAll();
   ok('each stands over its cord: along every stretch that is whole, the cord\'s middle lies straight under the ridge (within 0.3 mm), no point of the cord stands out of it, at two moments of the pulse, and both its edges are 0.4 mm under the wall',
     f1.rows > 600 && !f1.bad.length && !f2.bad.length, { rows: f1.rows, side: Math.max(f1.side, f2.side), out: Math.max(f1.out, f2.out), edge: f1.edge, bad: f1.bad.concat(f2.bad).slice(0, 4) });
+
+  // what lies deeper: the genitofemoral nerve's ridge, and the plexus in front of the sacrum
+  const deep = await ev(() => {
+    const s = window.__sim, V3 = s.THREE.Vector3, C = s.AX.c.R, out = { crest: {}, px: {} };
+    const crest = c => { const d = c.drape, n = d.n, P = d.st.geo.attributes.position; let sum = 0, m = 0; for (let i = 0; i < n; i++) if (d.up[i] > 0.99) { sum += (P.getX(4 * n + i) - d.foot[(4 * n + i) * 3]) * d.nrm[i * 3] + (P.getY(4 * n + i) - d.foot[(4 * n + i) * 3 + 1]) * d.nrm[i * 3 + 1] + (P.getZ(4 * n + i) - d.foot[(4 * n + i) * 3 + 2]) * d.nrm[i * 3 + 2]; m++; } return +(sum / m).toFixed(3); };
+    for (const id of ['gfn', 'ur', 'eia', 'eiv', 'cia', 'ovv', 'umb']) out.crest[id] = ['R', 'L'].map(k => crest(s.AX.c[k][id]));
+    // the plexus: its strands, how wide each is, how far apart the two trunks lie, and where each branch ends
+    const ids = Object.keys(C).filter(id => C[id].ent === 'shp' || /^shp/.test(id)), wide = id => { let w = 0; for (let i = 0; i <= 20; i++) w = Math.max(w, 2 * C[id].r(i / 20, 0) * (C[id].flat || 1)); return +w.toFixed(3); };
+    const near = (A, q) => { let bd = 1e9; const ab = new V3(), aq = new V3(); for (let i = 0; i < A.length - 1; i++) { ab.subVectors(A[i + 1], A[i]); const t = Math.min(1, Math.max(0, aq.subVectors(q, A[i]).dot(ab) / ab.lengthSq())); bd = Math.min(bd, aq.copy(A[i]).addScaledVector(ab, t).distanceTo(q)); } return bd; };
+    out.px.ids = ids; out.px.wide = ids.map(wide); const trunks = ['shp', 'shpR'].filter(id => C[id]);
+    if (trunks.length === 2) { const A = C.shp.A, n = A.length - 1; let gap = 0; for (let i = Math.round(0.25 * n); i <= Math.round(0.85 * n); i++) gap = Math.max(gap, near(C.shpR.A, A[i])); out.px.apart = +gap.toFixed(2);
+      out.px.ends = ids.filter(id => !trunks.includes(id)).map(id => { const A2 = C[id].A, e = q => Math.min(near(C.shp.A, q), near(C.shpR.A, q)); return [+e(A2[0]).toFixed(3), +e(A2[A2.length - 1]).toFixed(3)]; }); }
+    // against the left common iliac vein, a band lying flat on the bone: for every point of every strand's surface that is over the vein, how far it stands off the vein's surface
+    const vein = C.lciv, vn = vein.A.length, VP = vein.t.mesh.geometry.attributes.position, cols = VP.count / vn, rings = [], a = new V3(), b = new V3();
+    for (let i = 0; i < vn; i++) { const c = new V3(); for (let j = 0; j < cols - 1; j++) c.add(a.fromBufferAttribute(VP, i * cols + j)); c.multiplyScalar(1 / (cols - 1)); const N = a.fromBufferAttribute(VP, i * cols).clone().sub(c), r = N.length(), B = b.fromBufferAttribute(VP, i * cols + Math.round((cols - 1) / 4)).clone().sub(c), rb = B.length(); rings.push({ c, N: N.normalize(), B: B.normalize(), r, rb }); }
+    let inside = 0, over = 0, low = 9; const q = new V3();
+    for (const id of ids) { const P = C[id].t.mesh.geometry.attributes.position; for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i); let R = rings[0], bd = 1e9; for (const g of rings) { const d = g.c.distanceToSquared(q); if (d < bd) { bd = d; R = g; } }
+      const x = a.subVectors(q, R.c).dot(R.B), h = a.dot(R.N); if (R === rings[0] || R === rings[vn - 1] || Math.abs(x) >= R.rb) continue; const top = R.r * Math.sqrt(1 - (x / R.rb) * (x / R.rb)); over++; if (Math.abs(h) < top - 0.005) inside++; low = Math.min(low, h - top); } }
+    out.px.vein = { over, inside, low: +low.toFixed(3) }; return out;
+  });
+  const others = ['ur', 'eia', 'eiv', 'cia', 'ovv', 'umb'];
+  ok('the genitofemoral nerve lies a little under the surface and raises the peritoneum least of all that shows through it: on each side its ridge stands between 0.4 and 0.9 mm on average (it stood 1.1 mm), lower than the ureter\'s, the iliac vessels\', the ovarian vessels\' and the umbilical fold\'s',
+    deep.crest.gfn.every((h, k) => h > 0.04 && h < 0.09 && others.every(id => deep.crest[id][k] > h)), deep.crest);
+  ok('the superior hypogastric plexus is an open web and not a band: eight strands, two trunks about 2 mm wide and six finer branches under 1 mm, the trunks up to a centimetre apart, every branch beginning on a trunk and the four cross-branches ending on the other',
+    deep.px.ids.length === 8 && deep.px.wide.every(w => w < 0.24) && deep.px.wide.filter(w => w < 0.1).length === 6 && deep.px.apart > 0.6 && deep.px.ends.every(e => e[0] < 0.03) && deep.px.ends.filter(e => e[1] < 0.03).length === 4, deep.px);
+  ok('the plexus rests on the left common iliac vein and does not run through it: of the points of its strands that are over the vein, none is inside it, and the lowest is within 1 mm of its surface',
+    deep.px.vein.over > 60 && deep.px.vein.inside === 0 && deep.px.vein.low > -0.005 && deep.px.vein.low < 0.1, deep.px.vein);
 
   // from the scope, with the peritoneum whole: the views of the surface, on each side
   const views = async k => {

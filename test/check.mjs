@@ -19,18 +19,18 @@ for (const [name, rel] of [['docs', '../docs/index.html'], ['review', '../dist/l
 }
 // The simulator, the review site and the lab are built from shared files, and work on one must be seen to leave the
 // others alone. Until the simulator or the review site is next changed on purpose, their pages must come out of the
-// build exactly as they did at Build 1.6, by their checksums. When either is changed on purpose, freeze it first and
+// build exactly as they did at Build 1.7, by their checksums. When either is changed on purpose, freeze it first and
 // update this.
-// Builds 1.1 to 1.6 changed shared files, so the review site's page as built is no longer Review 1.0 as published at
+// Builds 1.1 to 1.7 changed shared files, so the review site's page as built is no longer Review 1.0 as published at
 // laparoscape.com (that page's checksum was 9e4aeee5960dfeb2f601af89676efb3dcabc6891b67da8f36658f02c1e9c8002). The
 // site itself has not been changed: it carries Review 1.0 until the next review round is published.
-const SIM_SHA = 'd8290f7c6ac0be1366d6af3aa2b2afcb9813c42d8e745e822351a6bfd23af8d6', REVIEW_SHA = '15a23ff05af347b7c89e7370051cbf81aa6afb14d69a2938efef11cd4e9cde38';
+const SIM_SHA = 'bdc1482c8454cfb237e3ac26bcbb14079326031cbe0c75179e9eaaeb6314f818', REVIEW_SHA = 'df6ec2a32511d00f5ff78e1c454c88b00fb8fa8010a38eb04116109edc215cee';
 const rd = rel => fs.readFileSync(new URL(rel, import.meta.url), 'utf8'), sum = rel => createHash('sha256').update(fs.readFileSync(new URL(rel, import.meta.url))).digest('hex');
 const sim = sum('../docs/index.html');
-console.log(sim === SIM_SHA ? 'docs: the simulator\'s page is Build 1.6 as published' : 'docs: the simulator\'s page differs from Build 1.6 as published (' + sim + ')'); if (sim !== SIM_SHA) bad = true;
+console.log(sim === SIM_SHA ? 'docs: the simulator\'s page is Build 1.7 as published' : 'docs: the simulator\'s page differs from Build 1.7 as published (' + sim + ')'); if (sim !== SIM_SHA) bad = true;
 const sha = sum('../dist/laparoscape/index.html');
-console.log(sha === REVIEW_SHA ? 'review: the page is as it was built at Build 1.6' : 'review: the page differs from the one built at Build 1.6 (' + sha + ')'); if (sha !== REVIEW_SHA) bad = true;
-// Builds 1.0 to 1.5 stay as they were frozen, under docs/v1.0/, docs/v1.1/, docs/v1.2/, docs/v1.3/, docs/v1.4/ and docs/v1.5/.
+console.log(sha === REVIEW_SHA ? 'review: the page is as it was built at Build 1.7' : 'review: the page differs from the one built at Build 1.7 (' + sha + ')'); if (sha !== REVIEW_SHA) bad = true;
+// Builds 1.0 to 1.6 stay as they were frozen, under docs/v1.0/, docs/v1.1/, docs/v1.2/, docs/v1.3/, docs/v1.4/, docs/v1.5/ and docs/v1.6/.
 const V10_SHA = '0df4e8902cccd2669f4ef33e3bdffca31ac9768d3ab127a2ab00d395858983a6', v10 = sum('../docs/v1.0/index.html');
 console.log(v10 === V10_SHA ? 'docs: Build 1.0 is kept as frozen in docs/v1.0/' : 'docs: docs/v1.0/ differs from Build 1.0 as frozen'); if (v10 !== V10_SHA) bad = true;
 const V11_SHA = '1abbd98a2c0abf445b9b29c12c5f99bd12b3a96524e42be73094606442bb3373', v11 = sum('../docs/v1.1/index.html');
@@ -43,6 +43,8 @@ const V14_SHA = 'a48107fd37b7755473ef8cd5f3420df8154d70a928ee51ad0fc3d57bff9b170
 console.log(v14 === V14_SHA ? 'docs: Build 1.4 is kept as frozen in docs/v1.4/' : 'docs: docs/v1.4/ differs from Build 1.4 as frozen'); if (v14 !== V14_SHA) bad = true;
 const V15_SHA = '4c6675a6b32805cbfb3a727e2493dca9d2e496a4455fe6ec2f3ce63d1ef081da', v15 = sum('../docs/v1.5/index.html');
 console.log(v15 === V15_SHA ? 'docs: Build 1.5 is kept as frozen in docs/v1.5/' : 'docs: docs/v1.5/ differs from Build 1.5 as frozen'); if (v15 !== V15_SHA) bad = true;
+const V16_SHA = 'f9b29e9afdb3093f3ab90d3448e5ebfdbc72fe99e4d8b432d8154efb39ec4a7c', v16 = sum('../docs/v1.6/index.html');
+console.log(v16 === V16_SHA ? 'docs: Build 1.6 is kept as frozen in docs/v1.6/' : 'docs: docs/v1.6/ differs from Build 1.6 as frozen'); if (v16 !== V16_SHA) bad = true;
 // The lab's earlier builds stay as they were published, under docs/lab/: each page differs only in where it looks for the shared 3D library.
 const LAB01_SHA = '60cefca48cb615c55fb530ec1aaf7e277313bc69e5ea02576db1f22227b676d6';
 const l01 = createHash('sha256').update(rd('../docs/lab/v0.1/index.html').replace("'../../vendor/three.module.min.js'", "'../vendor/three.module.min.js'")).digest('hex');

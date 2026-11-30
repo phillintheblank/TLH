@@ -17,6 +17,7 @@ const CY = {
   spill: [], ov: null, cy: null, cut: null
 };
 CY.O = CY.K === 'R' ? 'L' : 'R';
+CY.ball = { C: CY.G.C, R: CY.G.r }; CY.lumps = [{ C: new V3(), R: 0 }]; // this ovary, and its cyst while it stands out of it, as balls for the tube's end to lie on (SIDEK ovary, lumps)
 const _c1 = new V3(), _c2 = new V3(), _c3 = new V3();
 // The ovary in its own frame: x toward the opening, y toward the scope, z across (toward the midline). th is the angle from the middle
 // of the opening. Outside the opening (th > a) this is the cortex. Inside, it is the bed: the cap turned inside out.
@@ -51,7 +52,7 @@ const cyHolder = ent => HANDS.find(h => h.grab && h.grab.pull && h.grab.side ===
   CY.cut = new THREE.Mesh(lg, MAT.bloodWet); CY.cut.frustumCulled = false; scene.add(CY.cut);
   CY.SPILL.forEach((d, i) => { const m = reg(new THREE.Mesh(lumpGeo(51 + i * 9, d[2]), MAT.spill), 'spill'); m.rotation.y = i * 2.1; scene.add(m); CY.spill.push({ m, at: new V3() }); });
 })();
-function cyShow(on) { CY.ov.visible = on; AN.side[CY.K].ovary.visible = !on; if (!on) { CY.cy.visible = CY.cut.visible = false; for (const s of CY.spill) s.m.visible = false; } }
+function cyShow(on) { CY.ov.visible = on; AN.side[CY.K].ovary.visible = !on; { const K = SIDEK[AN.side[CY.K].s]; K.ovary = on ? CY.ball : null; K.lumps = on ? CY.lumps : null; } if (!on) { CY.cy.visible = CY.cut.visible = false; for (const s of CY.spill) s.m.visible = false; } }
 
 // Where everything is, from how far the operation has got. The cyst's dome always passes through the lip of the
 // opening, so the lip is where cortex meets cyst. Until the cyst's widest part is through, the cortex draws back
@@ -111,6 +112,7 @@ function cyUpdate(dt) {
   }
   CY.cy.position.copy(G.Q).add(m.off).addScaledVector(G.D, 0.24 * CY.R * m.sag); CY.cy.quaternion.setFromAxisAngle(_c3.crossVectors(G.D, G.hv), m.roll).multiply(CY.ov.quaternion);
   CY.cy.scale.set(1 - 0.3 * m.sag, 1 - 0.16 * m.sag, 1 - 0.16 * m.sag); // ruptured, it is slack: flatter, and narrower than the opening it lies in
+  CY.ball.R = G.r; CY.lumps[0].C.copy(CY.cy.position); CY.lumps[0].R = CY.cy.visible ? CY.R * (1 - 0.3 * m.sag) : 0;
   for (let i = 0; i < CY.spill.length; i++) { const sp = CY.spill[i], left = m.spill[i] || 0; sp.m.visible = left > 0; sp.m.position.copy(sp.at); sp.m.scale.setScalar(0.5 + 0.5 * Math.cbrt(Math.max(0, left))); }
   BAG.visible = m.bag >= 0 && !m.out;
   if (BAG.visible) { // bagged, it goes out through the port

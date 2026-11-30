@@ -40,6 +40,8 @@ function axBeside(u, off, d) { // a place beside the artery: u along its course 
 const axPsoas = (th, z) => { const u = (axOut(th, z) - 0.12) / 3.5; return u <= 0 || u >= 1 ? -0.2 : 0.52 * Math.pow(Math.sin(Math.PI * u), 0.7) * sstep(0.5, 2.7, z) * (1 - sstep(12.4, 14.4, z)) - 0.2; };
 const axBump = (th, z, s) => (th < 0 ? scH(bowlR(z, 0)[0] * Math.cos(th * DEG) * s, z) : 0) + Math.max(0, axPsoas(th, z));
 const axPt = (q, s, out) => (q.isVector3 ? (out || new V3()).copy(q) : bowlPoint(s * Math.cos(q[0] * DEG), Math.sin(q[0] * DEG), q[1], axBump(q[0], q[1], s) - (q[2] == null ? axFloor(q[0], q[1]) - 0.14 : q[2]), out || new V3()));
+// How far a point stands in from the wall (negative: beneath it).
+const axOff = (p, s) => { const f = axPt([wallTh(p, s), p.z, 0], s, _xq); return Math.hypot(f.x, f.y - BOWL_YC) - Math.hypot(p.x, p.y - BOWL_YC); };
 // The wall as this case has it, with the promontory and psoas standing out of it: what the peritoneum over a cord lies on (Drape).
 const axLean = h => lerp(1, 0.55, sstep(0.02, 0.3, h)); // muscle under the peritoneum: less fat over its belly (h: how far psoas stands out of the wall there)
 const AXW = { mat: MAT.bowl, pt: (th, z, s, o) => axPt([th, z, 0], s, o), fat: (p, th, z) => fatAt(p) * axLean(axPsoas(th, z)), col(th, z, s, c) {
@@ -161,7 +163,7 @@ MAT.retro = wet({ map: TEX.card, tri: { k: 0.24, n: 0.4, m: 1 }, bs: 0.9, side: 
     hg.cp = (R ? [[-84, 5.7, 0.2], [-74, 5.0, 0.2], [-65.5, 3.9, 0.2], [-62.5, 2.2, 0.2], [-62, 0.6, 0.18]] : [[-84, 5.7, 0.2], [-72, 5.0, 0.2], [-61.5, 3.9, 0.2], [-58, 2.2, 0.2], [-57.5, 0.6, 0.18]]).map(q => axPt(q, s)).concat(vecArr(3));
     // on psoas, lateral to the iliac artery: the genitofemoral nerve. In the infundibulopelvic ligament and above the
     // brim, lateral to the ureter: the ovarian vessels. Up the front wall, medial to the deep ring: the inferior epigastric vessels.
-    T('gfn', 'gfn', Array.from({ length: 18 }, (_, i) => 0.12 + 0.05 * i).map(u => axBeside(u, lerp(1.5, 0.75, u), 0)), 41, { r: axTaper(0.075, 0.02, 0.06), col: COLX.nerve, mat: MAT.cord, show: 0.4 });
+    T('gfn', 'gfn', Array.from({ length: 18 }, (_, i) => 0.12 + 0.05 * i).map(u => axBeside(u, lerp(1.5, 0.75, u), 0.04)), 41, { r: axTaper(0.075, 0.02, 0.06), col: COLX.nerve, mat: MAT.cord, show: 0.3 }); // it lies a little deeper than the vessels and the ureter, in the fascia on the muscle, so it raises the peritoneum less
     T('ovv', 'ip', [[-46, 8.15, -0.7], [-48.5, 9.2, -0.25], [-49, 11, -0.08], [-47.5, 13.5, 0.02], [-46.5, 17, 0.1], [-47, 22, 0.3]], 25, { r: u => lerp(AX.win[k] && AX.win[k].g > 0.35 ? 0.14 : 0.37, 0.2, sstep(0, 0.2, u)) * (1 - sstep(0.8, 1, u)), col: COL.ip, mat: MAT.cord }); // its first centimetre covers the end of the ligament's fold
     // Where the infundibulopelvic ligament reaches the brim in this case: over the external iliac vessels, 2 to 3 cm lateral to the ureter
     AX.ipTo = AX.ipTo || {}; AX.ipTo[k] = axPt([-46, 8.15, -0.7], s);
@@ -201,17 +203,23 @@ MAT.retro = wet({ map: TEX.card, tri: { k: 0.24, n: 0.4, m: 1 }, bs: 0.9, side: 
   // the aorta above its bifurcation; the vena cava to its right, formed behind the right common iliac artery by the two
   // common iliac veins. The left one crosses the front of the fifth lumbar vertebra, under the left common iliac artery.
   M('aorta', 'aorta', [[-90.3, 13.5, 0.2], [-91.5, 15.4, 0.14], [-92.5, 18.5, 0.14], [-92.5, 22, 0.2]], 13, { r: u => lerp(0.42, 0.8, sstep(0, 0.3, u)), col: COL.iliacA, pulse: 0.03, m: 14 });
-  M('lciv', 'lciv', [[-120, 8.0, 0.95], [-113, 9.4, 0.75], [-104, 10.4, 0.55], [-93, 11.3, 0.48], [-83, 12.2, 0.55], [-78, 13.3, 0.7]], 33, { r: u => lerp(0.3, 0.36, sstep(0, 0.4, u)), flat: 1.8, wallN: true, col: COL.iliacV, m: 12 });
+  M('lciv', 'lciv', [[-120, 8.0, 0.95], [-113, 9.4, 0.78], [-104, 10.4, 0.6], [-93, 11.3, 0.56], [-83, 12.2, 0.6], [-78, 13.3, 0.7]], 33, { r: u => lerp(0.3, 0.36, sstep(0, 0.4, u)), flat: 1.8, wallN: true, col: COL.iliacV, m: 12 });
   M('rciv', 'rciv', [[-60, 8.0, 0.95], [-66, 9.6, 0.98], [-72, 11.4, 0.92], [-78, 13.3, 0.7]], 17, { r: () => 0.34, flat: 1.6, wallN: true, col: COL.iliacV, m: 12 });
   M('ivc', 'ivc', [[-78, 13.3, 0.7], [-76.5, 15.2, 0.6], [-76, 18.5, 0.6], [-76, 22, 0.7]], 13, { r: u => lerp(0.4, 0.5, sstep(0, 0.3, u)), flat: 1.9, wallN: true, col: COL.iliacV, m: 14 });
   // the middle sacral artery and vein, down the midline over the promontory
   M('msa', 'msv', [[-91, 13.6, 0.75], [-90.4, 11.6, 1.05], [-89.6, 9.6, 0.45], [-89.6, 8.3, 0.3], [-90, 6.6, 0.3], [-90, 4.6, 0.35]], 25, { r: axTaper(0.07, 0.04, 0.1), col: COL.art, pulse: 0.05 });
   M('msv', 'msv', [[-87.6, 11.5, 0.7], [-88.2, 9.6, 0.45], [-88.5, 8.3, 0.32], [-88.8, 6.6, 0.32], [-88.8, 4.6, 0.36]], 21, { r: axTaper(0.09, 0.04, 0.1), col: COL.vein });
-  // the superior hypogastric plexus: a flat web of nerve in front of the aortic bifurcation, the fifth lumbar vertebra
-  // and the promontory, a little to the left of the midline; it divides about 2 cm below the promontory
-  M('shp', 'shp', [[-93, 13.2, 0.24], [-94, 11.6, 0.26], [-94, 9.8, 0.22], [-93.2, 8.3, 0.2], [-91.5, 6.9, 0.2], [-90, 5.75, 0.22]], 29, { r: axTaper(0.06, 0.08, 0.04), flat: 7.5, wallN: true, col: COLX.nerve, mat: MAT.cord });
-  M('shpA', 'shp', [[-97.5, 13, 0.2], [-92.5, 11, 0.22], [-96.5, 9.2, 0.16], [-92, 7.4, 0.15], [-86.5, 5.85, 0.2]], 25, { r: axTaper(0.04, 0.08, 0.04), flat: 3, wallN: true, col: COLX.nerve, mat: MAT.cord });
-  M('shpB', 'shp', [[-90, 12.8, 0.2], [-95.5, 10.6, 0.22], [-91, 8.9, 0.15], [-95, 7.2, 0.16], [-93.5, 5.85, 0.2]], 25, { r: axTaper(0.04, 0.08, 0.04), flat: 3, wallN: true, col: COLX.nerve, mat: MAT.cord });
+  // the superior hypogastric plexus: an open web of fine nerves in front of the aortic bifurcation, the left common
+  // iliac vein and the promontory, a little to the left of the midline. Two trunks begin together in the fork of the
+  // aorta, draw a centimetre apart, ride over the vein and lie on the bone below it; about 2 cm below the promontory
+  // each goes on as its side's hypogastric nerve. Finer branches pass obliquely from one trunk to the other, and a
+  // twig leaves each to the side. Each place is [degrees round, cm along, depth under the peritoneum].
+  const pxL = [[-93.6, 12.6, 0.3], [-97.2, 11.5, 0.12], [-99, 10.4, 0.13], [-99, 9.4, 0.42], [-98.4, 8.2, 0.44], [-97.4, 7, 0.42], [-95.8, 5.75, 0.24]];
+  const pxR = [[-91.8, 12.6, 0.3], [-91.5, 11.7, 0.12], [-91.7, 10.8, 0.14], [-92, 9.8, 0.42], [-92, 8.6, 0.44], [-90.6, 7.4, 0.44], [-87.6, 6.5, 0.4], [-84.2, 5.75, 0.24]];
+  const px = (id, pts, r, flat) => M(id, 'shp', pts, pts.length * 4 + 1, { r, flat, wallN: true, col: COLX.nerve, mat: MAT.cord }), mid = (a, b, sag) => [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag, Math.max(a[2], b[2])], b]; // mid: a branch from a to b that sags a little toward the feet
+  px('shp', pxL, axTaper(0.04, 0.05, 0.05), 2.2); px('shpR', pxR, axTaper(0.04, 0.05, 0.05), 2.2);
+  [[pxL[1], pxR[2]], [pxR[3], pxL[4]], [pxL[3], pxR[4]], [pxL[5], pxR[6]]].forEach((e, i) => px('shp' + 'ABCD'[i], mid(e[0], e[1], 0.15), () => 0.026, 1.6));
+  [[pxL[4], [-101.5, 7.2, 0.44], [-104, 6.2, 0.46]], [pxR[2], [-87.5, 10, 0.3], [-85, 9, 0.44]]].forEach((pts, i) => px('shp' + 'EF'[i], pts, u => 0.026 * (1 - sstep(0.6, 1, u)), 1.6));
   // the window over them: the peritoneum in front of the fifth lumbar vertebra and the promontory
   axWindow('pre', 1, [[[-90, 10.4], [-90, 9.6], 1.95], [[-90, 9.6], [-90, 7.3], 1.9], [[-100, 10.6], [-107, 9.9], 1.3], [[-78, 10.8], [-69, 9.5], 1.4]]);
   // the urachus: the single fold in the midline of the front wall, from the bladder to the umbilicus
@@ -309,7 +317,20 @@ function axUpdate(dt, time) {
     for (const p of ['antL', 'roofL', 'postL']) sd.st[p].mesh.visible = !open;
     // Lateral to the ovary the roof of the broad ligament is the peritoneum of the sidewall triangle: it lies on the wall,
     // over the external iliac vein, and rises from it to the round ligament in front and the infundibulopelvic ligament behind.
-    if (!open) { const Gc = sd.cur, uR = S.side[k].round.uc, uU = S.side[k].uo.uc; sd.st.roofL.update((sx, v, o) => { const u0 = uR + (uU - uR) * v, u = lerp(u0, 1, sx), w = sstep(0.45, 0.8, u) * Math.pow(Math.sin(Math.PI * v), 0.6); stripPt(Gc.round, u, Gc.ridge, u, v, 0.3, o); if (w > 0) o.lerp(axPt([wallTh(o, s), o.z, -0.1], s, _x1), w); }); }
+    // With the uterus held to the other side the leaf is pulled off the wall and is the flat sheet between its two ligaments:
+    // the further that sheet stands from the wall, the less of it lies there, and what no longer lies there is carried on
+    // in its own plane until it meets the wall. A stretched leaf has no shoulder and no free edge.
+    if (!open) {
+      const Gc = sd.cur, uR = S.side[k].round.uc, uU = S.side[k].uo.uc, lax = 1 - sstep(2.4, 3.6, axOff(stripPt(Gc.round, 0.7, Gc.ridge, 0.7, 0.5, 0.3, _x2), s)), dir = _x3; let wv = 0, ext = 0;
+      sd.st.roofL.update((sx, v, o) => {
+        if (!sx) { // each row: where its lateral end comes to rest, and how far beyond that the wall is
+          wv = lax * Math.pow(Math.sin(Math.PI * v), 0.6); ext = 0; stripPt(Gc.round, 1, Gc.ridge, 1, v, 0.3, _x2); dir.copy(_x2).sub(stripPt(Gc.round, 0.75, Gc.ridge, 0.75, v, 0.3, o)).normalize(); _x2.lerp(axPt([wallTh(_x2, s), _x2.z, -0.1], s, _x1), wv);
+          if (lax < 1 && v > 0 && v < 1) { const at = axOff(_x2, s), far = Math.min(6, 2.5 * at + 0.3); for (let d = at, d0 = at; d > -0.06 && ext < far; d0 = d) { d = axOff(o.copy(_x2).addScaledVector(dir, ext + 0.25), s); ext += d > -0.1 ? 0.25 : 0.25 * (d0 + 0.1) / (d0 - d); } ext *= sstep(1, 0.7, lax); }
+        }
+        const u0 = uR + (uU - uR) * v, u = lerp(u0, 1, sx), w = wv * sstep(0.45, 0.8, u); stripPt(Gc.round, u, Gc.ridge, u, v, 0.3, o); if (w > 0) o.lerp(axPt([wallTh(o, s), o.z, -0.1], s, _x1), w);
+        if (ext) o.addScaledVector(dir, ext * clamp(2 * sx - 1, 0, 1));
+      });
+    }
     if (open || S.flap > 0.05) sd.st.areolar.mesh.visible = false;
     AX.shell[k].visible = AX.win[k].g > 0.001 || pre;
     sd.t.ip.mesh.visible = !open; C.ovl.t.on = open; if (open) for (let i = 0; i < 17; i++) sampleArr(sd.cur.ridge, lerp(0.57, 1, i / 16), C.ovl.A[i]);
@@ -521,10 +542,10 @@ const AXS = [
   { id: 'psoas', n: 'Psoas major', g: 'Pelvic brim and sidewall', t: 1, v: 'brim', bi: 1, at: (k, o) => axPt(axBeside(0.52, 1.9, -0.05), axS(k), o), hit: (P, k) => P.side === k && (P.ent === 'psoas' || (P.ent === 'retro' && P.point.z > 0 && axOut(wallTh(P.point, axS(k)), P.point.z) > 0.5)),
     f: ['The long muscle on the lateral side of the pelvic brim.', 'The external iliac artery runs along its medial edge and the genitofemoral nerve lies on its surface.'],
     w: 'It is the lateral limit of a sidewall dissection. Above the brim the ureter lies on it.' },
-  { id: 'gfn', n: 'Genitofemoral nerve', g: 'Pelvic brim and sidewall', t: 1, v: 'brim', bi: 1, at: axC('gfn', 0.62), line: axL('gfn', 0.3, 0.92), hit: axOn('gfn'),
+  { id: 'gfn', n: 'Genitofemoral nerve', g: 'Pelvic brim and sidewall', t: 1, v: 'brim', bi: 1, at: (k, o) => { axC('gfn', 0.62)(k, o); axNrm(o, _x1); return o.addScaledVector(_x1, 0.1); }, line: axL('gfn', 0.3, 0.92), hit: axOn('gfn'), // marked on the crest of its ridge: the nerve itself lies a little under the surface
     f: ['A thin pale nerve on the surface of psoas, lateral to the external iliac artery.'],
     w: 'Injury gives numbness or pain over the mons, the labium majus and the upper front of the thigh. It is at risk in any dissection lateral to the artery.' },
-  { id: 'tri', n: 'Pelvic sidewall triangle', g: 'Pelvic brim and sidewall', t: 1, v: 'wall', bi: 1, at: (k, o) => { stripPt(axG(k).round, 0.8, axG(k).ridge, 0.8, 0.5, 0.3, o); return axPt([wallTh(o, axS(k)), o.z, -0.12], axS(k), o); },
+  { id: 'tri', n: 'Pelvic sidewall triangle', g: 'Pelvic brim and sidewall', t: 1, v: 'wall', bi: 1, at: (k, o) => { stripPt(axG(k).round, 0.8, axG(k).ridge, 0.8, 0.65, 0.3, o); return axPt([wallTh(o, axS(k)), o.z, -0.12], axS(k), o); }, // behind the tube's end, which lies on the ovary
     area: k => { const G = axG(k), a = []; for (let i = 0; i <= 6; i++) { a.push(sampleArr(G.round, lerp(0.42, 0.98, i / 6), new V3())); a.push(sampleArr(G.ridge, lerp(0.62, 0.97, i / 6), new V3())); a.push(sampleArr(AX.c[k || 'R'].eia.A, lerp(0.5, 0.9, i / 6), new V3())); } return a; },
     hit: (P, k) => { if (P.side === k && P.ent === 'roof') return P.piece === 'roofL' && P.u > 0.3; if (!(P.ent === 'wall' || (P.mesh.userData.cord === 'eiv' && P.mesh.material === MAT.bowl)) || P.point.x * axS(k) < 0) return false; const th = wallTh(P.point, axS(k)), z = P.point.z, o = axOut(th, z); return th < 30 && z > -1.6 && o < -0.3 && o > -3.4 && th > (z > 4.45 ? -10 - 9.7 * (z - 4.45) : -22); }, // on the wall, or on its peritoneum where the vein raises it: inside the artery, and lateral to the ligament and the posterior leaf's foot
     f: ['The triangle of peritoneum bounded by the round ligament in front, the infundibulopelvic ligament medially and the external iliac artery laterally.', 'Its apex is where the ligament crosses the artery at the brim.'],
@@ -542,7 +563,7 @@ const AXS = [
   { id: 'appendix', n: 'Appendix', g: 'Bowel above the brim', t: 1, v: 'rif', at: (k, o) => sampleArr(AN.appendixArr, 0.62, o), line: () => [AN.appendixArr, 0.2, 0.98], hit: axIs('appendix'),
     f: ['A narrow blind tube from the cecum, where its three bands meet, about 2 cm below the ileocecal junction.', 'Its position varies. Here it lies below the cecum on psoas, with its tip toward the brim. It may instead lie behind the cecum, or hang into the pelvis beside the right tube and ovary.'],
     w: 'It is worth looking at whenever the pelvis is inspected for pain: appendicitis, endometriosis of the appendix and a mucocele can each be taken for disease of the right adnexa.' },
-  { id: 'lciv', n: 'Left common iliac vein', g: 'In front of the sacrum', t: 2, v: 'pre', at: axC('lciv', 0.5), line: axL('lciv', 0.3, 0.8), hit: axIs('lciv'),
+  { id: 'lciv', n: 'Left common iliac vein', g: 'In front of the sacrum', t: 2, v: 'pre', at: axC('lciv', 0.66), line: axL('lciv', 0.3, 0.8), hit: axIs('lciv'), // marked to the right of the plexus, which lies across it
     f: ['A wide, flat, dark vein crossing the front of the fifth lumbar vertebra from the left, under the left common iliac artery, to join the right common iliac vein as the vena cava.', 'It lies between the two common iliac arteries, just above the promontory.'],
     w: 'It is the great vessel nearest the promontory: about 3 cm above its midpoint in one cadaver and CT study (Good and colleagues, 2013). Emptied by the head-down position and the gas pressure, it can be flat and hard to see. The sutures of a sacrocolpopexy go into the promontory itself, below it.' },
   { id: 'shp', n: 'Superior hypogastric plexus', g: 'In front of the sacrum', t: 2, v: 'pre', at: axC('shp', 0.5), line: axL('shp', 0.08, 0.95), hit: axIs('shp'),

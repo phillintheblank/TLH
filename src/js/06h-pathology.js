@@ -227,10 +227,11 @@ function ovOut(sd, p) { const x = p.x / OV_R[0], y = p.y / OV_R[1], z = p.z / OV
   for (const cy of CYSTS) {
     OVC.by[cy.id] = cy; const sd = cy.sd = AN.side[cy.k], G = new SideGeom(sd.s).compute(poseMat(NEUTRAL, new THREE.Matrix4()), null, null), w = V(-cy.off[0] * sd.s, cy.off[1], cy.off[2]);
     cy.Cw = G.ovC.clone().add(w); // where it is in the pelvis: kept up as the ovary moves
-    cy.L = w.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_f1.set(1, 0, 0), G.ovA).invert()); cy.A = cy.L.clone().normalize(); // and in the ovary's own frame, with the way its free pole points
+    cy.L = w.applyQuaternion(G.ovQ.clone().invert()); cy.A = cy.L.clone().normalize(); // and in the ovary's own frame, with the way its free pole points
     const Rs = d => cy.R * (1 + cy.lob * (fbm3(d.x * 1.7 + 5, d.y * 1.7, d.z * 1.7 + cy.R, 2) - 0.5));
     cy.mesh = axReg(new THREE.Mesh(pathCover(cy.L, cy.A, Rs, p => ovOut(sd, p), (p, c, far) => cy.tint(p, c, sstep(0.05, 0.35, far)), 56, 30), MAT.ovary), 'ovary', cy.k, { cyst: cy.id }); sd.ovary.add(cy.mesh);
     cy.lift = { curve: 'ridge', s: sd.s, u: 0.4, off: new V3(), nat: new V3() }; // its pull on the adnexa, at the ovary's place on the ridge
+    cy.lump = { C: new V3(), R: 0 }; // the ball the tube's end lies on while the cyst is there (SIDEK lumps)
     cy.ring = ballPts(26).map(d => ({ l: d.multiplyScalar(cy.R), w: new V3() })); // points on it, from its centre, for its outline in the picture
     AXV['cyst' + cy.id] = () => ({ g: cy.Cw.toArray(), d: cy.d, pose: cy.pose, sig: cy.sig });
     // what the tour is given: a stop like any structure's, marked on the side of the cyst that faces the scope, with its two drawings to go under the picture
@@ -239,7 +240,7 @@ function ovOut(sd, p) { const x = p.x / OV_R[0], y = p.y / OV_R[1], z = p.z / OV
   }
 })();
 const cystAt = P => (P.mesh && P.mesh.userData.cyst ? OVC.by[P.mesh.userData.cyst] : null); // which cyst a pick is on
-function cystShow(on) { OVC.on = on; OVC.now.R = OVC.now.L = null; for (const cy of CYSTS) cy.arm = null; cystUpdate(0); }
+function cystShow(on) { OVC.on = on; OVC.now.R = OVC.now.L = null; for (const cy of CYSTS) cy.arm = null; for (const k of ['R', 'L']) SIDEK[AN.side[k].s].lumps = on ? CYSTS.filter(c => c.k === k).map(c => c.lump) : null; cystUpdate(0); }
 // A cyst is put off any fibroid that stands out of the uterus (OVC.lumps), ball from ball and a millimetre more for
 // the fibroid's cover where it runs into the uterus; and off the uterus by its own surface, since the uterus's
 // distance is only good close to it and a cyst's centre is centimetres away: the place on the cyst that lies deepest
@@ -276,7 +277,7 @@ function cystUpdate(dt) {
   OVC.lumps = FIB.on ? fibOn().filter(f => f.lid) : [];
   for (const cy of CYSTS) {
     const ov = cy.sd.ovary, size = OVC.now[cy.k] === cy ? 1 - easeIO(AX.tugs[cy.k].p) : 0, len = cy.L.length(), lift = cy.lift, held = S ? S.pulls.indexOf(lift) : -1;
-    cy.mesh.visible = size > 0.02; cy.mesh.scale.setScalar(size);
+    cy.mesh.visible = size > 0.02; cy.mesh.scale.setScalar(size); cy.lump.R = cy.mesh.visible ? cy.R * size : 0;
     if (!cy.mesh.visible || held < 0) lift.off.set(0, 0, 0); // nothing of its lift is in the pelvis as it was drawn this time
     if (cy.mesh.visible && S && held < 0) S.pulls.push(lift); else if (!cy.mesh.visible && held >= 0) S.pulls.splice(held, 1);
     if (!cy.mesh.visible) { cy.arm = null; continue; }
@@ -287,7 +288,7 @@ function cystUpdate(dt) {
     const w = _f7.copy(c).add(nat); c.copy(w); for (let i = 0; i < 8; i++) cystClear(c, cy.R); // where turning has left it, and where it would lie clear: eight passes, since what it is pressed between push it by turns
     c.lerp(utClear(_f1.copy(c), cy.R), 0.5); // and pressed between the uterus and what is behind it, where it cannot lie clear of both, it lies between them
     lift.off.lerp(c.sub(w).multiplyScalar(size), ease);
-    cy.Cw.copy(cy.arm).add(ov.position);
+    cy.Cw.copy(cy.arm).add(ov.position); cy.lump.C.copy(cy.arm).multiplyScalar(size).add(ov.position);
   }
 }
 
