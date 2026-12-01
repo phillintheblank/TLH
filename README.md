@@ -380,8 +380,8 @@ does not carry it).
   right that the label belonged nearer the cervix. The web under the uterine artery now begins at the side of the
   cervix (it began a third of the way out, 3 cm from the uterus) and runs to the artery's origin. Its mark is in its
   cervical part, 1.4 cm from its attachment, between the cervix and the ureter and 2 cm medial to where the ureter
-  passes under the artery; before, it was beyond the ureter, a centimetre from the sidewall. Its stop looks at the
-  cervix's side, and its text says where it is attached and thickest, that the ureter passes through it about 2 cm
+  passes under the artery; before, it was beyond the ureter, a centimetre from the sidewall. Its stop shows the
+  ligament whole, from the cervix to the sidewall, and its text says where it is attached and thickest, that the ureter passes through it about 2 cm
   from the cervix, and that at hysterectomy it is divided against the cervix.
   *A broad ligament stays attached to the sidewall.* Lateral to the ovary the roof of the broad ligament is the
   peritoneum of the sidewall triangle. Its lateral fifth lies on the wall over the external iliac vein, and that is

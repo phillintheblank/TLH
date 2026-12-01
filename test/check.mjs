@@ -24,7 +24,7 @@ for (const [name, rel] of [['docs', '../docs/index.html'], ['review', '../dist/l
 // Builds 1.1 to 1.8 changed shared files, so the review site's page as built is no longer Review 1.0 as published at
 // laparoscape.com (that page's checksum was 9e4aeee5960dfeb2f601af89676efb3dcabc6891b67da8f36658f02c1e9c8002). The
 // site itself has not been changed: it carries Review 1.0 until the next review round is published.
-const SIM_SHA = 'c69b438c46e7c9950161c99e47da0723f703ef4de3b0094d37d4c49bb1906007', REVIEW_SHA = '07e44526916bc24376a690103394ae0203084be9486b7bc80b64ecbda2fe5169';
+const SIM_SHA = 'ce780e6873c4aa700d5ff51522264d2f1ff1f39c6d72b6e9be52f8d827a52856', REVIEW_SHA = '07e44526916bc24376a690103394ae0203084be9486b7bc80b64ecbda2fe5169';
 const rd = rel => fs.readFileSync(new URL(rel, import.meta.url), 'utf8'), sum = rel => createHash('sha256').update(fs.readFileSync(new URL(rel, import.meta.url))).digest('hex');
 const sim = sum('../docs/index.html');
 console.log(sim === SIM_SHA ? 'docs: the simulator\'s page is Build 1.8 as published' : 'docs: the simulator\'s page differs from Build 1.8 as published (' + sim + ')'); if (sim !== SIM_SHA) bad = true;

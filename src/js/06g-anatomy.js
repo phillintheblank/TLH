@@ -396,7 +396,7 @@ const AXV = {
   pvs: s => ({ g: [5.6 * s, -0.8, -0.4], d: 10, pose: { yaw: -0.5 * s, pitch: -0.05 }, win: 1 }),
   pvm: s => ({ g: [3.8 * s, 0.8, -5], d: 9.5, pose: { yaw: -0.4 * s, pitch: -0.1 }, win: 1, blad: 1 }),
   para: s => ({ g: [3.6 * s, -2.4, -3.6], d: 7.6, pose: { yaw: -0.55 * s }, tug: [-2.2, 0.9, -0.8, -3.6, 0.2, -2.4], win: 1 }),
-  card: s => Object.assign(AXV.para(s), { g: [2.5 * s, -2.1, -3.5] }), // the same, turned toward the cervix: the cardinal ligament from its attachment to the sidewall
+  card: s => Object.assign(AXV.para(s), { g: [3.6 * s, -3.1, -3.7], lean: 0 }), // the same, aimed lower and held there (lean: how far a tour's scope leans toward the mark): nearer the cervix it looks up under the round ligament, whose shadow then lies across the picture
   vvs: () => ({ g: [0, 0.4, -4.4], d: 9.5, pose: { pitch: -0.05, push: 0.5 }, flap: 1 }),
   rvs: () => ({ g: [0, -3.4, -4.6], d: 9.5, pose: { pitch: 0.95 }, rv: 1 })
 };
@@ -711,7 +711,7 @@ function axStep(it, i, n) {
     id: q.id + (k || ''), q, k, phase: mode === 'tour' ? q.g : q.t === 1 ? 'At the surface' : 'Under the peritoneum', tool: 'any', nm, ref,
     short: mode === 'tour' ? nm : 'Structure ' + (i + 1), title: '', text: [], pearl: q.w, state: 'ask', tries: 0, t0: 0, auto: 0,
     get dist() { return axV(st).d; },
-    focus(o) { const v = axV(st); o.set(v.g[0], v.g[1], v.g[2]); if (mode === 'tour' && (st.k || !q.bi)) o.lerp(q.at(st.k, _x2), 0.45); return o; }, // a tour leans toward what it is showing; a test does not give it away
+    focus(o) { const v = axV(st); o.set(v.g[0], v.g[1], v.g[2]); if (mode === 'tour' && (st.k || !q.bi)) o.lerp(q.at(st.k, _x2), v.lean == null ? 0.45 : v.lean); return o; }, // a tour leans toward what it is showing; a test does not give it away
     done: () => false,
     enter() {
       axApply(axV(st), k || 'R'); st.state = 'ask'; st.tries = 0; st.t0 = S.t; st.auto = 0; AX.miss = null; prep();
