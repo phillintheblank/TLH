@@ -5,6 +5,8 @@
 // the ridge is a click on the thing under it, a click on its skirt is a click on the wall, and a window opened in the
 // peritoneum opens the drape with it. What lies deeper raises it less (the genitofemoral nerve) or not at all (the
 // superior hypogastric plexus, a web of fine strands that lies on the left common iliac vein).
+// Deeper still, the cardinal ligament: the web under the uterine artery, from the side of the cervix to the sidewall,
+// marked in its cervical part.
 export default async function (page) {
   const ev = (fn, a) => page.evaluate(fn, a);
   const ok = (name, pass, info) => console.log((pass ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : ''));
@@ -93,6 +95,20 @@ export default async function (page) {
     deep.px.ids.length === 8 && deep.px.wide.every(w => w < 0.24) && deep.px.wide.filter(w => w < 0.1).length === 6 && deep.px.apart > 0.6 && deep.px.ends.every(e => e[0] < 0.03) && deep.px.ends.filter(e => e[1] < 0.03).length === 4, deep.px);
   ok('the plexus rests on the left common iliac vein and does not run through it: of the points of its strands that are over the vein, none is inside it, and the lowest is within 1 mm of its surface',
     deep.px.vein.over > 60 && deep.px.vein.inside === 0 && deep.px.vein.low > -0.005 && deep.px.vein.low < 0.1, deep.px.vein);
+
+  // the cardinal ligament, on each side at its own stop, where the window over it is open
+  const card = [];
+  for (const k of ['R', 'L']) {
+    await ev(k => { const s = window.__sim; s.AX.tourSide = k; s.setCase('anat'); s.startCase(false); }, k); await page.mouse.move(5, 5); await T(0.5);
+    card.push(await ev(k => { const s = window.__sim, V = () => new s.THREE.Vector3(), i = s.STEPS.findIndex(x => x.id === 'card' + k); s.axGo(i); for (let t = 0; t < 150; t++) s.tick(0.033);
+      const st = s.STEPS[i], G = s.AN.side[k].cur, W = s.AX.web[k], P = (a, b) => V().fromArray(W.pos, (b * W.ns + a) * 3), m = st.q.at(k, V()), d = G.ua.map(p => p.distanceTo(m)), Pk = s.axPickAt(m); let med = 9, lat = 9;
+      let cx = 9; for (let b = 0; b < W.nt; b++) { med = Math.min(med, P(0, b).distanceTo(G.ua[0])); lat = Math.min(lat, P(W.ns - 1, b).distanceTo(G.ua[32])); cx = Math.min(cx, P(0, b).distanceTo(m)); }
+      return { k, shown: W.mesh.visible, med: +med.toFixed(2), lat: +lat.toFixed(2), cervix: +cx.toFixed(2), art: +m.distanceTo(G.ua[0]).toFixed(2), along: +(d.indexOf(Math.min(...d)) / 32).toFixed(2), crossing: +m.distanceTo(G.ua[16]).toFixed(2), own: !!Pk.hit && st.q.hit(Pk, k), seen: s.visibleAt(m, 0.3) }; }, k));
+  }
+  ok('the cardinal ligament is drawn from the side of the cervix to the sidewall: on each side the web under the uterine artery begins within 3 mm of the artery\'s end on the uterus and runs out to its origin (in Build 1.7 it began a third of the way out, 3.1 cm from that end)',
+    card.length === 2 && card.every(c => c.shown && c.med < 0.3 && c.lat < 0.3), card.map(c => [c.k, c.med, c.lat]));
+  ok('and it is marked in its cervical part: according to PubMed, the part attached to the cervix, about 2 cm long, and the only part free of large vessels and nerves, with the ureter in the part beyond it (Samaan and colleagues, 2014, https://doi.org/10.1007/s00192-013-2248-y). On each side the mark is within 2.1 cm of the ligament\'s attachment to the cervix, on the cervical side of where the ureter passes under the uterine artery and more than a centimetre from that place; it is in the picture, and a click on it is on the ligament (in Build 1.7 the mark lay beyond the ureter, four fifths of the way out along the uterine artery and 5.75 cm from the artery\'s end on the uterus, where it is now 2.6 cm)',
+    card.every(c => c.cervix < 2.1 && c.art < 3 && c.along < 0.4 && c.crossing > 1 && c.own && c.seen), card.map(c => [c.k, c.cervix, c.art, c.along, c.crossing, c.own, c.seen]));
 
   // from the scope, with the peritoneum whole: the views of the surface, on each side
   const views = async k => {

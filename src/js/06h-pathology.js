@@ -64,7 +64,7 @@ const FIGO = [
   { t: '6', tip: 'Subserosal: less than half of it in the wall', R: 0.9, on: [30, 5.9, -0.3], e: 0.1, pose: FB_BACK, d: 9.5, thru: 0,
     f: ['Subserosal, with less than half of its diameter in the wall.', 'It stands well clear of the uterus on a broad base. This one is on the back wall, toward the patient\'s right.', 'Its bed is shallow. P sees through the uterus to show how little of it is in the wall.'],
     w: 'Subserosal fibroids do not appear to affect fertility, and removing them does not improve it: they are removed for bulk, pressure or pain. Telling a 6 from a 7 matters, because a broad base leaves a bed to close and a stalk does not.' },
-  { t: '7', tip: 'Subserosal: pedunculated', R: 0.7, on: [60, 8.4, 0], e: 0.1, stalk: [0.8, 0.07], pose: {}, d: 12.5, thru: 0,
+  { t: '7', tip: 'Subserosal: pedunculated', R: 0.7, on: [60, 8.4, 0], e: 0.1, stalk: [0.45, 0.07], pose: {}, d: 12.5, thru: 0,
     f: ['Subserosal and pedunculated: joined to the uterus by a stalk no wider than a tenth of its diameter.', 'A smooth ball that swings on its stalk as the uterus is moved and lies where gravity takes it. This one hangs from the fundus, toward the patient\'s right.', 'Trace the stalk to the uterus: seen away from it, a pedunculated fibroid can be taken for an adnexal mass.'],
     w: 'Its blood supply is in the stalk. The stalk is sealed and divided, and there is no bed in the myometrium to repair. It can twist on its stalk, which is rare and is an emergency.' },
   { t: '8', tip: 'Other: here, in the cervix', R: 0.95, on: [0, 1.55, 0.2], e: 0.12, pose: FB_BACK, d: 10, thru: 0,
@@ -148,17 +148,24 @@ function fibLook() { // what is drawn of them now
 }
 function fibShow(on) { FIB.on = on; if (!on) FIB.g = 0; for (const f of FIGO) if (f.hang) f.at.set(0, 0, 0); fibLook(); }
 // A pedunculated fibroid hangs on its stalk. The patient lies head down, so it leans back and toward her head from where
-// the stalk leaves the uterus; it rests on the uterus, keeps off the pelvic wall, and follows when the uterus is moved.
+// the stalk leaves the uterus; it rests on the uterus, keeps off the pelvic wall, and follows when the uterus is moved:
+// it swings a moment behind, and its stalk does not stretch.
 const FB_G = V(0, -0.87, 0.5).multiplyScalar(0.6);
-function wallClear(c, Rs) { const dy = c.y - BOWL_YC, r = bowlR(c.z, Math.max(0, dy / Math.hypot(c.x, dy))), t = Math.hypot(c.x / Math.max(0.5, r[0] - Rs), dy / Math.max(0.5, r[1] - Rs)); if (t > 1) { c.x /= t; c.y = BOWL_YC + dy / t; } } // a ball of radius Rs round c, in the pelvis, is put inside the pelvic wall
-function pathClear(c, Rs) { // and off the uterus as well, by how far its centre is from it
-  const l = _f3, d = utFar(l.copy(c).applyMatrix4(UT.Minv)) - Rs - 0.03; if (d < 0) c.copy(l.addScaledVector(utGrad(l, _f5).normalize(), -d)).applyMatrix4(UT.M);
-  wallClear(c, Rs);
+// A ball of radius Rs round l, in the uterus's own frame, is put off the uterus by its own surface, since the uterus's
+// distance is only good close to it and the ball's centre may be centimetres away: the place on the ball that lies
+// deepest in the uterus is brought out to the surface. Returns whether it was moved.
+const BALL = ballPts(96);
+function utOff(l, Rs) {
+  const p = _f5; let deep = 0, at = null;
+  for (const d of BALL) { p.copy(d).multiplyScalar(Rs).add(l); const f = utOut(p.x, p.y, p.z); if (f < 0) { const far = f / Math.max(0.35, utGrad(p, _f4).length()); if (far < deep) { deep = far; at = d; } } }
+  if (at) l.addScaledVector(at, deep - 0.03);
+  return !!at;
 }
+function wallClear(c, Rs) { const dy = c.y - BOWL_YC, r = bowlR(c.z, Math.max(0, dy / Math.hypot(c.x, dy))), t = Math.hypot(c.x / Math.max(0.5, r[0] - Rs), dy / Math.max(0.5, r[1] - Rs)); if (t > 1) { c.x /= t; c.y = BOWL_YC + dy / t; } } // a ball of radius Rs round c, in the pelvis, is put inside the pelvic wall
+function pathClear(c, Rs) { const l = _f3.copy(c).applyMatrix4(UT.Minv); if (utOff(l, Rs)) c.copy(l).applyMatrix4(UT.M); wallClear(c, Rs); } // and off the uterus as well
 function fibHang(f, dt) {
-  const L = f.stalk[0] + f.R + f.e, Rs = f.R + f.e, base = _f1.copy(f.S).applyMatrix4(UT.M), c = _f2.copy(f.N).transformDirection(UT.M).multiplyScalar(0.4).add(FB_G).setLength(L).add(base);
-  for (let i = 0; i < 2; i++) { pathClear(c, Rs); c.sub(base).setLength(L).add(base); }
-  if (f.at.lengthSq() === 0) f.at.copy(c); else f.at.lerp(c, 1 - Math.exp(-7 * dt)); // it takes a moment to follow
+  const L = f.stalk[0] + f.R + f.e, Rs = f.R + f.e, base = _f1.copy(f.S).applyMatrix4(UT.M), c = _f2.copy(f.N).transformDirection(UT.M).multiplyScalar(0.4).add(FB_G).setLength(L).add(base), held = p => { for (let i = 0; i < 6; i++) { pathClear(p, Rs); p.sub(base).setLength(L).add(base); } }; // six passes: on a short stalk it is turned aside a little at a time
+  held(c); if (f.at.lengthSq() === 0) f.at.copy(c); else held(f.at.lerp(c, 1 - Math.exp(-7 * dt))); // it takes a moment to follow, at its stalk's length
   f.C.copy(f.at).applyMatrix4(UT.Minv); const u = _f5.subVectors(f.C, f.S).normalize();
   f.top.copy(f.C).addScaledVector(u, Rs); f.hang.position.copy(f.C); f.lid.position.copy(f.C); f.ends[1].copy(f.C).addScaledVector(u, -0.85 * Rs); f.cord.set(f.ends, 0, 1, f.girth, null);
 }
@@ -242,16 +249,11 @@ function ovOut(sd, p) { const x = p.x / OV_R[0], y = p.y / OV_R[1], z = p.z / OV
 const cystAt = P => (P.mesh && P.mesh.userData.cyst ? OVC.by[P.mesh.userData.cyst] : null); // which cyst a pick is on
 function cystShow(on) { OVC.on = on; OVC.now.R = OVC.now.L = null; for (const cy of CYSTS) cy.arm = null; for (const k of ['R', 'L']) SIDEK[AN.side[k].s].lumps = on ? CYSTS.filter(c => c.k === k).map(c => c.lump) : null; cystUpdate(0); }
 // A cyst is put off any fibroid that stands out of the uterus (OVC.lumps), ball from ball and a millimetre more for
-// the fibroid's cover where it runs into the uterus; and off the uterus by its own surface, since the uterus's
-// distance is only good close to it and a cyst's centre is centimetres away: the place on the cyst that lies deepest
-// in the uterus is brought out to the surface.
-const BALL = ballPts(96);
+// the fibroid's cover where it runs into the uterus; and off the uterus (utOff).
 function utClear(c, Rs) {
-  const l = _f3.copy(c).applyMatrix4(UT.Minv), p = _f5; let deep = 0, at = null, moved = false;
+  const l = _f3.copy(c).applyMatrix4(UT.Minv), p = _f5; let moved = false;
   for (const m of OVC.lumps) { const g = l.distanceTo(m.C) - Rs - m.R - m.e - 0.12; if (g < 0) { l.addScaledVector(p.subVectors(l, m.C).normalize(), -g); moved = true; } }
-  for (const d of BALL) { p.copy(d).multiplyScalar(Rs).add(l); const f = utOut(p.x, p.y, p.z); if (f < 0) { const far = f / Math.max(0.35, utGrad(p, _f4).length()); if (far < deep) { deep = far; at = d; } } }
-  if (at) l.addScaledVector(at, deep - 0.03);
-  return at || moved ? c.copy(l).applyMatrix4(UT.M) : c;
+  return utOff(l, Rs) || moved ? c.copy(l).applyMatrix4(UT.M) : c;
 }
 // A ball of radius Rs round c is put off the uterus, off the pelvic wall, which is uneven by up to 2 mm, and off the
 // rectosigmoid and the fat on it, which stands up to 3.4 mm.

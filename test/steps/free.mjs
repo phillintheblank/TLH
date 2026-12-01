@@ -29,7 +29,9 @@ export default async function (page) {
   ok(b.x - a.x > 35, 'fulcrum effect on: mouse left 60 px moves the tip right ' + (b.x - a.x).toFixed(0) + ' px');
   await ev(() => document.getElementById('btnFulcrum').click()); await page.mouse.move(cx, cy);
 
-  // wheel: forward pushes in, back pulls out; reversible
+  // wheel: forward pushes in, back pulls out; reversible. The tip is drawn back a centimetre first: since Build 1.8 the right tube
+  // lies under the middle of the opening picture, and a tip that meets it is stopped
+  await page.mouse.wheel(0, 300); await T(0.3);
   a = await st(); await page.mouse.wheel(0, -100); await T(0.2); b = await st();
   ok(b.ins > a.ins + 0.2, 'wheel forward advances the instrument ' + (b.ins - a.ins).toFixed(2) + ' cm');
   await page.mouse.wheel(0, 100); await T(0.2); let c = await st();

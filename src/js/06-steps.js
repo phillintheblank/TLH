@@ -57,7 +57,7 @@ function sealStep(o) {
 }
 function mesoStep(o) {
   const k = o.side;
-  const pt = (w, out) => { const G = curG(k); return sampleArr(G.ridge, 0.6 * w, out).lerp(sampleArr(G.tubeAtt, w, _w), 0.82); };
+  const pt = (w, out) => { const G = curG(k); sampleArr(G.ridge, 0.6 * w, out); sampleArr(G.tubeAtt, w, _w); return out.lerp(_w, clamp(1 - 0.4 / out.distanceTo(_w), 0.5, 0.9)); }; // on the mesosalpinx, 4 mm from the tube's middle
   return Object.assign({
     kind: 'meso', tool: 'bipolar', seal: { ent: 'meso', side: k },
     onCut() { if (o.swing && S.mesoBite[k] >= 2) S.side[k].tubeGoal = 1; }, // swing: the tube, still on the uterus, falls back behind it

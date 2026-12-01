@@ -111,18 +111,18 @@ class SideGeom {
     spline([this.L(c.a0, 2.1 * s, 5.6, 0), K.ft1, K.ft2], this.fatTop);
     // What is held is taken where it is held: everything but the tube first, since the tube's end lies on the ovary wherever the ovary has been taken.
     if (pulls) for (const p of pulls) if (p.s === s && p.curve !== 'tube') this.pull(p, st);
-    // The uterus carries the tube as far as its ampulla, on about 2 cm of mesosalpinx. Beyond that the tube is not stiff: more and
-    // more toward the fimbriae it comes down onto the ovary, and its end lies over the ovary's tubal pole. A case may have put a
-    // ball in the ovary's place (K.ovary: { C, R }).
-    const fim = c.fim.copy(ovLat); fim.x += 0.75 * s; fim.y += 1.7; fim.z += 0.55;
-    const t1 = c.t1.lerpVectors(cT, fim, 0.35); t1.y += 0.8; t1.z += 0.2;
-    const t2 = c.t2.lerpVectors(cT, fim, 0.72); t2.x += 0.5 * s; t2.y += 0.7; t2.z += 0.2;
-    spline([cT, t1, t2, fim], this.tubeAtt);
+    // The uterus carries the tube on a mesosalpinx about 1.5 cm high above the utero-ovarian ligament. As far as its ampulla the
+    // tube is stiff. Beyond that it is limp: more and more toward the fimbriae it comes down onto the ovary, and its end rests on
+    // the ovary toward the tubal pole (onOv). A stiff tube would hold that end 8 mm from where it rests: above it and out from the
+    // ovary, and neither on nor back along the tube's own line, so that the limp end falls onto the ovary and is not folded back
+    // on itself. A case may have put a ball in the ovary's place (K.ovary: { C, R }).
     const name = st && st.name, O = K.ovary ? K.ovary.C : this.ovC; this.held.fill(0);
-    for (let i = TUBE_I0; i < NS; i++) {
-      const f = tubeLimp(i), b = lerp(0.2, 0.95, f), p = this.tubeAtt[i], d = _tx.set(0, Math.cos(b), 0).addScaledVector(a, Math.sin(b)).normalize();
-      this.limp[i - TUBE_I0].copy(p.lerp(_ty.copy(O).addScaledVector(d, this.ovOut(O, d) + tubeLie(name, i)), f * f));
-    }
+    const onOv = (i, out) => { const b = lerp(0.2, 0.95, tubeLimp(i)), d = _tx.set(0, Math.cos(b), 0).addScaledVector(a, Math.sin(b)).normalize(); return out.copy(O).addScaledVector(d, this.ovOut(O, d) + tubeLie(name, i)); };
+    const fim = onOv(NS - 1, c.fim), along = _ty.subVectors(fim, cT).normalize(); _tx.y += 1; fim.addScaledVector(_tx.addScaledVector(along, -_tx.dot(along)).normalize(), 0.8);
+    const t1 = c.t1.lerpVectors(cT, fim, 0.35); t1.y += 0.22; t1.z += 0.2;
+    const t2 = c.t2.lerpVectors(cT, fim, 0.72); t2.x += 0.5 * s; t2.y += 0.22; t2.z += 0.2;
+    spline([cT, t1, t2, fim], this.tubeAtt);
+    for (let i = TUBE_I0; i < NS; i++) { const f = tubeLimp(i); this.limp[i - TUBE_I0].copy(this.tubeAtt[i].lerp(onOv(i, _ty), f * f)); }
     if (st && st.spec) { for (let i = 0; i < NS; i++) this.tube[i].copy(st.spec.pts[i]).add(st.spec.off); this.tubeCur = this.tube; }
     else if (st && st.tubeFree > 0) { // freed of its mesosalpinx it falls back behind the uterus, on its cornu
       const k = easeIO(st.tubeFree); spline([cT, this.L(c.f1, 2.6 * s, 7.3, 0.7), this.L(c.f2, 2.2 * s, 6.4, 1.25), this.L(c.f3, 1.6 * s, 5.3, 1.45)], this.tube);

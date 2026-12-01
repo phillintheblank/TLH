@@ -32,12 +32,14 @@ export default async function (page) {
       T: dt => ev(n => window.__drv.step(n), Math.max(1, Math.ceil(dt * 30))),
       moveTo: auto
         ? async n => { const k = (n.tryNo || 0) % 5, r = await ev(n => window.__drv.moveTo(window.__sim.active, n.x, n.y), { x: n.x + [0, 6, -6, 0, 0][k], y: n.y + [0, 0, 0, 6, -6][k] }); /* a retry aims a few pixels to one side, as a person would */ if (!r.ok) say('   (pointer did not reach target: ' + JSON.stringify(r) + ')'); await D.T(0.5); }
-        : async n => { // use whichever hand has the clear line from its port, with the instrument this step needs
+        : async n => { // use whichever hand has the clear line from its port, with the instrument this step needs; and for a bite on the cuff,
+          // which either hand may take, the other hand after five tries with one have come to nothing, as a person would (the left hand, at rest
+          // against the vaginal wall at the edge of the picture, could not come off it inside the picture to reach the last stitch at the left angle)
           const r = await ev(([p, tryNo, want, fixed, dip]) => {
             const s = window.__sim, d = window.__drv, T3 = s.THREE, R = new T3.Raycaster(), P = new T3.Vector3().fromArray(p);
             const reach = h => { const v = P.clone().sub(h.port), L = v.length(); R.set(h.port, v.normalize()); const f = R.intersectObjects(s.PICKS, false).filter(x => s.shown(x.object))[0]; return f ? f.distance - L : 9; };
             let h = s.HAND[s.active]; const o = s.HAND[h.key === 'R' ? 'L' : 'R'], dA = reach(h), dO = reach(o);
-            if (!fixed && !o.grab && dA < -0.65 && dO > dA + 0.3) { const tool = h.inst; s.setActive(o.key); if (o.inst !== tool) s.setInst(o.key, tool); h = o; d.step(30); }
+            if (!fixed && !o.grab && ((dA < -0.65 && dO > dA + 0.3) || (want && want.cuff && tryNo === 5))) { const tool = h.inst; s.setActive(o.key); if (o.inst !== tool) s.setInst(o.key, tool); h = o; d.step(30); }
             if (h.grab && h.grab.pull) { d.park(h.key); const q = d.tipTo(h.key, P, 0.3, false, 260); return { ok: q.ok, carried: true, good: true, hand: h.key, short: +h.tip.distanceTo(P).toFixed(2), clutches: q.clutches }; } // carrying something: take the tip there in space
             if (dip) { d.park(h.key); const q = d.tipTo(h.key, P, 0.35, false, 260), short = h.tip.distanceTo(P); if (short < 1) return { ok: q.ok, dip: true, good: true, hand: h.key, short: +short.toFixed(2) }; } // into a pool: there is nothing to feel for
             return d.reach(h.key, p, tryNo, want);

@@ -102,12 +102,17 @@ export default async function (page) {
     const w = f.C.clone().applyMatrix4(s.UT.M);
     return { C: f.C.toArray(), len: f.C.distanceTo(f.S), want: f.stalk[0] + f.R + f.e, inU, w: w.toArray().map(v => +v.toFixed(2)), ball: f.hang.position.distanceTo(f.C) + f.lid.position.distanceTo(f.C) };
   });
+  // the uterus taken to a pose over four seconds: how far out of true the stalk's length is at any frame on the way
+  const swing = p => ev(p => { const s = window.__sim, f = s.AX.fib.by['7'], want = f.stalk[0] + f.R + f.e; s.setPoseGoal(p); let out = 0; for (let i = 0; i < 122; i++) { s.tick(0.033); out = Math.max(out, Math.abs(f.C.distanceTo(f.S) - want)); } return +out.toFixed(3); }, p);
   await ev(() => window.__sim.axGo(7)); await T(3); const h0 = await hang();
-  await ev(() => window.__sim.setPoseGoal({ pitch: 0.95 })); await T(4); const h1 = await hang();
-  await ev(() => window.__sim.setPoseGoal({ pitch: -0.28, yaw: 0.4 })); await T(4); const h2 = await hang();
+  const s1 = await swing({ pitch: 0.95 }), h1 = await hang();
+  const s2 = await swing({ pitch: -0.28, yaw: 0.4 }), h2 = await hang();
   const moved = (a, b) => Math.hypot(a.C[0] - b.C[0], a.C[1] - b.C[1], a.C[2] - b.C[2]);
   ok('the pedunculated fibroid hangs on its stalk: as the uterus is anteverted and then retroverted and turned, it swings in the uterus\'s own frame, its stalk keeps its length, and it does not pass into the uterus',
     moved(h0, h1) > 0.4 && moved(h1, h2) > 0.4 && [h0, h1, h2].every(h => Math.abs(h.len - h.want) < 0.02 && h.inU === 0 && h.ball < 1e-6), { moved: [+moved(h0, h1).toFixed(2), +moved(h1, h2).toFixed(2)], len: [h0.len, h1.len, h2.len].map(v => +v.toFixed(3)), inU: [h0.inU, h1.inU, h2.inU] });
+
+  ok('its stalk is short and does not stretch: 4.5 mm long (8 mm in Build 1.7), and at every frame of both swings the fibroid is at its stalk\'s length from where the stalk leaves the uterus, to within a fifth of a millimetre (in Build 1.7 the stalk\'s length was out by up to 1.7 cm while the fibroid followed)',
+    Math.abs(h0.want - (0.45 + 0.8)) < 1e-9 && s1 < 0.02 && s2 < 0.02, { stalk: +(h0.want - 0.8).toFixed(2), outOfTrue: [s1, s2] });
 
   // ---- the rest of the tour, with all ten in the pelvis ----
   const walk = async side => {

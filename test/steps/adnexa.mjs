@@ -1,9 +1,13 @@
-// The leaves of the broad ligament and the end of the tube, as a surgeon corrected them after Build 1.6.
-// The leaves carry a net of fine vessels. A leaf stretched by a uterus held to the other side is a flat sheet that runs
-// straight to the wall, with no shoulder on the way and no free edge; left slack it lies on the sidewall as it did.
-// The tube is stiff as far as its ampulla and limp beyond: its end lies on the ovary wherever the uterus is held, and
-// on the ovary's cyst where it has one; it trails what carries it and settles; an instrument lifts it, and let go it
-// falls back.
+// The leaves of the broad ligament, the tube and the left adnexa beside the sigmoid, as a surgeon corrected them after
+// Builds 1.6 and 1.7.
+// The leaves carry a net of fine vessels. Lateral to the ovary a leaf is attached to the sidewall, and the attachment
+// stays where it is however the uterus is held: stretched by a uterus held to the other side, the leaf runs straight to
+// it, and does not come off the wall toward the brim; left slack it lies on the sidewall.
+// The tube is carried on a mesosalpinx about 1.5 cm high. It is stiff as far as its ampulla and limp beyond: its end lies
+// on the ovary wherever the uterus is held, and on the ovary's cyst where it has one; it trails what carries it and
+// settles; an instrument lifts it, and let go it falls back.
+// With the uterus in the middle the sigmoid lies over the left brim. Where the left ovary is carried toward the midline
+// it gives way, so that the infundibulopelvic ligament does not pass through it.
 export default async function (page) {
   const ev = (fn, a) => page.evaluate(fn, a);
   const ok = (name, pass, info) => console.log((pass ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : ''));
@@ -23,17 +27,27 @@ export default async function (page) {
       bends(k) { const A = this.G(k).tubeCur; let turn = 0, short = 9; for (let i = 17; i < 32; i++) { a.subVectors(A[i], A[i - 1]); b.subVectors(A[i + 1], A[i]); turn = Math.max(turn, (a.angleTo(b) * 180) / Math.PI); short = Math.min(short, b.length()); } return { turn: Math.round(turn), short: +short.toFixed(3) }; },
       // how far a place stands in from the anatomy case's pelvic wall (negative: under it)
       wall(v, sg) { const F = s.axPt([s.wallTh(v, sg), v.z, 0], sg, V()); return Math.hypot(F.x, F.y + 1.3) - Math.hypot(v.x, v.y + 1.3); },
-      // the lateral roof of a broad ligament against the flat sheet between its two ligaments (the round ligament in front, the ovary's ridge and the
-      // infundibulopelvic behind): how far any of it lies off that sheet or off the sheet's own lines carried on past its end (off), how far it is
-      // carried on (on), where its lateral end is against the wall (edge), and where its lateral quarter is, midway between the ligaments (onWall)
-      roof(k) { const sd = s.AN.side[k], st = sd.st.roofL, ns = st.ns, nt = st.nt, sg = sd.s, G = sd.cur, uR = s.S.side[k].round.uc, uU = s.S.side[k].uo.uc, out = { off: 0, on: 0, edge: [9, -9], onWall: [9, -9] };
+      // the lateral roof of a broad ligament, the sheet between the round ligament in front and the ovary's ridge and the infundibulopelvic behind:
+      // how far any of it lies off the flat sheet between the two (off); where its lateral columns are against the wall, midway between the ligaments
+      // (onWall); and of its lateral fifth, which is its attachment: where the middle row is (att), how far any of it between a quarter and three
+      // quarters of the way across stands off the wall (lift), and how far toward the head it reaches (top). bend: the sharpest turn along any row
+      // between the uterus and the attachment (degrees)
+      roof(k) { const sd = s.AN.side[k], st = sd.st.roofL, ns = st.ns, nt = st.nt, sg = sd.s, G = sd.cur, uR = s.S.side[k].round.uc, uU = s.S.side[k].uo.uc, out = { off: 0, onWall: [9, -9], att: [], lift: 0, top: -99, bend: 0 };
         const samp = (A, u, o) => { const f = Math.min(Math.max(u, 0), 1) * (A.length - 1), i = Math.min(A.length - 2, Math.floor(f)); return o.lerpVectors(A[i], A[i + 1], f - i); };
         const flat = (u, v, o) => { samp(G.round, u, o).lerp(samp(G.ridge, u, V()), v); o.y -= 0.3 * Math.sin(Math.PI * v); return o; }, P = (i, j) => V().fromArray(st.pos, (j * ns + i) * 3);
-        for (let j = 1; j < nt - 1; j++) { const v = j / (nt - 1), u0 = uR + (uU - uR) * v, dir = flat(1, v, V()).sub(flat(0.75, v, V())).normalize();
-          for (let i = 0; i < ns; i++) { const d = P(i, j).sub(flat(u0 + (1 - u0) * (i / (ns - 1)), v, V())), along = d.dot(dir); out.on = Math.max(out.on, along); out.off = Math.max(out.off, d.addScaledVector(dir, -along).length()); }
-          const e = this.wall(P(ns - 1, j), sg); out.edge[0] = Math.min(out.edge[0], e); out.edge[1] = Math.max(out.edge[1], e);
+        for (let j = 1; j < nt - 1; j++) { const v = j / (nt - 1), u0 = uR + (uU - uR) * v, U = i => u0 + (1 - u0) * (i / (ns - 1));
+          for (let i = 0; i < ns; i++) { const q = P(i, j); out.off = Math.max(out.off, q.distanceTo(flat(U(i), v, V())));
+            if (U(i) >= 0.8 && v === 0.5) out.att.push(q.toArray()); if (U(i) >= 0.8 && v >= 0.25 && v <= 0.75) { out.lift = Math.max(out.lift, this.wall(q, sg)); out.top = Math.max(out.top, q.z); }
+            if (i > 0 && U(i + 1) <= 0.8) { a.subVectors(q, P(i - 1, j)); b.subVectors(P(i + 1, j), q); out.bend = Math.max(out.bend, (a.angleTo(b) * 180) / Math.PI); } }
           if (j >= 3 && j <= 5) for (let i = ns - 3; i < ns; i++) { const w = this.wall(P(i, j), sg); out.onWall[0] = Math.min(out.onWall[0], w); out.onWall[1] = Math.max(out.onWall[1], w); } }
-        for (const key of ['off', 'on']) out[key] = +out[key].toFixed(2); out.edge = out.edge.map(x => +x.toFixed(2)); out.onWall = out.onWall.map(x => +x.toFixed(2)); return out; },
+        for (const key of ['off', 'lift', 'top']) out[key] = +out[key].toFixed(2); out.bend = Math.round(out.bend); out.onWall = out.onWall.map(x => +x.toFixed(2)); return out; },
+      // the height of the mesosalpinx under the tube, a tenth to seven tenths of the way along it: from the tube's middle to the ridge it hangs from
+      meso(k) { const G = this.G(k), samp = (A, u, o) => { const f = u * (A.length - 1), i = Math.min(A.length - 2, Math.floor(f)); return o.lerpVectors(A[i], A[i + 1], f - i); }; return [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7].map(w => +samp(G.tubeAtt, w, V()).distanceTo(samp(G.ridge, 0.6 * w, V())).toFixed(2)); },
+      // how far a place is from the surface of the rectosigmoid (negative: inside it)
+      bowel(v) { const R = s.AN.rectumArr; let d = 1e9; for (let i = 0; i < R.length - 1; i++) { a.subVectors(R[i + 1], R[i]); const t = Math.min(1, Math.max(0, b.subVectors(v, R[i]).dot(a) / a.lengthSq())); d = Math.min(d, b.copy(R[i]).addScaledVector(a, t).distanceTo(v) - s.rectR((i + t) / (R.length - 1))); } return d; },
+      // the left adnexa against the sigmoid: the least distance of the infundibulopelvic ligament's middle from the bowel's surface, the ovary's centre from it,
+      // how far the bowel has given way, and where its axis is at the brim
+      sig() { const G = this.G('L'); let ip = 9; for (let i = 18; i < 33; i++) ip = Math.min(ip, this.bowel(G.ridge[i])); return { ip: +ip.toFixed(2), ovary: +this.bowel(G.ovC).toFixed(2), give: +s.AX.sigP.toFixed(3), x: +s.AN.rectumArr[50].x.toFixed(2) }; },
       pose(p) { s.setPoseGoal(Object.assign({ yaw: 0, pitch: 0.17, push: 0 }, p)); for (let i = 0; i < 150; i++) s.tick(0.033); },
     };
   });
@@ -61,18 +75,21 @@ export default async function (page) {
   ok('and it is drawn: at the anterior leaf\'s stop, taking the net off the leaves changes more than 0.3% of the picture, and nearly everywhere it was, the leaf was redder and darker with it',
     ves.share > 0.3 && ves.darker > 0.9 && ves.green < -8, { pixels: ves.px, changed: ves.changed, percent: ves.share, darker: ves.darker, green: ves.green });
 
-  // the stretched leaf
+  // the leaf's attachment to the sidewall
   const leaf = await ev(() => { const s = window.__sim, A = window.__ad, out = {}; s.axGo(s.STEPS.findIndex(x => x.id === 'fundus')); for (let t = 0; t < 60; t++) s.tick(0.033);
-    A.pose({ yaw: 0.62 }); out.right = { L: A.roof('L'), R: A.roof('R') }; A.pose({ yaw: -0.62 }); out.left = { L: A.roof('L'), R: A.roof('R') }; A.pose({ yaw: 0 }); out.mid = { L: A.roof('L'), R: A.roof('R') };
-    A.pose({ yaw: 0.62, pitch: 1, push: 1 }); out.ante = A.roof('L'); A.pose({ yaw: -0.62, pitch: -0.28, push: 1 }); out.retro = A.roof('R'); A.pose({}); return out; });
-  const taut = [leaf.right.L, leaf.left.R, leaf.ante, leaf.retro];
-  ok('with the uterus held fully to one side, the far broad ligament\'s roof just stretches: it is the flat sheet between the round ligament and the infundibulopelvic, carried on in its own lines past the sheet\'s end, and no point of it lies more than half a millimetre off that (it was drawn down onto the wall over its lateral half, up to 2.8 cm off the sheet, which made the dome), in the plain position and with the uterus anteverted or retroverted and pushed up as well',
-    taut.every(r => r.off < 0.05 && r.on > 0.5), taut.map(r => ({ off: r.off, on: r.on })));
-  ok('and it has no free edge: carried on by no more than 6 cm, its lateral end meets the wall along its whole length, a millimetre under the surface',
-    taut.every(r => r.edge[0] > -0.16 && r.edge[1] < -0.04 && r.on < 6.1), taut.map(r => [r.edge, r.on]));
-  const slack = [leaf.mid.L, leaf.mid.R, leaf.right.R, leaf.left.L];
-  ok('left slack, with the uterus in the middle or held to its own side, the lateral part of the roof is drawn down off that sheet (by 2 cm and more) and lies on the sidewall as it did, within 3 mm of the wall\'s surface: the sidewall triangle',
-    slack.every(r => r.onWall[0] > 0.03 && r.onWall[1] < 0.3 && r.off > 1), slack.map(r => [r.onWall, r.off]));
+    const far = (p, k) => { A.pose(p); const r = A.roof(k); r.moved = +Math.max(...r.att.map((q, i) => Math.hypot(q[0] - out.mid[k].att[i][0], q[1] - out.mid[k].att[i][1], q[2] - out.mid[k].att[i][2]))).toFixed(4); r.up = +(r.top - out.mid[k].top).toFixed(2); delete r.att; return r; };
+    A.pose({}); out.mid = { L: A.roof('L'), R: A.roof('R') };
+    out.taut = [far({ yaw: 0.62 }, 'L'), far({ yaw: -0.62 }, 'R'), far({ yaw: 0.62, pitch: 1, push: 1 }, 'L'), far({ yaw: -0.62, pitch: -0.28 }, 'R'), far({ yaw: 0.62, pitch: -0.28 }, 'L'), far({ yaw: -0.62, pitch: -0.28, push: 1 }, 'R')];
+    out.slack = [far({ yaw: 0.62 }, 'R'), far({ yaw: -0.62 }, 'L'), far({ pitch: -0.28 }, 'R'), far({ pitch: 1 }, 'L')]; A.pose({});
+    out.rest = ['L', 'R'].map(k => ({ n: out.mid[k].att.length, off: out.mid[k].off, onWall: out.mid[k].onWall, lift: out.mid[k].lift })); delete out.mid; return out; });
+  ok('with the uterus held fully to one side (plain, anteverted and pushed up, retroverted, retroverted and pushed up), the far broad ligament stays attached to the sidewall in the same place: the middle of its lateral fifth has not moved at all (in Build 1.7 it was carried 2.3 to 4.2 cm), and no part of that fifth stands more than 8 mm off the wall, against 5 mm with the uterus in the middle (2.4 to 2.8 cm)',
+    leaf.rest.every(r => r.n >= 3 && r.lift < 0.55) && leaf.taut.every(r => r.moved < 0.001 && r.lift < 0.8), { rest: leaf.rest.map(r => r.lift), taut: leaf.taut.map(r => [r.moved, r.lift]) });
+  ok('and it does not come off the wall toward the brim: its attachment reaches no further toward the head than with the uterus in the middle (in Build 1.7 by 1.5 to 4 cm, past the brim when retroverted)',
+    leaf.taut.every(r => Math.abs(r.up) < 0.02), leaf.taut.map(r => r.up));
+  ok('between the uterus and the attachment the stretched leaf runs out straight, without a shoulder: along it no stretch turns from the one before by more than 25 degrees',
+    leaf.taut.every(r => r.bend < 25), leaf.taut.map(r => r.bend));
+  ok('left slack, with the uterus in the middle, held to its own side, or tipped forward or back, the attachment is in the same place too, and the lateral part of the roof lies on the sidewall, within 3 mm of the wall\'s surface and 1 cm or more off the flat sheet between its ligaments: the sidewall triangle',
+    leaf.slack.every(r => r.moved < 0.001 && Math.abs(r.up) < 0.02) && leaf.rest.concat(leaf.slack).every(r => r.onWall[0] > 0.03 && r.onWall[1] < 0.3 && r.off > 1), leaf.rest.concat(leaf.slack).map(r => [r.onWall, r.off]));
 
   // the tube's end at rest
   const rest = await ev(() => { const s = window.__sim, A = window.__ad, out = [];
@@ -80,10 +97,14 @@ export default async function (page) {
       for (const k of ['R', 'L']) { const G = A.G(k), st = A.stiff(k), d = G.tubeCur.map((v, i) => v.distanceTo(st[i])); let mono = true; for (let i = 17; i < 33; i++) if (d[i] < d[i - 1] - 1e-6) mono = false;
         out.push(Object.assign({ at: [yaw, pitch, push, k].join('/'), stiff: +Math.max(...d.slice(0, 17)).toFixed(6), mono, down: +d[32].toFixed(2), high: +A.off(k, st[32]).toFixed(2) }, A.tube(k), A.bends(k))); } }
     A.pose({}); return out; });
-  ok('wherever the uterus is held (seven positions to the limits of the manipulator, both sides), the tube\'s end lies on the ovary: its middle is 3 to 4.5 mm from the ovary\'s surface, which is the fimbriae\'s own half-thickness, where a stiff tube would hold it 1.3 to 2.5 cm off; and no part of the tube is in the ovary',
-    rest.length === 14 && rest.every(r => r.tip > 0.3 && r.tip < 0.45 && r.least > 0.19 && r.high > 1.3 && r.high < 2.6), rest.map(r => [r.at, r.tip, r.least, r.high]));
-  ok('only the far half is limp, and gradually: as far as halfway the tube is exactly where a stiff tube would be carried, and from there each sample has come down further than the one before, the end by more than a centimetre, without a kink (no turn over 25 degrees between one stretch and the next)',
-    rest.every(r => r.stiff < 1e-5 && r.mono && r.down > 1.1 && r.turn < 25 && r.short > 0.08), rest.map(r => [r.at, r.stiff, r.down, r.turn]));
+  ok('wherever the uterus is held (seven positions to the limits of the manipulator, both sides), the tube\'s end lies on the ovary: its middle is 3 to 4.5 mm from the ovary\'s surface, which is the fimbriae\'s own half-thickness, where a stiff tube would hold it a little over a centimetre off; and no part of the tube is in the ovary',
+    rest.length === 14 && rest.every(r => r.tip > 0.3 && r.tip < 0.45 && r.least > 0.19 && r.high > 1 && r.high < 1.25), rest.map(r => [r.at, r.tip, r.least, r.high]));
+  ok('only the far half is limp, and gradually: as far as halfway the tube is exactly where a stiff tube would be carried, and from there each sample has come down further than the one before, the end by 8 mm, without a kink (no turn over 25 degrees between one stretch and the next; a tube carried lower and left to end where Build 1.7 ended it folded back on itself when the uterus was retroverted, turning 35 degrees)',
+    rest.every(r => r.stiff < 1e-5 && r.mono && Math.abs(r.down - 0.8) < 0.02 && r.turn < 25 && r.short > 0.05), rest.map(r => [r.at, r.stiff, r.down, r.turn]));
+
+  const meso = await ev(() => { const A = window.__ad; A.pose({}); return { R: A.meso('R'), L: A.meso('L') }; });
+  ok('the mesosalpinx under the proximal and middle parts of the tube, a tenth to seven tenths of the way along it, is 1.1 to 1.6 cm high on both sides with the uterus in the middle (in Build 1.7 it was 1.3 to 2.35 cm, and over 2 cm from three tenths on)',
+    ['R', 'L'].every(k => meso[k].length === 7 && meso[k].every(h => h > 1.0 && h < 1.7)), meso);
 
   // in motion: trailing, lifting, letting go
   const move = await ev(() => { const s = window.__sim, A = window.__ad, V3 = s.THREE.Vector3, G = A.G('R'), st = s.S.side.R, out = {};
@@ -107,6 +128,17 @@ export default async function (page) {
     const r = Object.assign({ tug: +s.AX.tugs.R.p.toFixed(2), moved: +G.ovC.distanceTo(c0).toFixed(2) }, A.tube('R'), A.bends('R')); s.axGo(s.STEPS.findIndex(x => x.id === 'fundus')); for (let t = 0; t < 150; t++) s.tick(0.033); return r; });
   ok('at the sidewall triangle\'s stop, where the tour holds the adnexa aside, the ovary is taken more than 1.5 cm from its place and the tube\'s end goes with it, lying on it as before',
     tug.tug > 0.98 && tug.moved > 1.5 && tug.tip > 0.3 && tug.tip < 0.45 && tug.least > 0.19 && tug.turn < 30, tug);
+
+  // the sigmoid beside the left adnexa
+  const sg = await ev(() => { const s = window.__sim, A = window.__ad, out = {}; s.axGo(s.STEPS.findIndex(x => x.id === 'fundus')); A.pose({}); out.mid = A.sig();
+    out.right = [{ yaw: 0.3 }, { yaw: 0.62 }, { yaw: 0.62, pitch: 1 }, { yaw: 0.62, pitch: -0.28, push: 1 }].map(p => { A.pose(p); return A.sig(); });
+    A.pose({ yaw: -0.62 }); out.left = A.sig(); A.pose({}); out.back = A.sig(); return out; });
+  ok('with the uterus in the middle, or held to the left, the sigmoid lies over the left brim where it did, its axis 4.1 cm to the left of the midline there: it has not given way, and it covers the top of the left infundibulopelvic ligament as before',
+    sg.mid.give === 0 && sg.left.give === 0 && Math.abs(sg.mid.x + 4.1) < 0.06 && sg.left.x === sg.mid.x && sg.mid.ip < -0.5, { mid: sg.mid, left: sg.left });
+  ok('with the uterus held to the right (part of the way, fully, anteverted as well, retroverted and pushed up as well) the left infundibulopelvic ligament does not pass through the sigmoid: the bowel has given way toward the midline by a centimetre or more, the ligament\'s middle is 3 mm or more from the bowel\'s surface along its whole length, and the ovary\'s centre a centimetre or more (in Build 1.7 the upper third to half of the ligament ran through the bowel, up to 1.5 cm deep)',
+    sg.right.length === 4 && sg.right.every(r => r.give > 0.2 && r.x > sg.mid.x + 1 && r.ip > 0.3 && r.ovary > 1.05), sg.right);
+  ok('and when the uterus is brought back to the middle the sigmoid comes back to where it lay',
+    sg.back.give === 0 && sg.back.x === sg.mid.x && sg.back.ip === sg.mid.ip, sg.back);
 
   // on an ovary with a cyst
   await ev(() => { const s = window.__sim; s.AX.path.length = 0; s.AX.path.push('cyst'); s.AX.cyst.length = 0; s.AX.cyst.push('simple', 'dermoid', 'endo'); s.setCase('anat'); s.startCase(false); }); await page.mouse.move(5, 5); await T(1);

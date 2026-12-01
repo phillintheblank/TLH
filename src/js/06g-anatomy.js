@@ -4,7 +4,7 @@
 // the anterior wall, the landmarks of the pelvic brim, and the retroperitoneum of the sidewall (vessels, nerves and
 // the avascular spaces). The retroperitoneum is shown by opening a window in the peritoneum, not by dissecting.
 const AX = {
-  on: false, picks: [], c: { R: {}, L: {} }, win: {}, nCap: 0, shell: {}, dirty: true, sig: 0, sigP: 0, rv: 0, rvP: 0, blad: 0, bladP: 0, lift: null, sigKey: '',
+  on: false, picks: [], c: { R: {}, L: {} }, win: {}, nCap: 0, shell: {}, dirty: true, sig: 0, sigP: 0, bowel: { c: vecArr(7), a: vecArr(64) }, rv: 0, rvP: 0, blad: 0, bladP: 0, lift: null, sigKey: '',
   mode: 'tour', set: 'all', seed: 1, // what the start sheet has chosen: tour | find | name, and surface | retro | all
   path: [], figo: [], cyst: [], px: null, thru: 0 // and, for a tour, the findings to add to the pelvis, with the fibroids' FIGO types and the ovarian cysts; px: what draws and teaches them (06h-pathology.js); thru: the uterus seen through
 };
@@ -40,8 +40,6 @@ function axBeside(u, off, d) { // a place beside the artery: u along its course 
 const axPsoas = (th, z) => { const u = (axOut(th, z) - 0.12) / 3.5; return u <= 0 || u >= 1 ? -0.2 : 0.52 * Math.pow(Math.sin(Math.PI * u), 0.7) * sstep(0.5, 2.7, z) * (1 - sstep(12.4, 14.4, z)) - 0.2; };
 const axBump = (th, z, s) => (th < 0 ? scH(bowlR(z, 0)[0] * Math.cos(th * DEG) * s, z) : 0) + Math.max(0, axPsoas(th, z));
 const axPt = (q, s, out) => (q.isVector3 ? (out || new V3()).copy(q) : bowlPoint(s * Math.cos(q[0] * DEG), Math.sin(q[0] * DEG), q[1], axBump(q[0], q[1], s) - (q[2] == null ? axFloor(q[0], q[1]) - 0.14 : q[2]), out || new V3()));
-// How far a point stands in from the wall (negative: beneath it).
-const axOff = (p, s) => { const f = axPt([wallTh(p, s), p.z, 0], s, _xq); return Math.hypot(f.x, f.y - BOWL_YC) - Math.hypot(p.x, p.y - BOWL_YC); };
 // The wall as this case has it, with the promontory and psoas standing out of it: what the peritoneum over a cord lies on (Drape).
 const axLean = h => lerp(1, 0.55, sstep(0.02, 0.3, h)); // muscle under the peritoneum: less fat over its belly (h: how far psoas stands out of the wall there)
 const AXW = { mat: MAT.bowl, pt: (th, z, s, o) => axPt([th, z, 0], s, o), fat: (p, th, z) => fatAt(p) * axLean(axPsoas(th, z)), col(th, z, s, c) {
@@ -191,8 +189,9 @@ MAT.retro = wet({ map: TEX.card, tri: { k: 0.24, n: 0.4, m: 1 }, bs: 0.9, side: 
       c[0] = lerp(lerp(1.02, 0.86, mu), 1.06, bn) * dk; c[1] = lerp(lerp(0.95, 0.5, mu), 1.1, bn) * dk; c[2] = lerp(lerp(0.8, 0.44, mu), 1.08, bn) * dk;
     }, { su: 3, sv: 3, flip: R });
     AX.shell[k] = axReg(new THREE.Mesh(sg, MAT.retro), 'retro', k);
-    // the cardinal ligament as the opened sidewall shows it: the web between the uterine artery above and the deep uterine vein below
-    AX.web = AX.web || {}; AX.web[k] = new Strip(18, 5, MAT.card, 2, 1); axReg(AX.web[k].mesh, 'card', k, { strip: AX.web[k] });
+    // the cardinal ligament as the opened sidewall shows it: the web between the uterine artery above and the deep uterine vein
+    // below, from the side of the cervix and upper vagina, where it is attached, to the internal iliac vessels on the sidewall
+    AX.web = AX.web || {}; AX.web[k] = new Strip(26, 5, MAT.card, 3, 1); axReg(AX.web[k].mesh, 'card', k, { strip: AX.web[k] });
     // this side's window: the pararectal fossa, the internal iliac vessels from the bifurcation down, along the external
     // iliac vessels, and the obturator fossa and paravesical space
     axWindow(k, s, [[[-56, 6.2], [-46, -0.4], 1.65], [[-38, 6.2], [-33, 2.4], 1.9], [[-60, 8.3], [-42, 6.4], 1.35], [[-30, 7.0], [-6, 5.2], 1.5], [[-6, 5.2], [8, 3.6], 1.6], [[8, 3.6], [20, 1.2], 1.5],
@@ -299,13 +298,21 @@ function axBehind() {
 
 // ---------- showing it ----------
 function axShow(on) {
-  AX.on = on;
+  AX.on = on; AX.rest = {}; // rest: see axRest
   for (const m of AX.picks) { m.visible = on; const i = PICKS.indexOf(m); if (on && i < 0) PICKS.push(m); else if (!on && i >= 0) PICKS.splice(i, 1); }
   wallCords(!on); for (const k of ['R', 'L']) { SIDEK[axS(k)].ipTo = on ? AX.ipTo[k] : null; if (!on) for (const p of ['antL', 'roofL', 'postL']) AN.side[k].st[p].mesh.visible = true; }
   if (!on) { for (const k in AX.win) AX.win[k].g = AX.win[k].goal = 0; axWindows(); AX.sig = AX.sigP = AX.rv = AX.rvP = AX.blad = AX.bladP = AX.thru = 0; AX.lift = AX.tug = null; SC.rvs.mesh.visible = false; if (AX.sigKey) { AX.sigKey = ''; setRectum(); } }
   if (AX.px) AX.px.show(on);
   AX.dirty = true;
 }
+// A side's ligaments as they lie with the uterus in the middle and nothing held: worked out when first wanted, and kept while the case is shown.
+const axRest = k => AX.rest[k] || (AX.rest[k] = new SideGeom(AN.side[k].s).compute(poseMat(NEUTRAL, new THREE.Matrix4()), null, null));
+// The rectosigmoid's course in this case, as what setRectum is given. It lies over the left brim, on the vessels and the ureter;
+// q: how far it is taken toward the midline; r: how far it is let down behind an opened rectovaginal space.
+const axBowel = (q, r) => (i, p) => {
+  const b = [0, 0, 0.25, 0.8, 1, 1, 0.8][i], m = [0, 0, 0, 0, 0.9, 2.4, 2.4][i]; if (m) { p.x += m; p.y = scFloor(p.x, p.z, 1.25, _x1).y; }
+  if (b && q > 0) { p.x += 4.6 * b * q; p.y = lerp(p.y, scFloor(p.x, p.z, 1.2, _x1).y, Math.min(1, b * q)); } if (i < 2) { p.y -= 0.7 * r; p.z -= 0.3 * r; }
+};
 function axUpdate(dt, time) {
   let moved = AX.dirty; AX.dirty = false;
   for (const k in AX.win) { const w = AX.win[k], g = w.g; w.g = Math.abs(w.goal - w.g) < 0.002 ? w.goal : damp(w.g, w.goal, 2.6, dt); if (w.g !== g) moved = true; }
@@ -315,20 +322,17 @@ function axUpdate(dt, time) {
     const C = AX.c[k], sd = AN.side[k], open = AX.win[k].g > 0.35, s = axS(k);
     // with the sidewall opened, the lateral halves of the broad ligament's leaves are out of the way
     for (const p of ['antL', 'roofL', 'postL']) sd.st[p].mesh.visible = !open;
-    // Lateral to the ovary the roof of the broad ligament is the peritoneum of the sidewall triangle: it lies on the wall,
-    // over the external iliac vein, and rises from it to the round ligament in front and the infundibulopelvic ligament behind.
-    // With the uterus held to the other side the leaf is pulled off the wall and is the flat sheet between its two ligaments:
-    // the further that sheet stands from the wall, the less of it lies there, and what no longer lies there is carried on
-    // in its own plane until it meets the wall. A stretched leaf has no shoulder and no free edge.
+    // Lateral to the ovary the roof of the broad ligament is the peritoneum of the sidewall triangle. Its lateral fifth lies on
+    // the wall, over the external iliac vein, and that is its attachment: it stays where it is with the uterus in the middle
+    // (AX.rest), however the uterus is held. Medial to that the leaf is the sheet between the round ligament in front and the
+    // infundibulopelvic ligament behind, brought down to the attachment in a straight line, so that it stretches without a shoulder.
     if (!open) {
-      const Gc = sd.cur, uR = S.side[k].round.uc, uU = S.side[k].uo.uc, lax = 1 - sstep(2.4, 3.6, axOff(stripPt(Gc.round, 0.7, Gc.ridge, 0.7, 0.5, 0.3, _x2), s)), dir = _x3; let wv = 0, ext = 0;
+      const Gc = sd.cur, G0 = axRest(k), uR = S.side[k].round.uc, uU = S.side[k].uo.uc;
       sd.st.roofL.update((sx, v, o) => {
-        if (!sx) { // each row: where its lateral end comes to rest, and how far beyond that the wall is
-          wv = lax * Math.pow(Math.sin(Math.PI * v), 0.6); ext = 0; stripPt(Gc.round, 1, Gc.ridge, 1, v, 0.3, _x2); dir.copy(_x2).sub(stripPt(Gc.round, 0.75, Gc.ridge, 0.75, v, 0.3, o)).normalize(); _x2.lerp(axPt([wallTh(_x2, s), _x2.z, -0.1], s, _x1), wv);
-          if (lax < 1 && v > 0 && v < 1) { const at = axOff(_x2, s), far = Math.min(6, 2.5 * at + 0.3); for (let d = at, d0 = at; d > -0.06 && ext < far; d0 = d) { d = axOff(o.copy(_x2).addScaledVector(dir, ext + 0.25), s); ext += d > -0.1 ? 0.25 : 0.25 * (d0 + 0.1) / (d0 - d); } ext *= sstep(1, 0.7, lax); }
-        }
-        const u0 = uR + (uU - uR) * v, u = lerp(u0, 1, sx), w = wv * sstep(0.45, 0.8, u); stripPt(Gc.round, u, Gc.ridge, u, v, 0.3, o); if (w > 0) o.lerp(axPt([wallTh(o, s), o.z, -0.1], s, _x1), w);
-        if (ext) o.addScaledVector(dir, ext * clamp(2 * sx - 1, 0, 1));
+        const u0 = uR + (uU - uR) * v, u = lerp(u0, 1, sx), on = u >= 0.8, ua = on ? u : 0.8, w = Math.pow(Math.sin(Math.PI * v), 0.6) * (on ? 1 : (u - u0) / (0.8 - u0));
+        stripPt(Gc.round, u, Gc.ridge, u, v, 0.3, o); if (!(w > 0)) return;
+        stripPt(G0.round, ua, G0.ridge, ua, v, 0.3, _x2); axPt([wallTh(_x2, s), _x2.z, -0.1], s, _x1); // the place on the wall
+        o.addScaledVector(_x1.sub(on ? o : stripPt(Gc.round, ua, Gc.ridge, ua, v, 0.3, _x3)), w);
       });
     }
     if (open || S.flap > 0.05) sd.st.areolar.mesh.visible = false;
@@ -338,7 +342,7 @@ function axUpdate(dt, time) {
     const dv = C.duv, cp = dv.cp || (dv.cp = vecArr(4)); // its medial end goes with the uterus
     cp[0].copy(dv.pts[0]).applyMatrix4(UT.M); cp[1].copy(dv.pts[1]); axPt(dv.pts[2], dv.s, cp[2]); axPt(dv.pts[3], dv.s, cp[3]); spline(cp, dv.A);
     const wb = AX.web[k], G = axG(k); wb.mesh.visible = open; // the ureter passes through it, under the artery and over the vein
-    if (open) wb.update((sx, v, o, c) => { sampleArr(G.ua, lerp(0.34, 1, sx), o); o.y -= 0.1; o.lerp(sampleArr(dv.A, lerp(0.3, 1, sx), _x1), v); const e = 1 - 0.2 * Math.sin(Math.PI * v); c[0] = e; c[1] = 0.92 * e; c[2] = 0.9 * e; });
+    if (open) wb.update((sx, v, o, c) => { sampleArr(G.ua, lerp(0.03, 1, sx), o); o.y -= 0.1; o.lerp(sampleArr(dv.A, lerp(0.02, 1, sx), _x1), v); const e = 1 - 0.2 * Math.sin(Math.PI * v); c[0] = e; c[1] = 0.92 * e; c[2] = 0.9 * e; });
     if (moved) { const um = C.umb, e = easeIO(AX.win[k].g); for (let i = 0; i < um.A.length; i++) um.A[i].lerpVectors(um.A0[i], um.A1[i], e); }
     { const sv = C.sva, b = AN.bladder.position; sampleArr(C.umb.A, 0.2, sv.cp[0]); sv.cp[3].set(b.x + 2.95 * s, b.y + 0.35, b.z + 0.45); sv.cp[4].set(b.x + 2.6 * s, b.y + 0.75, b.z + 0.7); sv.cp[1].lerpVectors(sv.cp[0], sv.cp[3], 0.35); sv.cp[1].y += 0.2; sv.cp[2].lerpVectors(sv.cp[0], sv.cp[3], 0.72); sv.cp[2].y += 0.15; spline(sv.cp, sv.A); } // it goes with the umbilical artery at one end and the bladder at the other
     for (const id in C) { const c = C[id]; if (moved || c.pulse || c.beat || c.live) axDraw(c, time); }
@@ -358,9 +362,14 @@ function axUpdate(dt, time) {
   }
   // the sigmoid: swept toward the midline when the left sidewall is to be seen. The rectum: dropped back off the vagina
   // when the rectovaginal space is opened, which is drawn as the sacrocolpopexy draws it, as the bared vaginal wall.
-  AX.sigP = damp(AX.sigP, AX.sig, 3, dt); AX.rvP = damp(AX.rvP, AX.rv, 3, dt); const key = AX.sigP.toFixed(3) + '/' + AX.rvP.toFixed(3);
-  if (key !== AX.sigKey) { AX.sigKey = key; const q = AX.sigP, r = AX.rvP; setRectum((i, p) => { const b = [0, 0, 0.25, 0.8, 1, 1, 0.8][i], m = [0, 0, 0, 0, 0.9, 2.4, 2.4][i]; if (m) { p.x += m; p.y = scFloor(p.x, p.z, 1.25, _x1).y; } // here it lies over the left brim, on the vessels and the ureter
-    if (b && q > 0) { p.x += 4.6 * b * q; p.y = lerp(p.y, scFloor(p.x, p.z, 1.2, _x1).y, Math.min(1, b * q)); } if (i < 2) { p.y -= 0.7 * r; p.z -= 0.3 * r; } }, axUnderMeso); }
+  // With the uterus in the middle the sigmoid lies over the left brim and covers the top of the left infundibulopelvic ligament,
+  // as it does in life. Where the left ovary is carried toward the midline, as when the uterus is held to the right, the ligament
+  // is drawn across the pelvis and would pass through the bowel. So the sigmoid gives way toward the midline: the further the
+  // ovary is carried the more, and from a centimetre on by just what leaves it clear of the ovary and of the whole ligament.
+  let give = AX.sig; { const G = axG('L'), far = sstep(0, 1, G.ovC.x - axRest('L').ovC.x), c = AX.bowel.c, A = AX.bowel.a, clear = (p, r) => { let d = 1e9; for (let i = 0; i < 63; i++) { const e = _x2.subVectors(A[i + 1], A[i]), t = clamp(_x3.subVectors(p, A[i]).dot(e) / e.lengthSq(), 0, 1); d = Math.min(d, _x3.copy(A[i]).addScaledVector(e, t).distanceTo(p) - rectR((i + t) / 63)); } return d > r; };
+    if (far > 0) { let g = AX.sig; for (; g < 1.35; g += 0.05) { const fn = axBowel(g, 0); for (let i = 0; i < 7; i++) fn(i, c[i].copy(RECT.ctrl[i])); spline(c, A); let ok = clear(G.ovC, 1.1); for (let i = 18; ok && i < NS; i += 2) ok = clear(G.ridge[i], 0.4); if (ok) break; } give = lerp(AX.sig, Math.min(g, 1.35), far); } }
+  AX.sigP = damp(AX.sigP, give, give > AX.sig ? 8 : 3, dt); AX.rvP = damp(AX.rvP, AX.rv, 3, dt); const key = AX.sigP.toFixed(3) + '/' + AX.rvP.toFixed(3);
+  if (key !== AX.sigKey) { AX.sigKey = key; setRectum(axBowel(AX.sigP, AX.rvP), axUnderMeso); }
   if (AX.px) AX.px.update(dt);
   if (time - AXI.t > 0.12 || time < AXI.t) { AXI.t = time; axInset(); }
   SC.rvs.mesh.visible = AX.rvP > 0.02;
@@ -387,6 +396,7 @@ const AXV = {
   pvs: s => ({ g: [5.6 * s, -0.8, -0.4], d: 10, pose: { yaw: -0.5 * s, pitch: -0.05 }, win: 1 }),
   pvm: s => ({ g: [3.8 * s, 0.8, -5], d: 9.5, pose: { yaw: -0.4 * s, pitch: -0.1 }, win: 1, blad: 1 }),
   para: s => ({ g: [3.6 * s, -2.4, -3.6], d: 7.6, pose: { yaw: -0.55 * s }, tug: [-2.2, 0.9, -0.8, -3.6, 0.2, -2.4], win: 1 }),
+  card: s => Object.assign(AXV.para(s), { g: [2.5 * s, -2.1, -3.5] }), // the same, turned toward the cervix: the cardinal ligament from its attachment to the sidewall
   vvs: () => ({ g: [0, 0.4, -4.4], d: 9.5, pose: { pitch: -0.05, push: 0.5 }, flap: 1 }),
   rvs: () => ({ g: [0, -3.4, -4.6], d: 9.5, pose: { pitch: 0.95 }, rv: 1 })
 };
@@ -484,7 +494,7 @@ const AXS = [
   { id: 'ip', n: 'Infundibulopelvic ligament', g: 'Uterus and adnexa', t: 1, v: 'adnex', bi: 1, at: (k, o) => sampleArr(axG(k).ridge, 0.8, o), line: k => [axG(k).ridge, 0.58, 1], hit: axIs('ip'),
     f: ['The fold of peritoneum from the lateral pole of the ovary up over the pelvic brim.', 'It carries the ovarian artery and veins.'],
     w: 'The ureter crosses the brim just medial to it and beneath it. See the ureter, or open the peritoneum and find it, before this ligament is sealed.' },
-  { id: 'meso', n: 'Mesosalpinx', g: 'Uterus and adnexa', t: 1, v: 'adnex', bi: 1, at: (k, o) => sampleArr(axG(k).ridge, 0.33, o).lerp(sampleArr(axG(k).tubeAtt, 0.55, _x3), 0.4), hit: axIs('meso'), // on the sheet between the ovary and the tube; not _x1, which is what the mark is drawn with
+  { id: 'meso', n: 'Mesosalpinx', g: 'Uterus and adnexa', t: 1, v: 'adnex', bi: 1, at: (k, o) => sampleArr(axG(k).ridge, 0.33, o).lerp(sampleArr(axG(k).tubeAtt, 0.55, _x3), 0.62), hit: axIs('meso'), // on the sheet between the ovary and the tube, nearer the tube: the sheet is 1.5 cm high and the ovary stands into it; not _x1, which is what the mark is drawn with
     f: ['The thin fold of broad ligament between the tube above and the ovary and its ligaments below.'],
     w: 'It carries the tubal branches of the uterine and ovarian vessels. A salpingectomy divides it close to the tube.' },
 
@@ -624,9 +634,10 @@ const AXS = [
   Object.assign({ id: 'mpv', n: 'Medial paravesical space', g: 'Avascular spaces', t: 2, v: 'pvm', bi: 1,
     f: ['In front of the uterine artery, between the bladder medially and the obliterated umbilical artery laterally.'],
     w: 'It is developed to free the side of the bladder and to reach the vesicouterine ligament, where the ureter enters the bladder.' }, axSpace('mpv')),
-  { id: 'card', n: 'Cardinal ligament', g: 'Avascular spaces', t: 2, v: 'para', bi: 1, at: (k, o) => sampleArr(axG(k).ua, 0.67, o).lerp(axC('duv', 0.65)(k, _x1), 0.45), hit: (P, k) => P.side === k && (P.ent === 'card' || (P.ent === 'retro' && P.point.z < -1.7 && P.point.z > -5.2 && Math.abs(wallTh(P.point, axS(k)) + 26) < 11)),
-    f: ['The band of connective tissue, vessels and nerves from the pelvic sidewall to the cervix and upper vagina, under the uterine artery.', 'It is the partition between the paravesical space in front and the pararectal space behind. Here it is the web between the uterine artery above and the deep uterine vein below.'],
-    w: 'At hysterectomy it is divided against the cervix, medial to the ureter. The deep uterine vein and the pelvic splanchnic nerves run in its lower part.' },
+  // marked in its cervical part, between the cervix and the ureter, where it is attached and is thickest
+  { id: 'card', n: 'Cardinal ligament', g: 'Avascular spaces', t: 2, v: 'card', bi: 1, at: (k, o) => sampleArr(axG(k).ua, 0.2, o).lerp(axC('duv', 0.19)(k, _x1), 0.5), hit: (P, k) => P.side === k && (P.ent === 'card' || (P.ent === 'retro' && P.point.z < -1.7 && P.point.z > -5.2 && Math.abs(wallTh(P.point, axS(k)) + 26) < 11)),
+    f: ['The sheet of connective tissue, vessels and nerves under the uterine artery. It is attached to the side of the cervix and upper vagina, where it is thickest, and fans out to the sidewall around the first branches of the internal iliac artery.', 'It is the partition between the paravesical space in front and the pararectal space behind. The ureter passes through it under the uterine artery, about 2 cm from the cervix. Here it is the web between the uterine artery above and the deep uterine vein below.'],
+    w: 'At hysterectomy it is divided against the cervix, in its cervical part: only there, medial to the ureter, is it free of large vessels and nerves. The deep uterine vein and the pelvic splanchnic nerves run in its lower part further out.' },
   { id: 'vvs', n: 'Vesicovaginal space', g: 'Avascular spaces', t: 2, v: 'vvs', at: (k, o) => o.set(0, -0.9, -1.9).applyMatrix4(VG.M), hit: P => S.flap > 0.6 && ((P.ent === 'vagina' && _x1.copy(P.point).applyMatrix4(_m4.copy(VG.M).invert()).z < 0.4) || (P.ent === 'uterus' && axLoc(P).y < 2.6 && axLoc(P).z < 0.3)),
     f: ['Between the bladder in front and the cervix and vagina behind, entered through the vesicouterine fold.', 'Its floor is the pale pubocervical fascia; at each side is a bladder pillar.'],
     w: 'Stay in the midline on the pale fascia. Bleeding at the side means the dissection is in a bladder pillar, where the ureter runs.' },
