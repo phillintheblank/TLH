@@ -2,7 +2,9 @@
 // A case is its steps (each with its own targets, checks and teaching text), the instruments on its tray, how its
 // pelvis differs from the model's, and how it is scored. Everything else is shared.
 const BUILD = 'Build 1.9';
-const CASES = SITE ? { tlh: TLH } : { tlh: TLH, myo: MYO, ect: ECT, cyst: CYS, lsh: LSH, scp: SCP, anat: ANAT }; // the review site carries the hysterectomy alone: the other cases' files are not in its page
+// The review site carries the hysterectomy and the anatomy case, and the lab's page the hysterectomy's pelvis alone: the
+// other cases' files are not in those pages.
+const CASES = !SITE ? { tlh: TLH, myo: MYO, ect: ECT, cyst: CYS, lsh: LSH, scp: SCP, anat: ANAT } : SITE.anat ? { tlh: TLH, anat: ANAT } : { tlh: TLH };
 
 // ---------- step engine (every case) ----------
 let stepExpoChecked = false, stepPressed = false;

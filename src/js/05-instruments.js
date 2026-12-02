@@ -150,13 +150,13 @@ function sight(rc, ndc) { rc.setFromCamera(ndc, camera); const d = rc.ray.direct
 // follow them, since depth needs a second view; with one camera they have auto depth.
 // CONTACT: how close counts as touching. STOP: how far tissue dents before it stops the instrument; HARD: pressing
 // hard. BACK: how far behind the tip a surface still counts as what the tip is on.
-const DEPTH = { auto: false, fulcrum: false, flip: false, wheel: 1, sens: 1, CONTACT: 0.22, STOP: 0.55, HARD: 0.4, BACK: 0.85 };
+const DEPTH = { auto: !!(SITE && SITE.auto), fulcrum: false, flip: false, wheel: 1, sens: 1, CONTACT: 0.22, STOP: 0.55, HARD: 0.4, BACK: 0.85 }; // auto: a site may have Auto depth on to start
 const tipZone = went => Math.min(4, DEPTH.BACK + 3 * went); // BACK, stretched by this frame's travel: a quick sweep still rides up over what it runs onto
 // What the side of a shaft cannot sweep through: the pelvic wall and the large organs. Cords, folds of peritoneum,
 // the adnexa and the cuff give way to it (a shaft pushes them aside), so they never hold an instrument up.
 const SOLID = { wall: 1, iliac: 1, uterus: 1, bladder: 1, rectum: 1 };
 function shaftBlocked(hits, upTo) { for (let i = 0; i < hits.length && hits[i].distance < upTo; i++) if (SOLID[hits[i].object.userData.ent] && shown(hits[i].object)) return true; return false; }
-const DKEY = 'tlh.depth.v1';
+const DKEY = 'tlh.depth.v1' + (SITE && SITE.auto ? '.auto' : ''); // where the mouse settings are remembered. A site that starts with Auto depth on keeps its own, so that a setting saved when manual depth was the start does not undo it
 const freeDepth = () => !CASE.pointer && (CTRL.mode === 'hands' ? !!HT.cal && HT.cal.n === 2 : !DEPTH.auto); // a case that only points at things (pointer) always has auto depth
 function poseFromPoint(h, p) { h.dir.copy(p).sub(h.port); h.ins = h.dir.length(); h.dir.normalize(); }
 function shown(o) { for (; o; o = o.parent) if (!o.visible) return false; return true; }

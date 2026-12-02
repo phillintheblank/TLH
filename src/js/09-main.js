@@ -187,5 +187,6 @@ window.__sim = {
   DEPTH, DENT, freeDepth, freePick, poseFromPoint, primaryDown, primaryUp, releaseGrab, nearTarget, PICKS, shown, VUF, PF,
   AX, axPt, wallTh, scFloor, peelAt, PEEL, rectR, ureterAt, latG, meshRaycast
 };
-if (SITE) window.__sim.resultsText = resultsText; // the review site has no other cases and no hand control to check
-else Object.assign(window.__sim, { fakeHand, htIngest, calibFinish, calBuild, camFillPickers, FB, fbSero, EC, CY, cySurf, cyBed, LS, lsAmpPt, lsCanal, SC, scPath, scWall, AXS, AXQ, AXV, axWhat, axName, axSides, axV, axGo, axPickAt });
+if (SITE) window.__sim.resultsText = resultsText; // the review site has no hand control to check, and of the cases only what follows
+else Object.assign(window.__sim, { fakeHand, htIngest, calibFinish, calBuild, camFillPickers, FB, fbSero, EC, CY, cySurf, cyBed });
+if (CASES.anat) Object.assign(window.__sim, { LS, lsAmpPt, lsCanal, SC, scPath, scWall, AXS, AXQ, AXV, axWhat, axName, axSides, axV, axGo, axPickAt }); // a page with the anatomy case: that case, and the two files it draws with

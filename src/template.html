@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!--@main--><title>MIGS Simulator</title><!--@/main--><!--@review--><title>laparoscape: total laparoscopic hysterectomy (review)</title>
+<!--@main--><title>MIGS Simulator</title><!--@/main--><!--@review--><title>laparoscape: total laparoscopic hysterectomy and pelvic anatomy (review)</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="A browser rehearsal of the total laparoscopic hysterectomy, step by step. An early educational prototype shared for review."><!--@/review--><!--@lab--><title>MIGS Simulator lab: retroperitoneal ureter dissection</title>
+<meta name="description" content="A browser rehearsal of the total laparoscopic hysterectomy, step by step, and the pelvic anatomy to tour, find and name. An early educational prototype shared for review."><!--@/review--><!--@lab--><title>MIGS Simulator lab: retroperitoneal ureter dissection</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="A free-play physics lab: a right retroperitoneal ureter dissection on tissue that tents, parts and bleeds. An early educational prototype."><!--@/lab-->
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -186,7 +186,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .choices .ok{border-color:var(--ok);color:var(--ok)}.choices .no{border-color:var(--crit);color:#ffb3b0}.choices .dim{opacity:.45}
 .checklist li.miss i{background:var(--warn);border-color:var(--warn)}
 </style>
-<!--@main--><style>
+<!--@anat--><style>
 /* the anatomy case: nothing is operated on, so the instrument tray, the energy record and the depth controls are put away */
 .anat .tools,.anat .mousepanel,.anat .handpanel,.anat .metrics,.anat #btnHands,.anat .hud.tl,.anat .hud.tr .hudline:nth-child(n+2){display:none}
 .anat .stepcard ol{list-style:none;padding-left:0}
@@ -194,7 +194,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .axmap{display:none}.anat .axmap{display:flex;gap:12px;align-items:center}
 .axmap canvas{flex:none;width:168px;height:112px;border-radius:8px;border:1px solid var(--line);background:#0a0f12}
 .axmap p{margin:0;max-width:25ch;color:var(--muted);font-size:12.5px}.axmap b{display:block;font:600 12px var(--body);letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px}
-</style><!--@/main-->
+</style><!--@/anat-->
 <!--@review--><style>
 /* the review site: its own name, a welcome sheet, and a signature */
 .brand h1{text-transform:none;letter-spacing:.02em}
@@ -291,30 +291,30 @@ input[type=range]{width:100%;accent-color:var(--accent)}
             <div class="cases" id="caseList" role="radiogroup" aria-label="Choose a case"></div>
             <p class="notice" id="touchNote" hidden>This needs a computer with a keyboard and a mouse or trackpad. It will not work properly on a phone or a tablet.</p>
             <h2 id="caseTitle"></h2>
-            <p class="lead">A rehearsal of the operation in your browser, step by step, built for learners. Please play it through once and tell me what you would change before it goes to them.</p>
+            <p class="lead">Two things built for learners, to play in your browser: a rehearsal of the total laparoscopic hysterectomy, step by step, and the pelvic anatomy to tour, find and name. Choose one above. Please play each through once and tell me what you would change before they go to learners.</p>
             <p class="sub" id="caseSub"></p>
             <div id="caseBrief"></div>
             <div id="caseOpts"></div>
-            <div class="cta"><button type="button" class="primary" id="btnBegin">Begin</button><span class="fine" style="margin:0">Allow about 20 minutes the first time. A mouse is recommended; a trackpad also works.</span></div>
+            <div class="cta"><button type="button" class="primary" id="btnBegin">Begin</button><span class="fine" style="margin:0">Allow about 20 minutes for the hysterectomy the first time. A mouse is recommended; a trackpad also works.</span></div>
             <div id="helpCase" hidden><h3>Controls</h3><ul class="keys" id="helpKeys"></ul></div>
             <div id="helpStd">
             <h3>Controls</h3>
             <ul class="keys">
-              <li><b>Move</b><span>Swings the selected instrument about its port</span></li>
-              <li><b>Wheel</b><span>Slides it in and out along its shaft (two fingers on a trackpad). It works only where its tip touches tissue.</span></li>
+              <li><b>Move</b><span>Points the selected instrument: its tip follows the tissue under the pointer</span></li>
+              <li><b>Wheel</b><span>Moves the scope in and out (two fingers on a trackpad)</span></li>
               <li><b>Click, hold</b><span>Grasp, seal, cut with the hook, aspirate, place a bite</span></li>
               <li><b>Right-click or C</b><span>Fires the bipolar cut blade</span></li>
               <li><b>Space or X</b><span>Switch hands; the other holds its position</span></li>
-              <li><b>Esc</b><span>Frees the cursor for the panels. Click the picture to take the instruments again.</span></li>
               <li><b id="keyNums">1 to 5</b><span>Change the selected hand's instrument</span></li>
               <li><b>W A S D, Q E</b><span>Uterine manipulator: tilt, deviate, push cephalad</span></li>
               <li><b>+ and &minus;, arrows</b><span>Advance and aim the scope</span></li>
-              <li><b>Auto depth</b><span>A switch in the panel on the right: the tip follows the tissue and the wheel moves the scope. It starts off.</span></li>
+              <li><b>Auto depth</b><span>A switch in the panel on the right, and it starts on. Off, depth is yours: the wheel slides the instrument in and out along its shaft.</span></li>
+              <li><b>Esc</b><span>With Auto depth off: frees the cursor for the panels. Click the picture to take the instruments again.</span></li>
             </ul>
             </div>
             <h3>What I would like to know</h3>
             <ol class="asks">__ASKS__</ol>
-            <p>Send your thoughts to <a href="mailto:__EMAIL__?subject=laparoscape%20__LABELQ__%20feedback">__EMAIL__</a>. The step number at the top of the right-hand panel (Step 8 of 21) tells me where you were. At the end of the case, <b>Copy my results</b> puts these questions and your score, timings and event log on the clipboard to paste into the email.</p>
+            <p>Send your thoughts to <a href="mailto:__EMAIL__?subject=laparoscape%20__LABELQ__%20feedback">__EMAIL__</a>. The step number at the top of the right-hand panel (Step 8 of 21) tells me where you were. At the end of the hysterectomy, or of an anatomy test, <b>Copy my results</b> puts these questions and your results on the clipboard to paste into the email.</p>
             <p class="fine">An early educational prototype with simplified anatomy and tissue behaviour. It has not been validated, it is not an assessment, and it is not for patient care. Nothing you do in it is recorded or sent anywhere.</p>
             <p class="by">__BY__</p>
           </div>
@@ -389,7 +389,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
             <h3>Event log</h3><ul class="log" id="dbLog"></ul>
             <div class="cta"><button type="button" class="primary" id="dbRestart">Run the case again</button><!--@review--><button type="button" class="ghost" id="dbCopy">Copy my results</button><!--@/review--><button type="button" class="ghost" id="dbClose">Look at the field</button><!--@review--><span id="dbCopied" role="status" aria-live="polite"></span><!--@/review--></div><!--@review-->
             <h3>Before you go</h3>
-            <p><b>Copy my results</b> puts these questions and your score, timings and event log on the clipboard. Paste it into an email to <a href="mailto:__EMAIL__?subject=laparoscape%20__LABELQ__%20feedback">__EMAIL__</a> and answer what you can.</p>
+            <p><b>Copy my results</b> puts these questions and your results on the clipboard. Paste it into an email to <a href="mailto:__EMAIL__?subject=laparoscape%20__LABELQ__%20feedback">__EMAIL__</a> and answer what you can.</p>
             <ol class="asks">__ASKS__</ol><!--@/review-->
             <p class="fine">The score is a training aid built from this simulator's own rules, not a validated competency measure.</p>
           </div>
@@ -421,7 +421,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
           <div class="grp" id="insts"></div>
           <p class="tray-note" id="trayNote"></p>
         </div>
-<!--@main-->        <div class="axmap"><canvas id="axMap" width="168" height="112" role="img" aria-label="Map of the pelvis as seen from the port, with a frame round what the picture now shows"></canvas><p><b>Where the scope is looking.</b> The pelvis from the port: her right is on the right. The frame is what the picture shows now.</p></div><!--@/main-->
+<!--@anat-->        <div class="axmap"><canvas id="axMap" width="168" height="112" role="img" aria-label="Map of the pelvis as seen from the port, with a frame round what the picture now shows"></canvas><p><b>Where the scope is looking.</b> The pelvis from the port: her right is on the right. The frame is what the picture shows now.</p></div><!--@/anat-->
       </div>
     </section>
     <aside class="side" id="side">
@@ -438,7 +438,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       </section>
       <section class="block mousepanel">
         <h3>Depth and mouse</h3>
-        <!--@main--><p class="ht-status" id="msNote">Mouse: move to swing the instrument about its port, wheel to slide it in and out. Hands: with two cameras, push forward to go in; with one camera the tip follows the tissue.</p><!--@/main--><!--@review--><p class="ht-status" id="msNote">Move to swing the instrument about its port, wheel to slide it in and out. With Auto depth on, the tip follows the tissue under the pointer and the wheel moves the scope.</p><!--@/review--><!--@lab--><p class="ht-status" id="msNote">Move to swing the instrument about its port, wheel to slide it in and out.</p><!--@/lab-->
+        <!--@main--><p class="ht-status" id="msNote">Mouse: move to swing the instrument about its port, wheel to slide it in and out. Hands: with two cameras, push forward to go in; with one camera the tip follows the tissue.</p><!--@/main--><!--@review--><p class="ht-status" id="msNote">The tip follows the tissue under the pointer, and the wheel moves the scope. With Auto depth off, the instrument swings about its port and the wheel slides it in and out.</p><!--@/review--><!--@lab--><p class="ht-status" id="msNote">Move to swing the instrument about its port, wheel to slide it in and out.</p><!--@/lab-->
         <div class="btnrow">
           <button type="button" class="tog" id="btnAuto" title="Mouse only: the tip follows the tissue under the pointer and the wheel moves the scope.">Auto depth</button>
           <button type="button" class="tog" id="btnFulcrum" title="The tip moves opposite to the mouse, as it does with a real laparoscopic handle outside the abdomen. Mouse only.">Fulcrum effect</button>

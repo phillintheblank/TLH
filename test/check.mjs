@@ -17,19 +17,19 @@ for (const [name, rel] of [['docs', '../docs/index.html'], ['review', '../dist/l
   if (miss.length) { console.log(name + ': no element with id ' + miss.join(', ')); bad = true; } else console.log(name + ': every id the script uses is in the page');
   if (/mediapipe|getUserMedia|hand_landmarker/.test(html)) { console.log(name + ': hand-control code is in the page'); bad = true; }
 }
-// The simulator, the review site and the lab are built from shared files, and work on one must be seen to leave the
-// others alone. Until the simulator or the review site is next changed on purpose, their pages must come out of the
-// build exactly as they did at Build 1.9, by their checksums. When either is changed on purpose, freeze it first and
-// update this.
-// Builds 1.1 to 1.9 changed shared files, so the review site's page as built is no longer Review 1.0 as published at
-// laparoscape.com (that page's checksum was 9e4aeee5960dfeb2f601af89676efb3dcabc6891b67da8f36658f02c1e9c8002). The
-// site itself has not been changed: it carries Review 1.0 until the next review round is published.
-const SIM_SHA = '2eabc348e977f752b2edc1cb24d71499547d7b8f8d651ee987337903af31f915', REVIEW_SHA = '347ec26db6bdb89bbd6f75343fd42ab3bcddc337688f3a7390004e8a1ec0018f';
+// This branch is the source of Review 1.9, the review round published at laparoscape.com from Build 1.9: the hysterectomy
+// and the pelvic anatomy case, mouse only, with Auto depth on to start and a 5 mm umbilical scope in the hysterectomy's
+// description. Only the review site's page is built to be published from here. docs/ is Build 1.9 as it was published and
+// is not rebuilt on this branch: a build here writes it differently (the scope's size, and the lines that let a site carry
+// the anatomy case and start in Auto depth), so after `npm run build` the simulator's and the lab's pages are put back
+// (`git checkout HEAD -- docs/index.html docs/lab/index.html`). The review site's page must come out of the build as it
+// was published, by its checksum.
+const SIM_SHA = '2eabc348e977f752b2edc1cb24d71499547d7b8f8d651ee987337903af31f915', REVIEW_SHA = 'faf3e064814f9d124876b0fc910c6be0d4fc168e0c0aa01c95f201db9cb3494e';
 const rd = rel => fs.readFileSync(new URL(rel, import.meta.url), 'utf8'), sum = rel => createHash('sha256').update(fs.readFileSync(new URL(rel, import.meta.url))).digest('hex');
 const sim = sum('../docs/index.html');
 console.log(sim === SIM_SHA ? 'docs: the simulator\'s page is Build 1.9 as published' : 'docs: the simulator\'s page differs from Build 1.9 as published (' + sim + ')'); if (sim !== SIM_SHA) bad = true;
 const sha = sum('../dist/laparoscape/index.html');
-console.log(sha === REVIEW_SHA ? 'review: the page is as it was built at Build 1.9' : 'review: the page differs from the one built at Build 1.9 (' + sha + ')'); if (sha !== REVIEW_SHA) bad = true;
+console.log(sha === REVIEW_SHA ? 'review: the page is Review 1.9 as published' : 'review: the page differs from Review 1.9 as published (' + sha + ')'); if (sha !== REVIEW_SHA) bad = true;
 // Builds 1.0 to 1.8 stay as they were frozen, under docs/v1.0/, docs/v1.1/, docs/v1.2/, docs/v1.3/, docs/v1.4/, docs/v1.5/, docs/v1.6/, docs/v1.7/ and docs/v1.8/.
 const V10_SHA = '0df4e8902cccd2669f4ef33e3bdffca31ac9768d3ab127a2ab00d395858983a6', v10 = sum('../docs/v1.0/index.html');
 console.log(v10 === V10_SHA ? 'docs: Build 1.0 is kept as frozen in docs/v1.0/' : 'docs: docs/v1.0/ differs from Build 1.0 as frozen'); if (v10 !== V10_SHA) bad = true;

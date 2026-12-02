@@ -17,7 +17,7 @@ export default async function (page) {
   const before = await ev(() => { const s = window.__sim; return { picks: s.PICKS.length }; });
 
   // ---- the start sheet ----
-  await click('#caseList .case:nth-child(7)');
+  await click('#caseList .case:has-text("Pelvic anatomy")');
   let m = await sheet();
   ok('with Tour chosen the start sheet offers pathology to add to the pelvis: two boxes, Fibroids and Ovarian cysts, neither chosen, and the tour is the normal one of 56 stops', m.rows.length === 3 && m.rows[2].label === 'Pathology' && m.rows[2].b.join() === 'Fibroids,Ovarian cysts' && m.n === 56 && !m.drawn.length, { rows: m.rows.map(r => r.label), b: m.rows[2] && m.rows[2].b, n: m.n });
   await click('#caseOpts button:has-text("Find it")'); const find = await sheet();

@@ -22,7 +22,7 @@ export default async function (page) {
   const before = await ev(() => { const s = window.__sim; for (let i = 0; i < 10; i++) s.tick(0.033); return { picks: s.PICKS.length, ov: ['R', 'L'].map(k => s.AN.side[k].ovary.quaternion.toArray()) }; });
 
   // ---- the start sheet ----
-  await click('#caseList .case:nth-child(7)');
+  await click('#caseList .case:has-text("Pelvic anatomy")');
   await click('#caseOpts button:has-text("Ovarian cysts")'); let m = await sheet();
   ok('choosing Ovarian cysts on the start sheet brings a row of three, Simple cyst, Dermoid and Endometrioma, none of them chosen, each box saying what its kind is; the tour is still the normal one of 56 stops',
     m.rows.length === 4 && m.rows[2].label === 'Pathology' && m.rows[2].b.join() === 'Fibroids,Ovarian cysts*' && m.rows[3].label === 'Cysts' && m.rows[3].b.join() === 'Simple cyst,Dermoid,Endometrioma' && m.rows[3].tips.every(t => t.length > 20) && m.n === 56 && !m.drawn.length, { rows: m.rows.map(r => r.label), b: m.rows[3] && m.rows[3].b, n: m.n });

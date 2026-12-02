@@ -7,7 +7,7 @@ export default async function (page) {
   const ok = (name, pass, info) => console.log((pass ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : ''));
   await ev(() => { window.__simPause = true; });
   const T = dt => ev(n => { for (let i = 0; i < n; i++) window.__sim.tick(0.033); }, Math.ceil(dt / 0.033));
-  await page.click('#caseList .case:nth-child(7)'); await page.waitForTimeout(60);
+  await page.click('#caseList .case:has-text("Pelvic anatomy")'); await page.waitForTimeout(60);
   await page.click('#caseOpts button:has-text("Find it")'); await page.click('#caseOpts button:has-text("Both")');
   // ---- a fresh order each time ----
   let m = await ev(() => { const s = window.__sim, ids = () => s.STEPS.map(x => x.q.id), views = () => s.STEPS.map(x => x.q.v + ':' + x.q.t); s.AX.fixed = false; s.startCase(false); const a = ids(), va = views(); s.startCase(false); const b = ids();

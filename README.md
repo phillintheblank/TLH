@@ -28,8 +28,8 @@ exposure and glare, wet translucent tissue, and sealing, smoke and bleeding that
 **Try it:** https://phillintheblank.github.io/TLH/ (Chrome or Edge on a laptop or desktop; the camera needs the
 `https` address or `localhost`).
 
-**The review site:** https://laparoscape.com/ carries the hysterectomy alone, played with the mouse, for colleagues
-to review before it goes to learners. It is built from this repository (see [The review site](#the-review-site)).
+**The review site:** https://laparoscape.com/ carries the hysterectomy and the pelvic anatomy case as they were in
+Build 1.9, played with the mouse, for colleagues to review before they go to learners. It is built from this repository (see [The review site](#the-review-site)).
 
 **The lab:** https://phillintheblank.github.io/TLH/lab/ is a separate page for tissue that moves. Its first model
 is a free-play dissection of the right retroperitoneum to find the ureter (see [The lab](#the-lab)). The simulator
@@ -795,24 +795,26 @@ other six cases and hand control, plus the lab.
 
 ## The review site
 
-laparoscape.com is a second site built from the same source, for one purpose: to put the total hysterectomy in
-front of colleagues and collect what they would change. It lives in its own repository
+laparoscape.com is a second site built from the same source, for one purpose: to put the total hysterectomy and,
+since its second round, the pelvic anatomy case in front of colleagues and collect what they would change. It lives in its own repository
 (`laparoscape/laparoscape.github.io`), so work here does not change what reviewers see until a new round is
 published.
 
 | | This site | The review site |
 |---|---|---|
-| Name on the page | MIGS Simulator, Build 1.1 | laparoscape, Review 1.0 |
-| Cases | All seven | The total hysterectomy |
+| Name on the page | MIGS Simulator, with its build | laparoscape, Review 1.9 |
+| Cases | All seven | The total hysterectomy and the pelvic anatomy case, with the pathology its tour can add, as they were in Build 1.9 |
 | Control | Mouse or hand control | Mouse or trackpad. No hand control: no camera code, runtime or model in the site |
-| Start screen | Case list, the patient, both sets of controls | A welcome sheet: what it is, the patient, the controls, seven questions for the reviewer, where to send feedback |
-| Depth to start | Manual (the last setting is remembered) | Manual, with Auto depth offered |
+| Start screen | Case list, the patient, both sets of controls | A welcome sheet: the two cases to choose between, what it is, the patient or the case's own description, the controls, seven questions for the reviewer, where to send feedback |
+| Depth to start | Manual (the last setting is remembered) | Auto depth, with its switch there to turn it off (the reviewer's own setting is then remembered). Review 1.0 started in manual depth, and a setting saved in that round does not carry over |
 | Debrief | Score and record | The same, with **Copy my results** and the seven questions |
 | Search engines | Listed | Asked not to list it |
 
 - **Copy my results** puts plain text on the reviewer's clipboard: the seven questions with room to answer, then the
   score, the time played in each depth mode, the deductions, the safety and technique figures, the time on each
-  step, the event log, and the browser. Nothing is sent: the reviewer pastes it into an email.
+  step, the event log, and the browser. After an anatomy test it gives that test's results in place of an operation's
+  record: the summary, what to revise, the regions and the slowest. Nothing is sent: the reviewer pastes it into an
+  email.
 - **The questions** are on the welcome sheet, on the debrief and at the head of the copied text. They, the review's
   label, the feedback address and the name on the sheet are set in one place, at the top of `build.mjs`.
 - **A phone or a tablet** with no mouse or trackpad gets a notice that it needs a computer.
@@ -820,10 +822,34 @@ published.
   are kept in the browser's own storage.
 
 To publish a round: `npm run build`, copy everything in `dist/laparoscape/` into the review site's repository, commit
-and push. `dist/` is not kept in this repository.
+and push. `dist/` is not kept in this repository. The round before is kept in the review site's repository under its
+number (`v1.0/`), as this site keeps its builds.
 
-The review site's page is 273 KB against this site's 472 KB. Adding it took 90 lines of source (43 of them its own
-two files, the rest its welcome sheet in the template) and a test of 44 lines.
+**Review 1.9** (December 2026) is the second round, and this branch
+(`checkpoint/review-1.9-hysterectomy-and-anatomy`) is its source: Build 1.9 with what the round asked for. Build 2.0,
+whose changes to the hysterectomy were still to be adjusted when the round was asked for, is not in it.
+It carries the hysterectomy and the pelvic anatomy case as they were in Build 1.9, with the mouse only and Auto depth
+on to start, and the hysterectomy's description gives a 5 mm umbilical scope where it gave a 10 mm one (the anatomy
+case's description names no size). Review 1.0, the hysterectomy alone in the plain pelvis, is kept as it was published
+at laparoscape.com/v1.0/. What the round changed in Build 1.9's source: in `build.mjs`, which files the review page is
+made of, its label, and two things it now tells the page (that it carries the anatomy case, and that Auto depth starts
+on); a marker in the template, `<!--@anat-->`, for the two pieces of the page that the anatomy case needs (its styles
+and its map), which were marked as the simulator's alone; the welcome sheet's wording for two cases and for Auto
+depth; a line in `06z-cases.js` (which cases a site carries), two in `05-instruments.js` (how depth starts, and where
+that setting is kept), the lines of `09-main.js` that say what the tests are given, and the scope's size in
+`06a-hysterectomy.js`;
+**Copy my results** for a case that is not an operation, in `src/review/08-review.js`; and the tests (`review.mjs` for
+the round, and the four anatomy tests, which now find their case by its name and pass over the one check that needs an
+operation on the plain pelvis where the page has none). The review page also has the supracervical hysterectomy's and
+the sacrocolpopexy's files in it, unoffered and with everything of theirs hidden, because the anatomy case draws the
+vaginal wall and the rectovaginal space with the second, which is built on the first.
+Only the review site's page is built to be published from this branch. `docs/` here is Build 1.9 as it was
+published: after `npm run build` the simulator's and the lab's pages are put back
+(`git checkout HEAD -- docs/index.html docs/lab/index.html`).
+
+The review site's page was 273 KB at Review 1.0, against this site's 472 KB then. Adding it took 90 lines of source
+(43 of them its own two files, the rest its welcome sheet in the template) and a test of 44 lines. Review 1.9's page
+is 543 KB: it has the anatomy case, the pathology its tour can add, and the two files that case draws with.
 
 ## The lab
 
@@ -1149,8 +1175,9 @@ settings under its own names in the browser's storage, so it and the simulator d
 - Only the total hysterectomy has the anatomy case's pelvis. The supracervical hysterectomy, the sacrocolpopexy, the
   myomectomy, the salpingectomy and the cystectomy are still done in the plain one, so the two hysterectomies no
   longer look alike. The hysterectomy has no pathology: the fibroids and the cysts are still the tour's alone.
-- The review site still carries Review 1.0, the hysterectomy in the plain pelvis. Its page as the build now writes
-  it has the dressed pelvis and passes the hysterectomy's tests; it goes out only when a new review round is asked for.
+- The review site carries Review 1.9, built from this branch: the hysterectomy in the dressed pelvis and the anatomy
+  case, as they were in Build 1.9. The reviewers' seven questions are the first round's and were written for the
+  hysterectomy: two of them (the order of steps, the instruments) fit the anatomy case only loosely.
 - With the uterus held to one side, that side's tube and round ligament lie against the sidewall, and from that
   side's port the ridge of the external iliac artery stands in front of them: by hand, in depth, the instrument on
   that side meets the ridge first. On the plain pelvis the round ligament could be taken there. The operation does
@@ -1404,10 +1431,8 @@ its attachment; in `05-instruments.js` the great vessels' rule and an injury's t
 given. The review site's page and the lab's get the tube's end on the ovary, the leaves' vessels and the lower tube
 with their next builds; the review site's page gets the dressed pelvis with its next build, and the lab's carries
 that file without using it).
-So the review site's page as it now comes out of the build is no longer Review 1.0 byte for byte, and since Build
-1.9 it does not look like it either: it shows the hysterectomy in the dressed pelvis. laparoscape.com
-still carries Review 1.0 as published, the hysterectomy's tests pass on the new page, and it goes out only with the
-next review round. The lab's page in `docs/lab/` is likewise Lab 0.3 as it was published, built before those
+On this branch the review site's page as it comes out of the build is Review 1.9 as published at laparoscape.com,
+and the simulator's own page is not rebuilt (see [The review site](#the-review-site)). The lab's page in `docs/lab/` is likewise Lab 0.3 as it was published, built before those
 changes, and the next lab build will carry them. On a lab page built with the changes up to 1.9 the lab's
 play-through scores 100 and all 57 of its checks pass. With the changes of 1.5 and 1.6 one failed, the traction
 check (`lab.mjs`, *peritoneum pulled too far comes out of the jaws*): the tube's end was then held 2 cm off the
@@ -1572,9 +1597,11 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   hysterectomy the tube freed of its mesosalpinx leaves from rest and ends where it did.
 - `test/steps/realcam.mjs` loads the real camera and model pipeline against Chrome's fake camera (`LIVE=1 QUERY=q=low`).
 - `test/steps/review.mjs` checks the review site's page (run it, and any hysterectomy test, with
-  `ROOT=dist/laparoscape`): its name, the one case, no hand control, manual depth to start, the welcome sheet's
-  questions and address, what Copy my results puts on the clipboard, and that the page asks for nothing but its own
-  files and its typefaces.
+  `ROOT=dist/laparoscape`): its name, the two cases and no other, no hand control, Auto depth on to start (and not
+  undone by a setting saved in the round before), the 5 mm scope in the hysterectomy's description, the welcome
+  sheet's questions and address, what Copy my results puts on the clipboard after the hysterectomy and after an
+  anatomy test, and that the page asks for nothing but its own files and its typefaces. The anatomy case's own tests
+  (`anat.mjs`, `anatquiz.mjs`, `fib.mjs`, `ovcyst.mjs`) run against the review page the same way.
 - `test/steps/lab.mjs` checks the lab (run the lab's tests with `PAGE=lab/`): its page; that with the pulse and
   peristalsis stopped nothing moves at all, how far each of them moves the peritoneum and that it moves nowhere
   else, and the time the physics takes; the web at rest, with no node of it outside the peritoneum; how far a tent
