@@ -28,8 +28,8 @@ exposure and glare, wet translucent tissue, and sealing, smoke and bleeding that
 **Try it:** https://phillintheblank.github.io/TLH/ (Chrome or Edge on a laptop or desktop; the camera needs the
 `https` address or `localhost`).
 
-**The review site:** https://laparoscape.com/ carries the hysterectomy alone, played with the mouse, for colleagues
-to review before it goes to learners. It is built from this repository (see [The review site](#the-review-site)).
+**The review site:** https://laparoscape.com/ carries the hysterectomy and the pelvic anatomy case as they were in
+Build 1.9, played with the mouse, for colleagues to review before they go to learners. It is built from this repository (see [The review site](#the-review-site)).
 
 **The lab:** https://phillintheblank.github.io/TLH/lab/ is a separate page for tissue that moves. Its first model
 is a free-play dissection of the right retroperitoneum to find the ureter (see [The lab](#the-lab)). The simulator
@@ -714,6 +714,7 @@ the jaws and energy needs contact. There are three ways to drive it.
 
 | Build | Added | Removed | Play it |
 |---|---|---|---|
+| Review 1.9 | **A second review round on laparoscape.com,** asked for from Build 1.9 while Build 2.0's changes were still to be adjusted: the total hysterectomy and the pelvic anatomy case as they were in that build, with the mouse only. **The pelvic anatomy case on the review site**, with the pathology its tour can add, beside the hysterectomy, and the two offered on the welcome sheet. **Auto depth on to start**, with its switch there to turn it off; a setting saved in the first round does not undo it. **A 5 mm umbilical scope** in the hysterectomy's description. **Copy my results** after an anatomy test. Review 1.0 kept at `laparoscape.com/v1.0/`. Built from its own branch off Build 1.9 (`checkpoint/review-1.9-hysterectomy-and-anatomy`), not from this one: see *The review site*. The simulator's page here is not changed | From the review site: the hysterectomy in the plain pelvis, as Review 1.0 had it; manual depth as the start; the 10 mm umbilical scope; the welcome sheet's wording for one case | https://laparoscape.com/ |
 | 2.0 | **A colleague's review of the total hysterectomy.** Build 1.9 was shown to a second surgeon, and this build is her comments. **A positioning guide:** at each step a transparent outline of the uterus shows where the step wants it, the pad and the slider show where to put the manipulator, and the step's prompts wait until the uterus is there; a button (*Position guide*, or `U`) turns it off. It is the step engine's, so every operation with a manipulator has it. **The uterosacral ligaments under their peritoneum:** in the dressed pelvis each raises a ridge of peritoneum that slopes away to the pelvic sidewall on its lateral side and into the cul-de-sac on its medial side, where 1.9 showed the ligament as a cord with a sheet hung from it; in the anatomy tour a ridge opens with its sidewall's window, so the ligament is still seen bare there; blood in the cul-de-sac lies beside the ridges and not under them. **The other hand:** its grasper has to hold the tube up for the mesosalpinx, retract the cut end of the round ligament toward the midline for the leaves of the broad ligament, and lift the cut edge of the bladder flap for the bladder; each is prompted, and the step's work is refused until it is held. **The mesosalpinx in four bites,** the first its most distal part, between the fimbriae and the ovary, and a seal or a cut that is not on the next bite refused. **The utero-ovarian ligament in three burns** (toward the uterus, toward the ovary, between the two), cut through the middle one, as the uterine vessels are. **The bladder from lateral to medial.** **Wording:** *vermiculation* for the ureter's movement; contained morcellation recommended if the uterus cannot be removed intact; venous bleeding that may show itself at low pressure; cystoscopy an individualized decision. The steps are shared, so the supracervical hysterectomy has the same changes in its upper steps and its bladder, and the salpingectomy for an ectopic takes its mesosalpinx in four bites under a tube that must be held. The right uterosacral ridge and the sheet beside it are wound so that their normals point out, as the left ones' do (a strip of tissue can now be wound either way): nearer the scope than about 6 cm the right one stood in its own shadow. Checks added to `tlh.mjs` (the guide, the three holds, four bites and their order, three burns, lateral to medial, the wording, blood beside the folds), `drape.mjs` (the ridge over each ligament, a click on its crest and on each slope, its feet), `ect.mjs` and `lsh.mjs` (the shared steps as they now are); the players in `flow.mjs` position the uterus, take hold and carry. The sacrocolpopexy, the myomectomy and the cystectomy are as they were but for the guide; the lab and the review site are as they were. Build 1.9's page kept under `/v1.9/` | From the hysterectomy: the mesosalpinx in two bites with nothing held; the single seal on the utero-ovarian ligament; the bladder taken from near the midline out to the pillar, at an edge that nothing lifted, and the grasper as the second instrument offered for the sweep (it is in the other hand now, and the suction tip is offered); the word *peristalsis*; the pearl that uncontained morcellation is never done; the statement that venous bleeding shows itself at 8 mmHg; cystoscopy *according to institutional practice*. From the dressed pelvis: the uterosacral ligament seen bare with a sheet of peritoneum hung from it down to the floor, and the pool of blood fitted to a floor without the folds, which let blood lie under them. From the salpingectomy: the lifted tube as a line on the checklist (it is now a hold, which the mesosalpinx and the isthmus wait for), and its two rates of bleeding for two bites. From the code: the uterine vessels' own step and table (one builder and one table now make the three burns for both pedicles), the places, title, text and pearl of the hysterectomy's bladder step inside the shared builder (each case's step sets its own), and the blade's own tolerance for which bite of mesosalpinx it is on (the step's is the only one). From the tests: the checks of two bites, of one seal and of the bladder's old order, replaced by the new ones; the survey's checks of how much ureter shows with the uterus in the midline (they are now made where the step puts the uterus, where more of the right ureter is already in view) | https://phillintheblank.github.io/TLH/ |
 | 1.9 | **The total hysterectomy in the pelvic anatomy case's pelvis,** asked for by a surgeon after he looked at 1.8: the hysterectomy to look the same as the anatomy case, without the pathology, and the review site left as it is. The pelvis that the anatomy case draws (sidewalls with the iliac vessels, the ureters and the nerves under their peritoneum, the folds of the front wall, the uterosacral folds and the pouch behind the cervix, the sigmoid over the left brim on its mesocolon, the promontory, the bowel above the brim, and the leaves of the broad ligament attached to the sidewall in one place) is now a file every page shares, `04b-retro.js`, and a case asks for it with one word, `dressed`. The anatomy case and the hysterectomy do. In the operation there is one ureter on each side, under the peritoneum, and it is the one that is identified, marked, measured from and injured; energy on the peritoneum over a great vessel is a vascular injury; the lift that shows the left ureter draws the sigmoid aside with the ovary; the sheet below the posterior leaf's foot is opened by the leaf's last bite; and the peritoneum on the back of the vagina stays and closes with the cuff. Leaving the tour at a stop where a sidewall is open no longer leaves it open in the next case. The dressed pelvis has twice as much to point at, so a line of sight is now tried against a large mesh a run of triangles at a time, in every case: the same hits in about a sixth of the time, and the hysterectomy's update is quicker in the dressed pelvis than it was in the plain one. Checks added to `tlh.mjs` (the pelvis at the start, the left ureter under the sigmoid, the posterior leaf's foot, the back of the vagina through the cuff's closure), `drape.mjs` (the hysterectomy's cords and ridges, a click on its ureter), `hazards.mjs` (energy over the external iliac artery) and `anat.mjs` (leaving the tour for either kind of pelvis). The other five operations, the lab and the review site are as they were. Build 1.8's page kept under `/v1.8/` | From the hysterectomy: the plain pelvis (bare sidewalls with one ridge for the iliac vessels and one for the ureter, a rectosigmoid in the midline, no folds behind the cervix), which the other five operations keep. From the anatomy case's file: all that draws the pelvis, moved to the shared file, and with the move what the two had twice: the anatomy case's own formula for the ureter's peristalsis, its own name for a pick on a ureter (`ur`; on either pelvis it is now `ureter`), its own drawing of the lateral roof of the broad ligament laid over the shared one (the shared leaf now asks where it is attached as it is drawn), its own names for nine structures the operations name too, a view option that lifted an ovary, which no view used, and the fibroids' and cysts' meshes on the pelvis's own list of what can be pointed at (they are on a list of their own, which only the anatomy case shows). From the hysterectomy: the places to mark a ureter as fractions of the plain ureter's length (they are now distances along the pelvis, which hold for either course). From the tests: the check that the ovary's lift shows twice as much of the ureter (in this pelvis more of the ureter is seen before the lift; the check is now that the lift uncovers more), the anatomy test's check that choosing the hysterectomy leaves nothing of the anatomy case's pelvis (it now checks that an operation on the plain pelvis does, and that the hysterectomy shows it whole), the sacrocolpopexy test's return to the total hysterectomy to see the sigmoid put back (it now returns to the supracervical hysterectomy, on the same plain pelvis), and the two-camera test's search along a curve of the tube that has not been filled since Build 1.7 | https://phillintheblank.github.io/TLH/v1.9/ |
 | 1.8 | **Five corrections by a surgeon after he looked at 1.7.** The **cardinal ligament** is drawn from the side of the cervix to the sidewall and marked in its cervical part, between the cervix and the ureter, after the literature was read (PubMed; the sources are under *Cases*). A **broad ligament stays attached to the sidewall** in one place however the uterus is held: stretched by a uterus held to the other side it runs straight to that attachment, and it no longer comes off the wall toward the brim. The **sigmoid gives way** toward the midline when the left ovary is carried there, so the left infundibulopelvic ligament no longer runs through it; with the uterus in the middle it lies where it did. The **tube is carried lower**, on 1.1 to 1.6 cm of mesosalpinx under its proximal and middle parts where there was up to 2.35 cm, in every case; its fimbriated end lies on the ovary as before. The **pedunculated fibroid's stalk** is 4.5 mm long, from 8, and does not stretch. The mesosalpinx's mark moved nearer the tube. Checks added to `adnexa.mjs` (the leaf's attachment, the height of the mesosalpinx, the sigmoid), to `drape.mjs` (the cardinal ligament) and to `fib.mjs` (the stalk). Build 1.7's page kept under `/v1.7/` | From the pelvis: the stretched leaf carried on in its own plane to the wall, which took it off the external iliac vessels and up past the brim; the cardinal ligament's web beginning a third of the way out from the uterus, and its mark at the sidewall; the left infundibulopelvic ligament running through the sigmoid when the uterus was held to the right; the tube's middle held 2.3 cm above the utero-ovarian ligament, and a stiff end set beyond the ovary's lateral pole; the fibroid's 8 mm stalk, whose length was out by up to 1.7 cm while the fibroid followed the uterus. In the code: the marching of each row of the leaf out to the wall (`axOff`); the fixed 82% of the mesosalpinx's height at which the hysterectomy took its bites (now 4 mm from the tube, whatever the height); the hanging fibroid's own measure of how deep it lies in the uterus (it now uses the cysts') | https://phillintheblank.github.io/TLH/v1.8/ |
@@ -745,7 +746,7 @@ Each build's source is kept on a `checkpoint/…` branch (`checkpoint/v0.1-hands
 `checkpoint/v0.3a-depth`, `checkpoint/v0.3b-handdepth`, `checkpoint/v0.3c-assist`, `checkpoint/v0.4-twocam`,
 `checkpoint/v0.5-myomectomy`, `checkpoint/v0.6-ectopic`, `checkpoint/v0.7-cystectomy`,
 `checkpoint/v0.8-sacrocolpopexy`, `checkpoint/v0.9-tlh-order`, `checkpoint/v0.10-tlh-corrections`, `checkpoint/v1.0-tlh-review`,
-`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/v1.3-surface-and-bowel`, `checkpoint/v1.4-fibroids`, `checkpoint/v1.5-ovarian-cysts`, `checkpoint/v1.6-draped-peritoneum`, `checkpoint/v1.7-leaves-and-tube`, `checkpoint/v1.8-attachments-and-sigmoid`, `checkpoint/v1.9-hysterectomy-in-the-anatomy-pelvis`, `checkpoint/v2.0-colleague-review`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
+`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/v1.3-surface-and-bowel`, `checkpoint/v1.4-fibroids`, `checkpoint/v1.5-ovarian-cysts`, `checkpoint/v1.6-draped-peritoneum`, `checkpoint/v1.7-leaves-and-tube`, `checkpoint/v1.8-attachments-and-sigmoid`, `checkpoint/v1.9-hysterectomy-in-the-anatomy-pelvis`, `checkpoint/v2.0-colleague-review`, `checkpoint/review-1.9-hysterectomy-and-anatomy`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
 (the lab's under `docs/lab/`).
 
 Each build removes what it replaces. Size is tracked, with no target. Builds 0.5 to 0.7 each grew by a whole case
@@ -863,24 +864,26 @@ other six cases and hand control, plus the lab.
 
 ## The review site
 
-laparoscape.com is a second site built from the same source, for one purpose: to put the total hysterectomy in
-front of colleagues and collect what they would change. It lives in its own repository
+laparoscape.com is a second site built from the same source, for one purpose: to put the total hysterectomy and,
+since its second round, the pelvic anatomy case in front of colleagues and collect what they would change. It lives in its own repository
 (`laparoscape/laparoscape.github.io`), so work here does not change what reviewers see until a new round is
 published.
 
 | | This site | The review site |
 |---|---|---|
-| Name on the page | MIGS Simulator, Build 1.1 | laparoscape, Review 1.0 |
-| Cases | All seven | The total hysterectomy |
+| Name on the page | MIGS Simulator, with its build | laparoscape, Review 1.9 |
+| Cases | All seven | The total hysterectomy and the pelvic anatomy case, with the pathology its tour can add, as they were in Build 1.9 |
 | Control | Mouse or hand control | Mouse or trackpad. No hand control: no camera code, runtime or model in the site |
-| Start screen | Case list, the patient, both sets of controls | A welcome sheet: what it is, the patient, the controls, seven questions for the reviewer, where to send feedback |
-| Depth to start | Manual (the last setting is remembered) | Manual, with Auto depth offered |
+| Start screen | Case list, the patient, both sets of controls | A welcome sheet: the two cases to choose between, what it is, the patient or the case's own description, the controls, seven questions for the reviewer, where to send feedback |
+| Depth to start | Manual (the last setting is remembered) | Auto depth, with its switch there to turn it off (the reviewer's own setting is then remembered). Review 1.0 started in manual depth, and a setting saved in that round does not carry over |
 | Debrief | Score and record | The same, with **Copy my results** and the seven questions |
 | Search engines | Listed | Asked not to list it |
 
 - **Copy my results** puts plain text on the reviewer's clipboard: the seven questions with room to answer, then the
   score, the time played in each depth mode, the deductions, the safety and technique figures, the time on each
-  step, the event log, and the browser. Nothing is sent: the reviewer pastes it into an email.
+  step, the event log, and the browser. After an anatomy test it gives that test's results in place of an operation's
+  record: the summary, what to revise, the regions and the slowest. Nothing is sent: the reviewer pastes it into an
+  email.
 - **The questions** are on the welcome sheet, on the debrief and at the head of the copied text. They, the review's
   label, the feedback address and the name on the sheet are set in one place, at the top of `build.mjs`.
 - **A phone or a tablet** with no mouse or trackpad gets a notice that it needs a computer.
@@ -888,10 +891,35 @@ published.
   are kept in the browser's own storage.
 
 To publish a round: `npm run build`, copy everything in `dist/laparoscape/` into the review site's repository, commit
-and push. `dist/` is not kept in this repository.
+and push. `dist/` is not kept in this repository. The round before is kept in the review site's repository under its
+number (`v1.0/`), as this site keeps its builds.
 
-The review site's page is 273 KB against this site's 472 KB. Adding it took 90 lines of source (43 of them its own
-two files, the rest its welcome sheet in the template) and a test of 44 lines.
+**Review 1.9** (December 2026) is the round now on laparoscape.com. It was not built from this branch. It was asked
+for from Build 1.9 while Build 2.0's changes to the hysterectomy were still to be adjusted, and its source is the
+branch `checkpoint/review-1.9-hysterectomy-and-anatomy`: Build 1.9 with what the round asked for.
+It carries the hysterectomy and the pelvic anatomy case as they were in Build 1.9, with the mouse only and Auto depth
+on to start, and the hysterectomy's description gives a 5 mm umbilical scope where it gave a 10 mm one (the anatomy
+case's description names no size). Review 1.0, the hysterectomy alone in the plain pelvis, is kept as it was published
+at laparoscape.com/v1.0/. What the round changed in Build 1.9's source: in `build.mjs`, which files the review page is
+made of, its label, and two things it now tells the page (that it carries the anatomy case, and that Auto depth starts
+on); a marker in the template, `<!--@anat-->`, for the two pieces of the page that the anatomy case needs (its styles
+and its map), which were marked as the simulator's alone; the welcome sheet's wording for two cases and for Auto
+depth; a line in `06z-cases.js` (which cases a site carries), two in `05-instruments.js` (how depth starts, and where
+that setting is kept), the lines of `09-main.js` that say what the tests are given, and the scope's size in
+`06a-hysterectomy.js`;
+**Copy my results** for a case that is not an operation, in `src/review/08-review.js`; and the tests (`review.mjs` for
+the round, and the four anatomy tests, which now find their case by its name and pass over the one check that needs an
+operation on the plain pelvis where the page has none). The review page also has the supracervical hysterectomy's and
+the sacrocolpopexy's files in it, unoffered and with everything of theirs hidden, because the anatomy case draws the
+vaginal wall and the rectovaginal space with the second, which is built on the first.
+None of that is on this branch yet. The review page that this branch builds (`dist/laparoscape/`) is still the
+hysterectomy alone from Build 2.0's source, starting in manual depth, and has not been published: before the next
+round is built from here, that branch's changes are to be brought over. The simulator's own case descriptions on this
+site still give a 10 mm umbilical scope.
+
+The review site's page was 273 KB at Review 1.0, against this site's 472 KB then. Adding it took 90 lines of source
+(43 of them its own two files, the rest its welcome sheet in the template) and a test of 44 lines. Review 1.9's page
+is 543 KB: it has the anatomy case, the pathology its tour can add, and the two files that case draws with.
 
 ## The lab
 
@@ -1232,8 +1260,11 @@ settings under its own names in the browser's storage, so it and the simulator d
 - Only the total hysterectomy has the anatomy case's pelvis. The supracervical hysterectomy, the sacrocolpopexy, the
   myomectomy, the salpingectomy and the cystectomy are still done in the plain one, so the two hysterectomies no
   longer look alike. The hysterectomy has no pathology: the fibroids and the cysts are still the tour's alone.
-- The review site still carries Review 1.0, the hysterectomy in the plain pelvis. Its page as the build now writes
-  it has the dressed pelvis and passes the hysterectomy's tests; it goes out only when a new review round is asked for.
+- The review site carries Review 1.9: the hysterectomy in the dressed pelvis and the anatomy case, as they were in
+  Build 1.9, built from that round's own branch (see [The review site](#the-review-site)). Nothing of Build 2.0 is on
+  it. The reviewers' seven questions are the first round's and were written for the hysterectomy: two of them (the
+  order of steps, the instruments) fit the anatomy case only loosely. This site's case descriptions still give a
+  10 mm umbilical scope, where the review site's now gives 5 mm.
 - With the uterus held to one side, that side's tube and round ligament lie against the sidewall, and from that
   side's port the ridge of the external iliac artery stands in front of them: by hand, in depth, the instrument on
   that side meets the ridge first. On the plain pelvis the round ligament could be taken there. The operation does
@@ -1513,10 +1544,10 @@ which structure a face of it is (`entAt`); in `06-steps.js` what the other hand 
 ovary, the leaves' vessels and the lower tube with their next builds; the review site's page gets the dressed
 pelvis, the guide and the two-handed steps with its next build, and the lab's carries the pelvis's file without
 using it. None of the lab's steps asks for a position, so neither the guide nor its button ever shows there).
-So the review site's page as it now comes out of the build is no longer Review 1.0 byte for byte, and since Build
-1.9 it does not look like it either: it shows the hysterectomy in the dressed pelvis. laparoscape.com
-still carries Review 1.0 as published, the hysterectomy's tests pass on the new page, and it goes out only with the
-next review round. The lab's page in `docs/lab/` is likewise Lab 0.3 as it was published, built before those
+So the review site's page as it comes out of this branch's build is not what laparoscape.com carries. The site
+carries Review 1.9, built from that round's own branch off Build 1.9 (see [The review site](#the-review-site)); the
+page this branch builds for it, the hysterectomy alone from Build 2.0's source, passes the hysterectomy's tests and
+has not been published. The lab's page in `docs/lab/` is likewise Lab 0.3 as it was published, built before those
 changes, and the next lab build will carry them. On a lab page built with the changes up to 2.0 the lab's
 play-through scores 100 and all 57 of its checks pass. With the changes of 1.5 and 1.6 one failed, the traction
 check (`lab.mjs`, *peritoneum pulled too far comes out of the jaws*): the tube's end was then held 2 cm off the

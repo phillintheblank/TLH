@@ -21,9 +21,9 @@ for (const [name, rel] of [['docs', '../docs/index.html'], ['review', '../dist/l
 // others alone. Until the simulator or the review site is next changed on purpose, their pages must come out of the
 // build exactly as they did at Build 2.0, by their checksums. When either is changed on purpose, freeze it first and
 // update this.
-// Builds 1.1 to 2.0 changed shared files, so the review site's page as built is no longer Review 1.0 as published at
-// laparoscape.com (that page's checksum was 9e4aeee5960dfeb2f601af89676efb3dcabc6891b67da8f36658f02c1e9c8002). The
-// site itself has not been changed: it carries Review 1.0 until the next review round is published.
+// laparoscape.com does not carry the review page built here (the hysterectomy alone from Build 2.0's source, unpublished).
+// It carries Review 1.9 (checksum faf3e064814f9d124876b0fc910c6be0d4fc168e0c0aa01c95f201db9cb3494e), built from that round's own branch
+// off Build 1.9, checkpoint/review-1.9-hysterectomy-and-anatomy, with Review 1.0 (9e4aeee5960dfeb2...) kept under its v1.0/.
 const SIM_SHA = '0e6bd0c69664f7275515d842ebd9df301e1cd092cf4c360b6cad661d06ac38a8', REVIEW_SHA = '9fda0daf9669b3989eb0a27c0e6dab02cff01a42b3d53e4661da4da158256405';
 const rd = rel => fs.readFileSync(new URL(rel, import.meta.url), 'utf8'), sum = rel => createHash('sha256').update(fs.readFileSync(new URL(rel, import.meta.url))).digest('hex');
 const sim = sum('../docs/index.html');
