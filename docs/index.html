@@ -112,6 +112,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 352px;min-height:0}
 .pad .n{top:4px;left:50%;transform:translateX(-50%)}.pad .s{bottom:4px;left:50%;transform:translateX(-50%)}
 .pad .w{left:5px;top:50%;transform:translateY(-140%)}.pad .e{right:5px;top:50%;transform:translateY(-140%)}
 #knob{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(67,198,192,.2);left:50%;top:50%;z-index:1}
+#knobTo{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2px dashed var(--accent);box-sizing:border-box;left:50%;top:50%}
+.pushwrap{position:relative;display:block}#pushTo{position:absolute;top:0;bottom:3px;width:0;margin-left:-1px;border-left:2px dashed var(--accent);pointer-events:none}
+.exporow{display:flex;flex-wrap:wrap;gap:6px}#btnPose{padding:3px 9px;font-size:12.5px}
 .manip-r{display:flex;flex-direction:column;justify-content:space-between;gap:6px;width:204px;min-width:0}
 .manip-r label{display:block;font-size:12.5px;color:var(--muted)}
 input[type=range]{width:100%;accent-color:var(--accent)}
@@ -306,11 +309,11 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       <div class="tray">
         <div class="manip" id="manip">
           <div class="pad" id="pad" tabindex="0" aria-label="Uterine manipulator: drag to tilt and deviate the uterus" title="Drag to tilt and deviate the uterus (W A S D)">
-            <span class="n">Antevert</span><span class="s">Retrovert</span><span class="w">Pt L</span><span class="e">Pt R</span><div id="knob"></div>
+            <span class="n">Antevert</span><span class="s">Retrovert</span><span class="w">Pt L</span><span class="e">Pt R</span><div id="knobTo" hidden></div><div id="knob"></div>
           </div>
           <div class="manip-r">
             <h3 id="manipNote">Uterine manipulator</h3>
-            <label for="push"><span id="pushNote">Push cup cephalad</span> <kbd>Q</kbd> <kbd>E</kbd><input type="range" id="push" min="0" max="100" value="0"></label>
+            <label for="push"><span id="pushNote">Push cup cephalad</span> <kbd>Q</kbd> <kbd>E</kbd><span class="pushwrap"><input type="range" id="push" min="0" max="100" value="0"><i id="pushTo" hidden></i></span></label>
             <div class="presets">
               <button type="button" class="mini" data-pose='{"yaw":0,"pitch":0.17,"push":0}'>Neutral</button>
               <button type="button" class="mini" data-pose='{"yaw":-0.5}'>Expose right</button>
@@ -338,7 +341,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
         <h2 id="stepTitle"></h2>
         <ol id="stepText"></ol>
         <div class="chips" id="stepChips"></div>
-        <button type="button" class="mini" id="btnExpo" hidden>Set this exposure for me</button>
+        <div class="exporow"><button type="button" class="mini" id="btnExpo" hidden>Set this exposure for me</button><button type="button" id="btnPose" class="tog" title="Shows where each step wants the uterus, as a transparent outline to match with the manipulator (U)" hidden>Position guide</button></div>
         <div class="prog"><div class="track"><i id="stepBar"></i></div><span id="stepProg"></span></div>
         <div class="choices" id="stepChoices"></div>
         <div class="btnrow"><button type="button" class="primary" id="stepBtn1" hidden></button><button type="button" class="primary" id="stepBtn2" hidden></button></div>
@@ -565,13 +568,16 @@ class Tube {
   uAt(vi) { return this.ua + ((this.ub - this.ua) * Math.floor(vi / (this.m + 1))) / (this.n - 1); }
 }
 
+// back: wound the other way. A strip laid out as the mirror image of its twin on the other side of the pelvis has its
+// normals pointing in where the twin's point out, and the light's shadows go by them: nearer the scope than about 6 cm
+// such a sheet stands in its own shadow.
 class Strip {
-  constructor(ns, nt, mat, uvS, uvT) {
+  constructor(ns, nt, mat, uvS, uvT, back) {
     this.ns = ns; this.nt = nt; const count = ns * nt;
     this.pos = new Float32Array(count * 3); this.col = new Float32Array(count * 3).fill(1); this.dry = new Float32Array(count);
     const uv = new Float32Array(count * 2), idx = [];
     for (let j = 0; j < nt; j++) for (let i = 0; i < ns; i++) { uv[(j * ns + i) * 2] = (i / (ns - 1)) * (uvS || 1); uv[(j * ns + i) * 2 + 1] = (j / (nt - 1)) * (uvT || 1); }
-    for (let j = 0; j < nt - 1; j++) for (let i = 0; i < ns - 1; i++) { const a = j * ns + i, b = a + 1, c = a + ns, d = c + 1; idx.push(a, b, c, b, d, c); }
+    for (let j = 0; j < nt - 1; j++) for (let i = 0; i < ns - 1; i++) { const a = j * ns + i, b = a + 1, c = a + ns, d = c + 1; if (back) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
@@ -1430,10 +1436,11 @@ class SideGeom {
     return out;
   }
   pull(p, st) {
-    const tube = p.curve === 'tube', arr = tube ? this.tubeCur : this[p.curve], rigid = tube && st && st.spec, wt = ui => (rigid ? 1 : Math.exp(-Math.pow((ui - p.u) / 0.2, 2)) * sstep(0, 0.1, ui) * (tube ? 1 : sstep(1, 0.9, ui))); // a tube cut free comes along whole
+    const tube = p.curve === 'tube', arr = tube ? this.tubeCur : this[p.curve], rigid = tube && st && st.spec, e = st && (p.curve === 'round' ? st.round : p.curve === 'ridge' ? st.uo : null), cut = e && e.cut ? e.uc : -1; // cut: where the ligament that is held has been divided. It is then two stumps, and only the one in the jaws goes with them
+    const wt = ui => (rigid ? 1 : cut >= 0 && (ui < cut) !== (p.u < cut) ? 0 : Math.exp(-Math.pow((ui - p.u) / 0.2, 2)) * sstep(0, 0.1, ui) * (tube ? 1 : sstep(1, 0.9, ui))); // a tube cut free comes along whole
     sampleArr(arr, p.u, p.nat); if (p.gp) p.nat.add(p.gp); // gp: where the jaws are, when that is off the curve (an ovary is held by its surface)
     for (let i = 0; i < NS; i++) arr[i].addScaledVector(p.off, wt(i / (NS - 1)));
-    if (p.curve === 'ridge') this.ovC.addScaledVector(p.off, Math.exp(-Math.pow((0.4 - p.u) / 0.2, 2)));
+    if (p.curve === 'ridge') this.ovC.addScaledVector(p.off, wt(0.4)); // the ovary, 0.4 of the way along it
     if (tube) for (let j = 0; j < this.held.length; j++) { const w = wt((TUBE_I0 + j) / (NS - 1)); this.limp[j].addScaledVector(p.off, w); this.held[j] = Math.max(this.held[j], w); }
   }
 }
@@ -1458,7 +1465,7 @@ function newSide(s, name) {
 }
 function freshState() { // what every case has; a case adds its own (CASE.state)
   return {
-    t: 0, running: false, ended: false, guided: true, labels: false,
+    t: 0, running: false, ended: false, guided: true, labels: false, posGuide: true, posOK: false, // posGuide: the positioning guide is on; posOK: the uterus has been brought to where this step wants it (see the step engine)
     pose: { yaw: 0, pitch: PITCH0, push: 0 }, poseGoal: { yaw: 0, pitch: PITCH0, push: 0 }, manipOut: false,
     flap: 0, flapGoal: 0, vufGk: 0,
     side: { R: newSide(1, 'R'), L: newSide(-1, 'L') },
@@ -1669,7 +1676,7 @@ const URETER = {}, WALL_BARE = !!(SITE && SITE.lab), tintOf = col => (u, c) => {
 // These are the plain pelvis's own. The dressed pelvis (04b-retro.js) draws its ureters and iliac vessels for itself and
 // turns these off; `course` is then the ureter's course as it lays it, and all that asks where a ureter is goes by that.
 function wallCords(on, course) { for (const k of ['R', 'L']) { const U = URETER[k]; U.tube.on = AN['iliac' + k].ia.mesh.visible = AN['iliac' + k].iv.mesh.visible = on; U.arr = on ? U.own : course(k); } }
-// A ureter as it is drawn, wherever it lies. A wave of peristalsis passes down it every 5.2 s, the two sides out of
+// A ureter as it is drawn, wherever it lies. It vermiculates: a wave passes down it every 5.2 s, the two sides out of
 // step; where energy has injured it, it is blanched.
 function ureterR(k, u, time) { const ph = ((time + URETER[k].phase) % 5.2) / 1.7; return 0.165 * (1 + 0.42 * Math.exp(-Math.pow((u - ph + 0.1) / 0.07, 2)) - 0.2 * Math.exp(-Math.pow((u - ph + 0.24) / 0.06, 2))); }
 const ureterCol = k => (u, c) => { const inj = S.injuries['ureter' + k]; let r = COL.ureter[0], g = COL.ureter[1], b = COL.ureter[2]; if (inj) { const q = 1 - sstep(0.02, 0.06, Math.abs(u - inj.u)); r = lerp(r, 1, q); g = lerp(g, 0.95, q); b = lerp(b, 0.85, q); } c[0] = r; c[1] = g; c[2] = b; };
@@ -1817,9 +1824,9 @@ AN.side.R = mkSide('R', 1); AN.side.L = mkSide('L', -1);
 // vesicouterine peritoneum: upper sliver rides the uterus, lower part rides the bladder
 const VUF = {
   up: new Strip(13, 4, MAT.leaf, 1.2, 0.3), lo: new Strip(13, 6, MAT.leaf, 1.2, 0.6),
-  e0: vecArr(13), e0b: vecArr(13), e1: vecArr(13), q: vecArr(13)
+  e0: vecArr(13), e0b: vecArr(13), e1: vecArr(13), q: vecArr(13), q0: vecArr(13) // q0: where the bladder's cut edge hangs; q: where it is, which is higher where a grasper lifts it
 };
-reg(VUF.up.mesh, 'vuf'); reg(VUF.lo.mesh, 'vuf'); scene.add(VUF.up.mesh, VUF.lo.mesh);
+reg(VUF.up.mesh, 'vuf', null, { strip: VUF.up }); reg(VUF.lo.mesh, 'vuf', null, { strip: VUF.lo }); scene.add(VUF.up.mesh, VUF.lo.mesh); // a pick on either says where along the fold it is (0: the patient's left end)
 
 // blood pool in the cul-de-sac
 const POOL = new THREE.Mesh(new THREE.CircleGeometry(9, 40), MAT.blood);
@@ -1827,18 +1834,21 @@ POOL.rotation.x = -Math.PI / 2 + 0.06; POOL.position.set(0, -7, -1.5); POOL.visi
 // Pooled blood is one flat sheet; the pelvis hides it wherever its floor stands higher. In most cases it lies nearly level
 // (tipped a little toward the scope, POOL_TILT). A case with poolTilt lets blood run caudally instead, into the posterior
 // cul-de-sac: there the height of the sheet is worked out from the volume and from the shape of the floor and the rectum
-// under it (poolFit), so that a few millilitres show as a few millilitres.
-const POOL_TILT = 0.06, PF = { cols: null, lv: [], vol: [], dA: 0.0625 };
+// under it (poolFit), so that a few millilitres show as a few millilitres. Where a case has folds of peritoneum standing
+// off the floor (AX.on), blood lies on them and not under them: they count as floor.
+const POOL_TILT = 0.06, PF = { cols: null, lv: [], vol: [], dA: 0.0625, X0: -5, Z0: -7.5, D: 0.25, NX: 41, NZ: 63 }; // the floor is taken in columns D across, NX by NZ of them from (X0, Z0)
 const poolSlope = () => Math.tan(CASE.poolTilt || POOL_TILT);
 const poolTop = z => POOL.position.y - poolSlope() * (z + 1.5); // the height of the pool's surface at z
 function poolFit() {
-  const cols = [], t = poolSlope(), R = AN.rectumArr, RR = 1.42;
-  for (let z = -7.5; z <= 8; z += 0.25) for (let x = -5; x <= 5; x += 0.25) {
+  const cols = [], t = poolSlope(), R = AN.rectumArr, RR = 1.42, over = AX.on ? axOver() : null; // over: how high the peritoneum's folds stand in each column
+  for (let iz = 0; iz < PF.NZ; iz++) for (let ix = 0; ix < PF.NX; ix++) {
+    const x = PF.X0 + ix * PF.D, z = PF.Z0 + iz * PF.D;
     let k = 1, cs = 0, sn = -1; const r = bowlR(z, 0), r0 = r[0], r1 = r[1];
     for (let n = 0; n < 3; n++) { cs = x / (r0 * k); if (Math.abs(cs) >= 1) break; sn = -Math.sqrt(1 - cs * cs); k = 1 + 0.07 * (fbm3(cs * 1.3 + 5, sn * 1.3 + 2, z * 0.16, 3) - 0.5); }
     if (Math.abs(cs) >= 0.97) continue; // off the floor, up the wall
     let top = BOWL_YC + r1 * k * sn, by = 0;
     for (let i = 0; i < R.length; i++) { const dx = x - R[i].x, dz = z - R[i].z, d2 = dx * dx + dz * dz; if (d2 < RR * RR) top = Math.max(top, R[i].y + Math.sqrt(RR * RR - d2)); if (d2 < (RR + 0.5) * (RR + 0.5)) by = 1; } // the rectum lies in it
+    if (over) top = Math.max(top, over[iz * PF.NX + ix]);
     cols.push(x, z, top + t * (z + 1.5), by); // four numbers a place: x, z, the sheet height (at z = -1.5) at which it goes under, and whether the rectum is on it or beside it
   }
   let lo = 1e9; for (let i = 2; i < cols.length; i += 4) lo = Math.min(lo, cols[i]);
@@ -1863,6 +1873,7 @@ function poolDepthAt(x, z) {
 const BAG = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0xc6dcf0, roughness: 0.3, transparent: true, opacity: 0.62, side: THREE.DoubleSide }));
 BAG.visible = false; scene.add(BAG);
 
+const uslR = u => (0.2 + 0.12 * u) * (1 - sstep(0.8, 1, u)); // a uterosacral ligament's radius along it, from the cervix to where it sinks into the wall
 const IDENT = new THREE.Matrix4();
 const _tp = {}, _tp2 = {}, _a = new V3(), _b = new V3(), _lf = new V3(), _lg = new V3(), _m4 = new THREE.Matrix4();
 function setM(mesh, M) { mesh.matrix.copy(M); mesh.matrixWorldNeedsUpdate = true; }
@@ -1989,7 +2000,7 @@ function updateSide(sd, time, dt) {
   // uterosacral ligament (stays with the vaginal cuff)
   _a.set(1.0 * s, -0.2, 1.5).applyMatrix4(VG.M); _b.lerpVectors(_a, SIDEK[s].uslSac, 0.5); _b.y -= 0.35; _b.x += 0.3 * s;
   spline([_a, _b, SIDEK[s].uslSac], sd.uslArr);
-  t.usl.set(sd.uslArr, 0, 1, u => (0.2 + 0.12 * u) * (1 - sstep(0.8, 1, u)), (u, c) => { c[0] = COL.usl[0]; c[1] = COL.usl[1]; c[2] = COL.usl[2]; });
+  t.usl.set(sd.uslArr, 0, 1, uslR, (u, c) => { c[0] = COL.usl[0]; c[1] = COL.usl[1]; c[2] = COL.usl[2]; });
 
   // anterior leaf
   const antMask = v => Math.max(rd.gk * sstep(0.72, 1, v), st.antP > 0 ? sstep(1 - st.antP - 0.12, 1 - st.antP + 0.02, v) : 0);
@@ -2074,7 +2085,7 @@ function updateAnatomy(dt, time) {
     updateSide(sd, time, dt);
     if (!vis) for (const m of [sd.t.roundA, sd.t.uoA, sd.t.tube, sd.t.tubeS, sd.t.uaA, sd.t.uvA]) m.mesh.visible = false;
     for (const m of ['antM', 'roofM', 'postM', 'mesoM', 'cardM']) sd.st[m].mesh.visible = vis || (m === 'cardM' && !S.side[k].card.cut); // an undivided cardinal ligament stays on the cervix
-    // ureters with peristalsis, iliac pulse: seen as the peritoneum over them moves
+    // ureters vermiculating, iliac pulse: seen as the peritoneum over them moves
     const U = URETER[k], I = AN['iliac' + k], pl = 1 + 0.035 * pulse(time), rU = u => ureterR(k, u, time), cU = ureterCol(k);
     U.tube.set(U.own, 0, 1, rU, cU); if (U.drape && U.tube.mesh.visible) U.drape.rise(rU, cU, 0.65);
     if (WALL_BARE) I.ia.set(I.aA, 0, 1, () => 0.47 * pl, tintOf(COL.iliacA)); else if (I.ia.mesh.visible) I.ia.rise(() => 0.47 * pl, tintOf(COL.iliacA), 0.65);
@@ -2106,8 +2117,9 @@ function vufFrame() {
     utSurf(180 - lerp(-60, 60, u), 3.3, 0.03, VUF.e0[i]).applyMatrix4(UT.M);
     utSurf(180 - lerp(-60, 60, u), 2.75, 0.06, VUF.e0b[i]).applyMatrix4(UT.M);
     bladderPt(lerp(-55, 55, u) * DEG, VUF.e1[i]);
-    VUF.q[i].copy(VUF.e1[i]); VUF.q[i].y -= 0.75; VUF.q[i].z += 0.55;
+    VUF.q0[i].copy(VUF.e1[i]); VUF.q0[i].y -= 0.75; VUF.q0[i].z += 0.55; VUF.q[i].copy(VUF.q0[i]);
   }
+  for (const p of S.pulls) if (p.curve === 'flap') { sampleArr(VUF.q0, p.u, p.nat).lerp(sampleArr(VUF.e1, p.u, _a), p.v); for (let i = 0; i < 13; i++) VUF.q[i].addScaledVector(p.off, Math.exp(-Math.pow((i / 12 - p.u) / 0.2, 2)) / (1 - p.v)); } // lifted near its edge (p.v of the way from the edge to the bladder), the flap tents up there, and what is in the jaws goes with them
 }
 function vufSeal(c, sx, prox) { const R = S.side.R, L = S.side.L; biteSeal(c, sx, 1 - 0.5 * R.vufS, 1 - 0.5 * R.vufGoal, prox); biteSeal(c, sx, 0.5 * L.vufGoal, 0.5 * L.vufS, prox); }
 // The bladder's side of the fold: from the line it is cut along (t = 0) to the bladder (t = 1). Returns how cut it is there.
@@ -2137,8 +2149,8 @@ function antLeafPt(k, G, u, v, o) {
   return o;
 }
 function vufPt(u, out) { sampleArr(VUF.e0, u, _a); sampleArr(VUF.e1, u, _b); return out.lerpVectors(_a, _b, 0.35); }
-function flapEdgePt(u, out) { // hanging edge of the bladder peritoneum = where to sweep
-  sampleArr(VUF.q, u, out); return out;
+function flapEdgePt(u, out) { // where the edge of the bladder's peritoneum hangs = where to sweep: under it, when a grasper has lifted it
+  sampleArr(VUF.q0, u, out); return out;
 }
 
 // ---------- the pelvis under its peritoneum ----------
@@ -2385,18 +2397,25 @@ function axMakeWall() { // the cords, the muscle and bone that stand out of the 
 
 // ---------- the peritoneum behind the cervix ----------
 // In the other cases the uterosacral ligament is a cord in the open and the posterior leaf ends at its foot, with the
-// parametrium to be seen under it. Here the peritoneum is whole, in three parts. The uterosacral ligament is the crest
-// of a fold whose two faces come down to the floor of the pelvis, or onto the rectosigmoid where that lies beside it
-// (AX.fold). The posterior leaf goes on below its foot (AX.skirt): beside the cervix down onto the ligament, which
-// lies under the foot there, and further out, where the two have parted, down to the floor of the pararectal fossa.
-// Both meet the cervix along one line down its side (axCorner), and between the two sides the back of the cervix and
-// vagina is covered (AX.pouch): the front wall of the cul-de-sac.
-AX.fold = {}; AX.skirt = {};
+// parametrium to be seen under it. Here the peritoneum is whole, in three parts, and the ligament lies under it, as the
+// ureter does on the sidewall. The peritoneum is raised over the ligament as a rounded ridge, through which a little of
+// it shows, and leaves it on each side as a sheet on stretch: medially down into the cul-de-sac, onto its floor or onto
+// the rectosigmoid or the back of the vagina where either lies under it, and laterally down to the peritoneum of the
+// sidewall (AX.fold). The posterior leaf goes on below its foot (AX.skirt): beside the cervix down onto the ligament,
+// which lies under the foot there and which it meets along the line where a sheet drawn tight over it would touch it,
+// and further out, where the two have parted, down to the floor of the pararectal fossa. Both meet the cervix along one
+// line down its side (axCorner), and between the two sides the back of the cervix and vagina is covered (AX.pouch): the
+// front wall of the cul-de-sac.
+AX.fold = {}; AX.skirt = {}; AX.land = {}; // land: where each column of a skirt comes down, worked out once a frame
 const axCornerAt = y => lerp(32, 49, sstep(-0.2, 1.6, y)) * DEG; // how far round from the back of the cervix that line lies, y cm up the uterus from the top of the vagina (negative: down the vagina)
 // A place on it. It runs from the posterior leaf's foot, down past where the uterosacral ligament leaves the cervix, and on down the vagina.
 function axCorner(k, y, o) { const ph = axCornerAt(y) * axS(k), r = (y >= 0 ? utR(y) : 1.87) + 0.07; return o.set(r * Math.sin(ph), y, r * Math.cos(ph) * 0.94).applyMatrix4(VG.M); }
 function axMakeBehind() {
-  for (const k of ['R', 'L']) { AX.fold[k] = new Strip(18, 7, MAT.leaf, 1.4, 1); axReg(AX.fold[k].mesh, 'usl', k, { strip: AX.fold[k] }); AX.skirt[k] = new Strip(22, 6, MAT.leaf, 1.6, 1); axReg(AX.skirt[k].mesh, 'post', k, { strip: AX.skirt[k] }); }
+  for (const k of ['R', 'L']) {
+    const f = AX.fold[k] = new Strip(20, FOLD.NT, MAT.leaf, 1.4, 1.6, k === 'R'), on = FOLD.CAP * (FOLD.NT - 1) / 2 + 1; // on: how many rows from the crest still lie on the ligament
+    axReg(f.mesh, 'usl', k, { strip: f, entAt: face => { const j = Math.floor(Math.min(face.a, face.b, face.c) / f.ns) + 0.5 - (FOLD.NT - 1) / 2; return Math.abs(j) < on ? 'usl' : j < 0 ? 'post' : 'wall'; } }); // over the ligament it is the ligament; its lateral face is the foot of the posterior leaf, its medial face the peritoneum of the cul-de-sac
+    AX.skirt[k] = new Strip(22, 6, MAT.leaf, 1.6, 1, k === 'R'); axReg(AX.skirt[k].mesh, 'post', k, { strip: AX.skirt[k] }); AX.land[k] = vecArr(22);
+  }
   // The pouch is one surface, the serosa of the cervix carried on down the back of the vagina, drawn as two meshes that
   // meet along one of its rows just under a colpotomy's line: the part above goes with the uterus; the part below stays
   // with the vagina and closes with it when a cuff is sutured (axPouchFit). Each row keeps the points and the normals
@@ -2426,18 +2445,63 @@ function axDrop(p, o) {
   if (C <= 0) { if (q.y < 0.6) o.y = Math.max(o.y, py); } else if (D > 0 && A > 1e-6) { const t = (-B - Math.sqrt(D)) / A, y = q.y + t * dy; if (t > 0 && y < 0.6 && y > -6.5) o.y = Math.max(o.y, py - t); }
   return o;
 }
+// A uterosacral fold in cross-section. FOLD.CAP of its width, each side of its crest, lies on the ligament: there the
+// peritoneum is a little way off the ligament's surface, all round its top. Beyond that each face is a sheet from the line
+// where it leaves the ligament to its foot. A sheet on stretch leaves a rod along the line where the straight line from
+// its far edge touches the rod, so that is where each face leaves, and where the skirt above comes down onto it.
+const FOLD = { CAP: 0.32, NT: 15, P: 1.5 }, FS = { C: new V3(), U: new V3(), N: new V3(), F: new V3(), R: 0, phi: 0 }, _fda = new V3(), _fdb = new V3(); // NT: points across the fold; P: how much steeper than its chord a face leaves the ligament (it flattens toward its foot)
+// The ligament at sx along it: its middle (FS.C), the way square to it that leads away from the floor (FS.U), the way
+// square to both that leads to the sidewall (FS.N), and how far from its middle the peritoneum over it lies (FS.R).
+function axFoldAt(k, sx) {
+  const A = AN.side[k].uslArr; sampleArr(A, sx, FS.C);
+  _fda.subVectors(sampleArr(A, Math.min(1, sx + 0.04), _fda), sampleArr(A, Math.max(0, sx - 0.04), _fdb)).normalize();
+  FS.U.set(0, 1, 0).addScaledVector(_fda, -_fda.y).normalize(); FS.N.crossVectors(_fda, FS.U); if (FS.N.x * axS(k) < 0) FS.N.negate();
+  FS.R = drapeOver(uslR(sx)) + 0.07 * sstep(0, 0.1, uslR(sx)); return _fda; // the way along it. Under peritoneum the ligament is a band with loose tissue round it: the ridge it raises is rounder than the cord the other cases draw
+}
+const axFoldCap = (e, phi, o) => o.copy(FS.C).addScaledVector(FS.N, e * FS.R * Math.sin(phi)).addScaledVector(FS.U, FS.R * Math.cos(phi)); // a place on the peritoneum over the ligament: phi round it from its top, toward the sidewall (e = 1) or toward the midline (-1)
+function axFoldTan(P, e, drop) { // how far round the ligament from its top the straight line from P touches it, on side e. drop: P is a face's foot, and the face leaves steeper than its chord
+  const a = e * _fdb.subVectors(P, FS.C).dot(FS.N), b = _fdb.dot(FS.U) * (drop || 1), rho = Math.hypot(a, b);
+  return rho <= FS.R ? 0 : clamp(Math.atan2(a, b) - Math.acos(FS.R / rho), 0, 2.4);
+}
 // A place on a uterosacral fold: sx along the ligament from the cervix, v across the fold from its lateral foot (0)
-// over the crest (0.5) to its medial foot (1). Each face flares as it comes down, the more the higher the ligament
-// stands, and the two are never laid on one another. Beside the cervix the medial face comes down onto the back of the
-// vagina, and the lateral face closes onto the line down the vagina's side.
-function axFoldPt(k, sx, v, o) {
-  const A = AN.side[k].uslArr, d = (v - 0.5) * 2, t = Math.abs(d);
-  sampleArr(A, sx, o); if (!t) return o;
-  sampleArr(A, Math.min(1, sx + 0.04), _x2).sub(sampleArr(A, Math.max(0, sx - 0.04), _x3)); const L = Math.hypot(_x2.x, _x2.z) || 1, nx = -_x2.z / L, nz = _x2.x / L, y0 = o.y; // across the ligament, in plan
-  const w = clamp((d < 0 ? 0.5 : 0.4) * (y0 - axDrop(o, _x3).y), 0.3, d < 0 ? 2 : 1.5) * lerp(0.35, 1, sstep(0, 0.35, sx)) * Math.sign(d) * axS(k);
-  axDrop(_x2.set(o.x + nx * w, y0, o.z + nz * w), _x3); o.x = lerp(o.x, _x3.x, t * t); o.z = lerp(o.z, _x3.z, t * t); o.y = lerp(y0, _x3.y, 2 * t - t * t);
-  if (t < 1) o.y = Math.max(o.y, axDrop(o, _x3).y);
+// over the ligament (0.5) to its medial foot (1). Each face flares as it comes down, the more the higher the ligament
+// stands, the medial one further, and the two are never laid on one another. Beside the cervix the medial face comes
+// down onto the back of the vagina, and the lateral face closes onto the line down the vagina's side. c, if given,
+// takes its colour: over the ligament the peritoneum is paler, the ligament showing through it.
+function axFoldPt(k, sx, v, o, c) {
+  const d = (v - 0.5) * 2, t = Math.abs(d), e = d < 0 ? 1 : -1, T = axFoldAt(k, sx), L = Math.hypot(T.x, T.z) || 1, nx = -T.z / L, nz = T.x / L, C = FS.C, y0 = C.y; // (nx, nz): across the ligament, in plan
+  if (c) { const m = (t < FOLD.CAP ? 0.5 + 0.5 * Math.cos((Math.PI * t) / FOLD.CAP) : 0) * sstep(0.03, 0.1, FS.R); c[0] = 1 + 0.1 * m; c[1] = 1 + 0.28 * m; c[2] = 1 + 0.26 * m; }
+  if (!t) return axFoldCap(1, 0, o);
+  const w = clamp((d < 0 ? 0.5 : 0.8) * (y0 - axDrop(C, _x3).y), lerp(d < 0 ? 0.3 : 0.5, 0.75, sstep(0.7, 0.95, sx)), d < 0 ? 2 : 2.4) * lerp(0.35, 1, sstep(0, 0.35, sx)) * Math.sign(d) * axS(k); // toward its far end the ligament comes down to the wall, and the fold is low and wide there
+  const F = axDrop(_x2.set(C.x + nx * w, y0, C.z + nz * w), FS.F); FS.phi = axFoldTan(F, e, FOLD.P); // the face's foot, and where the face leaves the ligament
+  if (t <= FOLD.CAP) axFoldCap(e, (FS.phi * t) / FOLD.CAP, o);
+  else {
+    const q = (t - FOLD.CAP) / (1 - FOLD.CAP), E = axFoldCap(e, FS.phi, _x2); // q: 0 where the face leaves the ligament, 1 at its foot
+    o.lerpVectors(E, F, q); o.y = lerp(E.y, F.y, 1 - Math.pow(1 - q, FOLD.P)); // it comes down steeply at first and then flattens onto what it meets
+    if (q < 1) o.y = Math.max(o.y, axDrop(o, _x3).y);
+  }
   const near = d < 0 ? 1 - sstep(0, 0.16, sx) : 0; return near > 0 ? o.lerp(axCorner(k, -0.2 - 6 * t, _x2), near) : o;
+}
+// Where a sheet that comes down from P meets the lateral side of the fold at sx: on the ligament, where its straight line
+// touches it, or (t: 0 to 1) further down the fold's lateral face. Never nearer the crest than halfway down that side of
+// the ligament: the crest stays the ridge's own, to be seen and to be clicked.
+function axFoldLand(k, sx, P, t, o) { axFoldPt(k, sx, 0, _x1); const on = FS.phi > 0 ? (FOLD.CAP * Math.min(FS.phi, axFoldTan(P, 1))) / FS.phi : 0; return axFoldPt(k, sx, 0.5 - 0.5 * Math.max(t, on, 0.5 * FOLD.CAP), o); }
+// How high the folds of peritoneum behind the cervix stand over each column of the floor that the blood pool is fitted to
+// (PF): the uterosacral folds, and the skirts while they are whole. Blood lies on them.
+function axOver() {
+  const { X0, Z0, D, NX, NZ } = PF, out = AX.over || (AX.over = new Float32Array(NX * NZ)); out.fill(-99);
+  for (const k of ['R', 'L']) for (const st of [AX.fold[k], AX.skirt[k]]) {
+    if (!st.mesh.visible) continue; const P = st.pos, ix = st.geo.index.array;
+    for (let f = 0; f < ix.length; f += 3) {
+      const a = ix[f] * 3, b = ix[f + 1] * 3, c = ix[f + 2] * 3, ax = P[a], az = P[a + 2], bx = P[b], bz = P[b + 2], cx = P[c], cz = P[c + 2], det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(det) < 1e-6) continue; // on edge, seen from above
+      const i0 = Math.max(0, Math.ceil((Math.min(ax, bx, cx) - X0) / D)), i1 = Math.min(NX - 1, Math.floor((Math.max(ax, bx, cx) - X0) / D)), j0 = Math.max(0, Math.ceil((Math.min(az, bz, cz) - Z0) / D)), j1 = Math.min(NZ - 1, Math.floor((Math.max(az, bz, cz) - Z0) / D));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x = X0 + i * D, z = Z0 + j * D, u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / det, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / det, w = 1 - u - v; if (u < -1e-4 || v < -1e-4 || w < -1e-4) continue;
+        const y = u * P[a + 1] + v * P[b + 1] + w * P[c + 1]; if (y > out[j * NX + i]) out[j * NX + i] = y;
+      }
+    }
+  }
+  return out;
 }
 const _near = [0, 0];
 function axNearUsl(k, p) { // the place on a uterosacral ligament nearest to p in plan: how far along it, and how far off
@@ -2447,19 +2511,25 @@ function axNearUsl(k, p) { // the place on a uterosacral ligament nearest to p i
 }
 function axBehind() {
   for (const k of ['R', 'L']) {
-    const G = latG(k), open = AX.win[k].g > 0.35, cut = sstep(0.8, 1, S.side[k].postP);
-    AX.fold[k].update((sx, v, o) => axFoldPt(k, sx, v, o));
+    const G = latG(k), open = AX.win[k].g > 0.35, cut = sstep(0.8, 1, S.side[k].postP), bare = sstep(0.05, 0.6, AX.win[k].g), vm = 0.5 + 0.5 * FOLD.CAP;
+    // Where the sidewall's peritoneum is opened the ridge opens with it, as a ureter's does: its lateral slope and its
+    // crest draw back to the ligament's medial side, the ligament is seen bare, and the cul-de-sac's peritoneum still
+    // comes up to it.
+    AX.fold[k].update((sx, v, o, c) => axFoldPt(k, sx, bare ? lerp(v, Math.max(v, vm), bare) : v, o, c));
     // With the sidewall opened it is out of the way, as the leaf is. And it is the foot of the posterior leaf: an incision
     // that opens the leaf down to the ligament opens it too, and it draws back to the sidewall with the leaf's cut edge.
     AX.skirt[k].mesh.visible = !open && cut < 0.99; if (!AX.skirt[k].mesh.visible) continue;
     // From the leaf's foot down. Where the foot stands over the ligament the sheet comes down onto the ligament; as the
     // foot draws away from it the sheet's lower edge runs down the fold's lateral face, and then out along the floor to
     // under the foot itself.
+    const land = AX.land[k];
     AX.skirt[k].update((a, v, o) => {
-      const u = 0.8 * lerp(cut, 1, a); postLeafPt(G, u, 1, o); if (!v) return;
-      const N = axNearUsl(k, o), sx = N[0] * sstep(0, 0.08, u), off = N[1], t = sstep(0.5, 1.4, off);
-      axFoldPt(k, sx, 0.5 - 0.5 * t, _x1); if (t >= 1) axDrop(_x1.lerp(o, sstep(1.4, 3, off)), _x1);
-      o.lerp(_x1, v);
+      const u = 0.8 * lerp(cut, 1, a), to = land[Math.round(a * 21)]; postLeafPt(G, u, 1, o); if (!v) return;
+      if (v < 0.21) { // the first row below the foot: where this column comes down, kept for the rows below it
+        const N = axNearUsl(k, o), sx = N[0] * sstep(0, 0.08, u), off = N[1], t = sstep(0.5, 1.4, off);
+        axFoldLand(k, sx, o, t, to); if (t >= 1) axDrop(to.lerp(o, sstep(1.4, 3, off)), to);
+      }
+      o.lerp(to, v);
     });
   }
 }
@@ -2518,6 +2588,7 @@ function axPelvis(dt, time) {
     for (const id in C) { const c = C[id]; if (moved || c.pulse || c.beat || c.live) axDraw(c, time); }
   }
   axBehind();
+  if (POOL.visible) { const key = [VG.pose.yaw, VG.pose.pitch, VG.pose.push].map(v => v.toFixed(2)).join() + AX.skirt.R.mesh.visible + AX.skirt.L.mesh.visible + AX.sigKey; if (key !== AX.poolKey) { AX.poolKey = key; PF.cols = null; } } // the folds have moved: the floor that blood lies on is fitted again
   // the sigmoid: swept toward the midline when the left sidewall is to be seen. The rectum: dropped back off the vagina
   // when the rectovaginal space is opened, which is drawn as the sacrocolpopexy draws it, as the bared vaginal wall.
   // With the uterus in the middle the sigmoid lies over the left brim and covers the top of the left infundibulopelvic ligament,
@@ -2707,7 +2778,7 @@ function fillPick(h, hit) {
   P.hit = !!hit;
   if (!hit) { P.mesh = null; P.ent = null; P.side = null; return; }
   const o = hit.object, ud = o.userData;
-  P.mesh = o; P.ent = ud.ent; P.side = ud.side; P.piece = ud.piece || null; P.dist = hit.distance;
+  P.mesh = o; P.ent = ud.entAt ? ud.entAt(hit.face) : ud.ent; P.side = ud.side; P.piece = ud.piece || null; P.dist = hit.distance; // entAt: a mesh that is one thing in one part and another in another
   P.point.copy(hit.point);
   P.normal.copy(hit.face.normal).transformDirection(o.matrixWorld);
   if (P.normal.dot(h.ray.direction) > 0) P.normal.negate();
@@ -3192,12 +3263,13 @@ function controlBleeders(h, dt) {
 }
 
 // ---------- energy: sealing and cutting pedicles ----------
+const MESO_N = 4; // the bites in which a mesosalpinx is divided, from its fimbrial end to the cornu (mesoStep)
 const SEALSPEC = {
   round: { w: 0.09, T: 1.9, lo: 0.2, hi: 0.8, flow: 18, base: 2, label: 'round ligament' },
-  uo: { w: 0.04, T: 2.1, lo: 0.04, hi: 0.17, flow: 80, base: 4, label: 'utero-ovarian pedicle' },
-  ua: { w: 0.03, T: 2.0, lo: 0.05, hi: 0.4, flow: 300, base: 6, arterial: true, label: 'uterine vessels' }, // a jaw's width: these are sealed three times, side by side
+  uo: { w: 0.02, T: 1.6, lo: 0.04, hi: 0.17, flow: 80, base: 4, label: 'utero-ovarian pedicle' }, // a jaw's width: this and the uterine vessels are sealed three times, side by side
+  ua: { w: 0.03, T: 2.0, lo: 0.05, hi: 0.4, flow: 300, base: 6, arterial: true, label: 'uterine vessels' },
   card: { w: 0.1, T: 2.0, lo: 0.1, hi: 0.4, flow: 55, base: 4, label: 'cardinal ligament' },
-  meso: { w: 0.26, T: 1.7, lo: 0, hi: 1, flow: 28, base: 2, label: 'mesosalpinx' },
+  meso: { w: 0.5 / MESO_N, T: 1.3, lo: 0, hi: 1, flow: 28, base: 2, label: 'mesosalpinx' }, // a bite of it: one of MESO_N
   isth: { w: 0.045, T: 1.8, lo: 0.03, hi: 0.33, flow: 45, base: 2, label: 'tubal isthmus' }
 };
 function sealTarget(h) {
@@ -3246,6 +3318,15 @@ function bipolarTick(h, dt) {
     st.onSeal && st.onSeal(tg);
   }
 }
+// A mesosalpinx is divided in MESO_N bites, taken in order from its fimbrial end. Is u within the bite that is next? If
+// it is not, the page says which way to go. u has been through the step's sealU, which puts jaws that are within reach of
+// the next bite on it.
+function mesoInOrder(side, u) {
+  const b = S.mesoBite[side], lo = 1 - (b + 1) / MESO_N, hi = 1 - b / MESO_N;
+  if (u < lo) hint('mesoorder', b ? 'Take the bites in order: the next is beside the last one, toward the cornu' : 'Start at the fimbrial end and work toward the cornu');
+  else if (u > hi) hint('mesoorder2', 'That part is already divided. Take the next bite toward the cornu.');
+  return u >= lo && u <= hi;
+}
 // hand: fire that hand's blade. No argument: the cut key or button, which looks for a bipolar with tissue in its jaws.
 function cutAction(hand) {
   if (!S.running || S.ended) return;
@@ -3265,11 +3346,8 @@ function cutAction(hand) {
   sfx.cut(); h.open = 0;
   const pt0 = (tg.held ? h.tip : h.pick.point).clone();
   if (tg.ent === 'meso') {
-    const bite = S.mesoBite[tg.side];
-    if (bite >= 2) return;
-    if (bite === 0 && tg.u < 0.45) { hint('mesoorder', 'Start at the fimbrial end and work toward the cornu'); return; }
-    if (bite === 1 && tg.u > 0.62) { hint('mesoorder2', 'That part is already divided. Take the next bite toward the cornu.'); return; }
-    S.mesoBite[tg.side]++; st.meso.pGoal = S.mesoBite[tg.side] >= 2 ? 1 : 0.5; st.meso.seals = []; st.meso.act = null;
+    if (S.mesoBite[tg.side] >= MESO_N || !mesoInOrder(tg.side, tg.u)) return;
+    S.mesoBite[tg.side]++; st.meso.pGoal = S.mesoBite[tg.side] / MESO_N; st.meso.seals = []; st.meso.act = null;
     if (tg.v < 0.3 && h.pick.ent !== 'tube') logEvent('tech', 'Mesosalpinx taken close to the ovary: stay just under the tube to protect the ovarian arcade');
   } else {
     if (e.cut) return;
@@ -3337,7 +3415,10 @@ function graspOn(h) {
   if (P.hit && h.near && P.ent === 'uterus' && S.colpDone && S.specimen === 'in') { deliverSpecimen(); return; }
   if (P.hit && h.near && CASE.bite) CASE.bite(h); // the jaws have closed on something the case has a view about
   h.openGoal = 0.02;
-  if (P.hit && h.near && map[P.ent] && P.side && !S.side[P.side].rel.upper && !(P.ent === 'tube' && S.side[P.side].tubeGoal > 0)) {
+  if (P.hit && h.near && P.mesh === VUF.lo.mesh && VUF.cut(P.u) > 0.5) { // the cut edge of the bladder's peritoneum: lifted, the flap goes with the jaws (vufFrame)
+    const pull = { curve: 'flap', u: P.u, v: Math.min(P.v, 0.5), off: new V3(), nat: P.point.clone(), max: 1.4 };
+    S.pulls.push(pull); h.grab = { pull, ent: 'vuf', side: P.u >= 0.5 ? 'R' : 'L' }; S.stats.traction++;
+  } else if (P.hit && h.near && map[P.ent] && P.side && !S.side[P.side].rel.upper && !(P.ent === 'tube' && S.side[P.side].tubeGoal > 0)) {
     const side = P.side, pull = { curve: map[P.ent], s: AN.side[side].s, u: P.ent === 'ovary' ? 0.4 : clamp(P.u, 0.08, 0.92), off: new V3(), nat: P.point.clone(), max: P.ent === 'tube' && S.side[side].spec ? 99 : 1.6 }; // max: how far it stretches
     if (P.ent === 'ovary') pull.gp = P.point.clone().sub(sampleArr(AN.side[side].cur.ridge, 0.4, _g)); // held where the jaws closed, not at its ligament
     S.pulls.push(pull); h.grab = { pull, ent: P.ent, side }; S.stats.traction++;
@@ -3410,6 +3491,32 @@ function poolSpot() {
   return p.set(0, poolTop(3) + 0.1, 3);
 }
 
+// ---------- what the other hand holds ----------
+// Some steps are two-handed: the grasper in the other hand holds something out of the way, or on stretch, while the step's
+// work is done. Such a step has a `hold`. chip: how the checklist names it; ask, carry: the prompts to take hold and to
+// carry it; first: what is said when the step's work is tried without it; ent, side: what the jaws close on; hand(): which
+// hand a scripted player uses; has(): the hand that has it; at(out): where to take hold; to(h, out): where that hand is
+// to carry it; wanted(): is it still wanted (always, if not given); drop: the grasper lets go by itself when the step is
+// done. Carried HELD cm from where it lay, it is held.
+const HELD = 0.55, OPPH = { R: 'L', L: 'R' }; // OPPH: the hand on the other side from the side being worked on
+const heldBy = (ent, k, ok) => HANDS.find(h => h.grab && h.grab.pull && h.grab.ent === ent && h.grab.side === k && (!ok || ok(h.grab)));
+const holdOK = H => { if (H.wanted && !H.wanted()) return true; const h = H.has(); return !!h && h.grab.pull.off.length() > HELD; };
+function holdNext(H) { // the prompt that gets it held, or null once it is
+  if (H.wanted && !H.wanted()) return null;
+  const h = H.has();
+  if (!h) return { p: H.at(new V3()), act: 'grasp', keep: true, tool: 'grasper', hand: H.hand(), label: H.ask };
+  return h.grab.pull.off.length() > HELD ? null : { p: H.to(h, new V3()), act: 'pull', tool: 'grasper', hand: h.key, label: H.carry };
+}
+const holdMissing = st => { if (!st.hold || holdOK(st.hold)) return false; hint('hold', st.hold.first); return true; }; // the step's work is being tried: say so if what should be held is not
+const sealNeedsHold = (st, h) => { const tg = sealTarget(h); return !!tg && !tg.wrong && holdMissing(st); }; // energy on the step's own pedicle, with nothing held
+// A tube held up by the grasper, taken at u along it: its mesosalpinx then stands up as a sheet for the other hand to work on.
+const tubeHold = (k, u, o) => Object.assign({
+  ent: 'tube', side: k, chip: 'Tube held up with the grasper', ask: 'Grasp the tube here', carry: 'Lift it',
+  first: 'Hold the tube up with the grasper in your other hand first: lifted, its mesosalpinx stands up for the bipolar',
+  hand: () => OPPH[k], has: () => heldBy('tube', k),
+  at: out => { sampleArr(curG(k).tubeCur, u, out); out.y += 0.1; return out; }, to: (h, out) => out.copy(h.grab.pull.nat).add(_w.set(-0.3 * AN.side[k].s, 1.3, 0.2))
+}, o);
+
 function sealStep(o) {
   const k = o.side, ent = o.ent;
   const pointAt = (u, out) => {
@@ -3421,7 +3528,7 @@ function sealStep(o) {
     return sampleArr(G.cardLow, u, out).lerp(sampleArr(G.ua, u, _w), 0.55);
   };
   return Object.assign({
-    kind: ent, tool: 'bipolar', seal: { ent, side: k },
+    kind: ent, tool: 'bipolar', seal: { ent, side: k }, at: pointAt,
     next() {
       const e = S.side[k][ent]; if (e.cut) return null;
       if (e.seals.length) return { p: pointAt(e.seals[e.seals.length - 1].u, new V3()), act: 'cut', label: cutLabel() };
@@ -3433,22 +3540,28 @@ function sealStep(o) {
     focus(out) { return pointAt(o.uT, out); }
   }, o);
 }
+// Divide a mesosalpinx just under its tube, in MESO_N bites from the fimbrial end to the cornu, each sealed and then cut.
+// The first is the most distal part of it, between the fimbriae and the ovary. The tube has to be held up by the other
+// hand (hold): that is what shows each bite and keeps the jaws off the ovary.
+const MESO_BITE = ['first bite, between the fimbriae and the ovary', 'second bite, under the tube', 'third bite, under the tube', 'last bite, at the cornu'];
 function mesoStep(o) {
-  const k = o.side;
+  const k = o.side, N = MESO_N, at = b => 1 - (b + 0.5) / N; // at: where along the mesosalpinx bite b is taken (1: its fimbrial end)
   const pt = (w, out) => { const G = curG(k); sampleArr(G.ridge, 0.6 * w, out); sampleArr(G.tubeAtt, w, _w); return out.lerp(_w, clamp(1 - 0.4 / out.distanceTo(_w), 0.5, 0.9)); }; // on the mesosalpinx, 4 mm from the tube's middle
   return Object.assign({
-    kind: 'meso', tool: 'bipolar', seal: { ent: 'meso', side: k },
-    onCut() { if (o.swing && S.mesoBite[k] >= 2) S.side[k].tubeGoal = 1; }, // swing: the tube, still on the uterus, falls back behind it
+    kind: 'meso', tool: 'bipolar', seal: { ent: 'meso', side: k }, hold: tubeHold(k, o.grip || 0.84, { wanted: () => S.mesoBite[k] < N }),
+    sealU(P) { const c = at(Math.min(N - 1, S.mesoBite[k])); return Math.abs(P.u - c) <= 0.5 / N + (freeDepth() ? 0.1 : 0.05) ? c : P.u; }, // jaws within reach of the bite that is asked for are on it
+    bipolar(h) { const tg = sealTarget(h); return !!tg && !tg.wrong && (holdMissing(this) || !mesoInOrder(k, tg.u)); }, // no seal without the hold, or anywhere but on the bite that is next
+    onCut() { if (o.swing && S.mesoBite[k] >= N) { const h = this.hold.has(); if (h) releaseGrab(h); S.side[k].tubeGoal = 1; } }, // swing: the tube, still on the uterus, is let go and falls back behind it
     next() {
-      const b = S.mesoBite[k]; if (b >= 2) return null;
-      const e = S.side[k].meso, w = b === 0 ? 0.78 : 0.3;
+      const b = S.mesoBite[k]; if (b >= N) return null;
+      const e = S.side[k].meso;
       if (e.seals.length) return { p: pt(e.seals[e.seals.length - 1].u, new V3()), act: 'cut', label: cutLabel() };
-      return { p: pt(e.act ? e.act.u : w, new V3()), act: 'seal', label: b === 0 ? 'Seal: fimbrial bite' : 'Seal: bite toward cornu', prog: e.act ? e.act.p : 0 };
+      return { p: pt(e.act ? e.act.u : at(b), new V3()), act: 'seal', label: 'Seal: ' + MESO_BITE[b], prog: e.act ? e.act.p : 0 };
     },
-    done() { return S.mesoBite[k] >= 2; },
-    progress() { return 'Bite ' + Math.min(2, S.mesoBite[k] + 1) + ' of 2' + (S.side[k].meso.seals.length ? ': sealed, now cut' : ''); },
-    frac() { const e = S.side[k].meso; return Math.min(1, S.mesoBite[k] / 2 + (e.seals.length ? 0.33 : e.act ? e.act.p * 0.3 : 0)); },
-    focus(out) { return pt(0.55, out); }
+    done() { return S.mesoBite[k] >= N; },
+    progress() { return 'Bite ' + Math.min(N, S.mesoBite[k] + 1) + ' of ' + N + (S.side[k].meso.seals.length ? ': sealed, now cut' : ''); },
+    frac() { const e = S.side[k].meso; return Math.min(1, (S.mesoBite[k] + (e.seals.length ? 0.66 : e.act ? e.act.p * 0.6 : 0)) / N); },
+    focus(out) { return pt(0.6, out); }
   }, o);
 }
 
@@ -3482,8 +3595,17 @@ function biteBlade(stp, hand, B) { // the blade: true if it divided this bite
   if (!B.sealed) { addBleeder(B.at, 12, false, 'peritoneal edge'); logEvent('tech', 'Peritoneum cut before it was sealed: it bleeds. Seal each bite, then cut.'); sfx.warn(); }
   B.take(); uiDirty(); return true;
 }
-// Open a leaf of the broad ligament with the advanced bipolar, in bites down a marked line. The anterior leaf carries
-// on across its side's half of the vesicouterine fold, as far as the midline.
+// The cut end of a round ligament that is still on the uterus, in the other hand's grasper and drawn toward the midline:
+// it opens the broad ligament between its leaves. Wanted until that side of the uterus comes free.
+const roundHold = k => ({
+  ent: 'round', side: k, chip: 'Round ligament retracted with the grasper', ask: 'Grasp the cut end of the round ligament, on the uterus', carry: 'Retract it toward the midline',
+  first: 'Retract the cut end of the round ligament with the grasper in your other hand first: it opens the broad ligament',
+  hand: () => OPPH[k], wanted: () => !S.side[k].rel.upper, has: () => heldBy('round', k, g => g.pull.u < S.side[k].round.uc),
+  at: out => sampleArr(curG(k).round, Math.max(0.1, S.side[k].round.uc - 0.13), out), to: (h, out) => out.copy(h.grab.pull.nat).add(_w.set(-0.9 * AN.side[k].s, 0.35, 0.5))
+});
+// Open a leaf of the broad ligament with the advanced bipolar, in bites down a marked line, while the other hand retracts
+// the cut round ligament (hold). The anterior leaf carries on across its side's half of the vesicouterine fold, as far as
+// the midline.
 function leafStep(o) {
   const k = o.side, which = o.which, N = which === 'ant' ? KA : KP, NF = which === 'ant' ? KF : 0;
   const cp = (i, out) => {
@@ -3496,7 +3618,7 @@ function leafStep(o) {
   const count = () => { const st = S.side[k]; return Math.round((which === 'ant' ? st.antGoal : st.postGoal) * N) + Math.round(NF * st.vufGoal); };
   const bite = i => { const st = S.side[k], [fs, fg, j, n] = line(i); return { p: cp(i, _w2), sealed: st[fs] >= j / n - 1e-6, seal() { st[fs] = j / n; }, take() { st[fs] = st[fg] = j / n; upperFree(k); }, at: out => cp(i, out) }; };
   return Object.assign({
-    kind: 'incise', tool: 'bipolar', snap: ['bipolar'], acc: 0,
+    kind: 'incise', tool: 'bipolar', snap: ['bipolar'], acc: 0, hold: roundHold(k),
     next() {
       const n = count(); if (n >= N + NF) return null;
       const sl = bite(n).sealed;
@@ -3506,8 +3628,10 @@ function leafStep(o) {
     targets() { const n = count(); return n < N + NF ? [cp(n, new V3())] : []; },
     bipolar(h, dt) {
       const n = count(); if (n >= N + NF) return true;
+      const onLeaf = h.pick.hit && (h.pick.ent === which || h.pick.ent === 'roof' || h.pick.ent === 'areolar' || h.pick.ent === 'vuf');
+      if ((onLeaf || nearTarget(h, bite(n).p, 0.8)) && holdMissing(this)) return true;
       if (h.pick.ent !== 'bladder' && biteBurn(this, h, dt, bite(n))) return true;
-      if (h.pick.hit && (h.pick.ent === which || h.pick.ent === 'roof' || h.pick.ent === 'areolar' || h.pick.ent === 'vuf')) { if (S.guided) hint('line', 'Take the bite at the mark, on the line from the divided pedicle'); return true; }
+      if (onLeaf) { if (S.guided) hint('line', 'Take the bite at the mark, on the line from the divided pedicle'); return true; }
       return false;
     },
     cut(hand) { const n = count(); return n < N + NF && biteBlade(this, hand, bite(n)); },
@@ -3542,41 +3666,43 @@ function roundStep(o) {
     frac() { const e = S.side[k].round; return e.cut ? 1 : 0.3 * S.side[k].roofGoal + 0.7 * (e.seals.length ? 0.66 : e.act ? e.act.p * 0.6 : 0); }
   });
 }
-// The uterine vessels are sealed three times before they are cut: against the uterus, beside that burn, and then
-// between the two. The blade goes through the middle burn, so a seal is left on each side of the cut.
-const UA3 = { d: 0.045, at: [-1, 1, 0], name: ['first burn, against the uterus', 'second burn, beside the first', 'third burn, between the two'] };
-function vesselStep(o) {
-  const k = o.side, base = sealStep(o);
-  const pt = (u, out) => { const G = curG(k); return sampleArr(G.ua, u, out).lerp(sampleArr(G.uv, u, _w), 0.4); };
-  const todo = () => { const e = S.side[k].ua; for (let i = 0; i < 3; i++) if (!covered(e, o.uT + UA3.at[i] * UA3.d)) return i; return 3; }; // which burn is next
+// The uterine vessels, and the utero-ovarian ligament, are sealed three times before they are cut: toward the uterus,
+// beside that burn on the far side, and then between the two. The blade goes through the middle burn, so a seal is left
+// on each side of the cut. d: how far apart the burns lie along the pedicle; far: the side away from the uterus.
+const B3 = { at: [-1, 1, 0],
+  ua: { d: 0.045, name: ['first burn, against the uterus', 'second burn, beside the first', 'third burn, between the two'], what: 'Uterine vessels', far: 'pelvic', ooze: 45, stump: 'uterine pedicle' },
+  uo: { d: 0.03, name: ['first burn, toward the uterus', 'second burn, toward the ovary', 'third burn, between the two'], what: 'Utero-ovarian ligament', far: 'ovarian', ooze: 25, stump: 'utero-ovarian pedicle' } };
+function burn3Step(o) {
+  const k = o.side, ent = o.ent, B = B3[ent], base = sealStep(o), arr = G => (ent === 'ua' ? G.ua : G.ridge);
+  const todo = () => { const e = S.side[k][ent]; for (let i = 0; i < 3; i++) if (!covered(e, o.uT + B3.at[i] * B.d)) return i; return 3; }; // which burn is next
   return Object.assign(base, {
-    sealU(P) { // where along the vessels the jaws are: on one of the three burns when they are within half a burn of it
-      const u = nearestUOnArr(curG(k).ua, P.point), i = todo(), g = o.uT + (i < 3 ? UA3.at[i] : 0) * UA3.d; // g: the burn the step is asking for, or the middle one once all three are made
-      if (Math.abs(u - g) <= UA3.d * (freeDepth() ? 1.5 : 0.5)) return g; // in free depth a tip is not placed to the millimetre: near the burn asked for counts as on it
-      for (const a of UA3.at) { const t = o.uT + a * UA3.d; if (Math.abs(u - t) <= UA3.d / 2) return t; }
+    sealU(P) { // where along the pedicle the jaws are: on one of the three burns when they are within half a burn of it
+      const u = nearestUOnArr(arr(curG(k)), P.point), i = todo(), g = o.uT + (i < 3 ? B3.at[i] : 0) * B.d; // g: the burn the step is asking for, or the middle one once all three are made
+      if (Math.abs(u - g) <= B.d * (freeDepth() ? 1.5 : 0.5)) return g; // in free depth a tip is not placed to the millimetre: near the burn asked for counts as on it
+      for (const a of B3.at) { const t = o.uT + a * B.d; if (Math.abs(u - t) <= B.d / 2) return t; }
       return u;
     },
     next() {
-      const e = S.side[k].ua; if (e.cut) return null;
-      const i = todo(); if (i === 3) return { p: pt(o.uT, new V3()), act: 'cut', label: cutLabel() + ', through the middle burn' };
-      const u = o.uT + UA3.at[i] * UA3.d;
-      return { p: pt(u, new V3()), act: 'seal', label: 'Seal: ' + UA3.name[i], prog: e.act && Math.abs(e.act.u - u) <= e.act.w ? e.act.p : 0 };
+      const e = S.side[k][ent]; if (e.cut) return null;
+      const i = todo(); if (i === 3) return { p: base.at(o.uT, new V3()), act: 'cut', label: cutLabel() + ', through the middle burn' };
+      const u = o.uT + B3.at[i] * B.d;
+      return { p: base.at(u, new V3()), act: 'seal', label: 'Seal: ' + B.name[i], prog: e.act && Math.abs(e.act.u - u) <= e.act.w ? e.act.p : 0 };
     },
-    sealMsg() { const i = todo(); return i < 3 ? 'Burn ' + i + ' of 3. Now the ' + UA3.name[i] + '.' : CTRL.mode === 'hands' ? 'Three burns. Relax, then pinch again on the middle one to fire the cut blade.' : 'Three burns. Fire the cut blade (right-click or C) through the middle one.'; },
-    progress() { const e = S.side[k].ua, i = todo(); return e.cut ? 'Divided' : i === 3 ? 'Three burns. Cut through the middle one.' : e.act ? 'Burn ' + (i + 1) + ' of 3: ' + Math.round(e.act.p * 100) + '%' : i + ' of 3 burns'; },
-    frac() { const e = S.side[k].ua; return e.cut ? 1 : (todo() + (e.act ? e.act.p * 0.9 : 0)) / 4; },
-    onCut() { // a clean cut has sealed vessel on both sides of it
-      const e = S.side[k].ua;
-      if (!covered(e, e.uc) || (covered(e, e.uc - UA3.d) && covered(e, e.uc + UA3.d))) return;
-      const med = !covered(e, e.uc - UA3.d);
-      logEvent('tech', 'Uterine vessels cut at the edge of the seal, with none on the ' + (med ? 'uterine' : 'pelvic') + ' side: burn three times, the third between the first two, and cut through that one');
-      addBleeder(out => { const st = S.side[k], G = st.rel.ua ? st.rel.ua.lat : AN.side[k].cur; return sampleArr(G.ua, e.uc + 0.06, out); }, 45, false, 'uterine pedicle'); sfx.warn();
+    sealMsg() { const i = todo(); return i < 3 ? 'Burn ' + i + ' of 3. Now the ' + B.name[i] + '.' : CTRL.mode === 'hands' ? 'Three burns. Relax, then pinch again on the middle one to fire the cut blade.' : 'Three burns. Fire the cut blade (right-click or C) through the middle one.'; },
+    progress() { const e = S.side[k][ent], i = todo(); return e.cut ? 'Divided' : i === 3 ? 'Three burns. Cut through the middle one.' : e.act ? 'Burn ' + (i + 1) + ' of 3: ' + Math.round(e.act.p * 100) + '%' : i + ' of 3 burns'; },
+    frac() { const e = S.side[k][ent]; return e.cut ? 1 : (todo() + (e.act ? e.act.p * 0.9 : 0)) / 4; },
+    onCut() { // a clean cut has sealed tissue on both sides of it
+      const e = S.side[k][ent];
+      if (!covered(e, e.uc) || (covered(e, e.uc - B.d) && covered(e, e.uc + B.d))) return;
+      const med = !covered(e, e.uc - B.d);
+      logEvent('tech', B.what + ' cut at the edge of the seal, with none on the ' + (med ? 'uterine' : B.far) + ' side: burn three times, the third between the first two, and cut through that one');
+      addBleeder(out => { const st = S.side[k], r = ent === 'ua' ? st.rel.ua : st.rel.upper; return sampleArr(arr(r ? r.lat : AN.side[k].cur), e.uc + 1.3 * B.d, out); }, B.ooze, false, B.stump); sfx.warn();
     }
   });
 }
 function markUreter(k) {
   const sur = STEPS[S.step].id === 'survey', map = sur ? S.ureterID : S.ureterOK;
-  if (!map[k]) { map[k] = true; sfx.ok(); toast(CAP[k] + ' ureter ' + (sur ? 'identified' : 'peristalsing, not dilated'), 'ok'); uiDirty(); }
+  if (!map[k]) { map[k] = true; sfx.ok(); toast(CAP[k] + ' ureter ' + (sur ? 'identified' : 'vermiculating, not dilated'), 'ok'); uiDirty(); }
 }
 function clickUreter(h) {
   if (h.pick.hit && h.near && h.pick.ent === 'ureter') {
@@ -3626,14 +3752,15 @@ const UPPER_STEPS = k => [
   mesoStep({
     id: 'meso' + k, side: k, swing: true, phase: CAP[k] + ' side', short: CAP[k] + ' mesosalpinx',
     title: 'Free the ' + WORD[k] + ' tube: mesosalpinx', dist: 10.5, rec: { yaw: yawFor(k), pitch: 0.5, push: 0.3 }, expo: [exSide(k)],
-    text: ['Deviate the uterus to the patient\'s ' + OPP[k] + '. This side starts with the tube.', 'With the advanced bipolar, take the mesosalpinx just under the tube in two bites, fimbrial end first. Seal, then cut, each bite.', 'The tube stays attached at the cornu. Freed, it falls back behind the uterus and comes out with it.'],
-    pearl: 'Hug the tube. The ovarian arcade runs in the mesovarium just below, and it is the conserved ovary\'s collateral supply.'
+    text: ['Deviate the uterus to the patient\'s ' + OPP[k] + '. This side starts with the tube.', 'With the grasper in your other hand, take the tube near its fimbrial end and lift it. Keep hold: the mesosalpinx then stands up as a sheet.',
+      'With the advanced bipolar, divide the mesosalpinx just under the tube in four bites. The first is its most distal part, between the fimbriae and the ovary. Then work toward the cornu. Seal, then cut, each bite.', 'The tube stays attached at the cornu. Freed, it is let go, falls back behind the uterus and comes out with it.'],
+    pearl: 'Hug the tube. The ovarian arcade runs in the mesovarium just below, and it is the conserved ovary\'s collateral supply. Lifting the tube is what shows you the first bite and keeps the jaws off the ovary.'
   }),
-  sealStep({
+  burn3Step({
     id: 'uo' + k, side: k, ent: 'uo', uT: 0.1, phase: CAP[k] + ' side', short: CAP[k] + ' utero-ovarian ligament',
     title: 'Divide the ' + WORD[k] + ' utero-ovarian ligament', dist: 10, rec: { yaw: yawFor(k), pitch: 0.55, push: 0.3 }, expo: [exSide(k)],
-    text: ['Seal the utero-ovarian ligament between the cornu and the ovary, then cut.', 'The ovary stays on its infundibulopelvic supply and falls back to the sidewall.'],
-    pearl: 'Leave a pedicle on the uterine side. A cut flush with the cornu back-bleeds briskly from the ascending uterine vessels.'
+    text: ['Seal the utero-ovarian ligament between the cornu and the ovary three times: toward the uterus, toward the ovary, then between the two.', 'Cut through the middle burn.', 'The ovary stays on its infundibulopelvic supply and falls back to the sidewall.'],
+    pearl: 'Three burns side by side, cut through the middle one, as for the uterine vessels: sealed tissue is left on both sides of the cut. Leave a pedicle on the uterine side. A cut flush with the cornu back-bleeds briskly from the ascending uterine vessels.'
   }),
   roundStep({
     id: 'round' + k, side: k, ent: 'round', uT: 0.45, phase: CAP[k] + ' side', short: CAP[k] + ' round ligament',
@@ -3644,18 +3771,20 @@ const UPPER_STEPS = k => [
   leafStep({
     id: 'post' + k, side: k, which: 'post', phase: CAP[k] + ' side', short: CAP[k] + ' posterior leaf',
     title: 'Open the ' + WORD[k] + ' posterior leaf and skeletonize the vessels', dist: 10, rec: { yaw: yawFor(k), pitch: 0.85, push: 0.4 }, expo: [exSide(k), exAnt],
-    text: ['Antevert the uterus and keep it deviated to the patient\'s ' + OPP[k] + '.', 'With the advanced bipolar, open the posterior leaf in small bites from the divided pedicle down toward the uterosacral ligament. Hold on each mark until the bite is through.', 'The areolar tissue clears off the uterine vessels as you go. The ureter runs on the lateral side of this leaf: stay medial to it.'],
+    text: ['Antevert the uterus and keep it deviated to the patient\'s ' + OPP[k] + '.', 'With the grasper in your other hand, take the cut end of the round ligament on the uterus and retract it toward the midline. Keep hold: it opens the broad ligament and puts the leaf on stretch.',
+      'With the advanced bipolar, open the posterior leaf in small bites from the divided pedicle down toward the uterosacral ligament. Seal each bite at its mark, then cut it.', 'The areolar tissue clears off the uterine vessels as you go. The ureter runs on the lateral side of this leaf: stay medial to it.'],
     pearl: 'Opening the posterior leaf lets the ureter fall laterally. Skeletonized vessels seal more reliably and with less thermal spread than a thick pedicle.'
   }),
   leafStep({
     id: 'ant' + k, side: k, which: 'ant', phase: CAP[k] + ' side', short: CAP[k] + ' anterior leaf',
     title: 'Open the ' + WORD[k] + ' anterior leaf to the vesicouterine fold', dist: 10.5, rec: { yaw: yawFor(k) * 0.8, pitch: -0.12, push: 0.6 }, expo: [exSide(k)],
-    text: ['Tip the uterus back, still deviated to the patient\'s ' + OPP[k] + '.', 'Open the anterior leaf in small bites from the divided round ligament down toward the bladder, then carry on across this side\'s half of the vesicouterine fold, as far as the midline.', 'Stay on the thin, lifted peritoneum and keep the jaws off the bladder.'],
+    text: ['Tip the uterus back, still deviated to the patient\'s ' + OPP[k] + '.', 'Keep the cut end of the round ligament retracted toward the midline with the grasper in your other hand.',
+      'Open the anterior leaf in small bites from the divided round ligament down toward the bladder, then carry on across this side\'s half of the vesicouterine fold, as far as the midline. Seal each bite, then cut it.', 'Stay on the thin, lifted peritoneum and keep the jaws off the bladder.'],
     pearl: 'CO₂ tracks into the opened leaf and separates the loose areolar plane for you. Take the fold where the peritoneum lifts freely off the lower segment: where it is densely adherent you are too high.'
   })
 ];
 const VESSEL_STEPS = k => [
-  vesselStep({
+  burn3Step({
     id: 'ua' + k, side: k, ent: 'ua', uT: 0.12, phase: CAP[k] + ' side', short: CAP[k] + ' uterine vessels',
     title: 'Seal and divide the ' + WORD[k] + ' uterine vessels', dist: 8.5, rec: { yaw: yawFor(k) * 0.9, pitch: 0.3, push: 1 }, expo: [exPush, exSide(k)],
     text: ['Push the cup firmly cephalad and deviate the uterus to the patient\'s ' + OPP[k] + '.', 'Seal the skeletonized vessels at the cervicouterine junction, at a right angle to them, three times: against the uterus, beside that burn, then between the two.', 'Cut through the middle burn.'],
@@ -3672,17 +3801,15 @@ const VESSEL_STEPS = k => [
 // Take the bladder down off the cervix and vagina, from `from` to `full` of the way (1: clear of a colpotomy). A closed
 // bipolar, a grasper or the suction tip held at the bladder's edge, at each of the places in `us` in turn, does it: no
 // press is needed. Held there for a moment, the instrument makes the sweep itself and the bladder comes down a step.
-// Nothing is done by pointing alone unless the step's exposure is set, and an instrument that is already resting at the
-// edge when the step begins has to stay there twice as long, so that the first sweep is not a surprise.
+// Nothing is done by pointing alone unless the step's exposure is set and what its other hand should hold is held, and
+// an instrument that is already resting at the edge when the step begins has to stay there twice as long, so that the
+// first sweep is not a surprise.
 const FLAP = { HOLD: 0.6, SWEEP: 1.0, SIDE: 0.6, N: 2 }; // seconds held, seconds the sweeping takes, and the brushing: how far to each side along the bladder's edge, and how many times
 const flapStep = o => Object.assign({
-  id: 'flap', kind: 'flap', tool: 'bipolar', alt: 'grasper', snap: ['bipolar', 'grasper'], phase: 'Bladder', short: 'Take the bladder down', title: 'Take the bladder down', dist: 9, acc: 0, cnt: 0, busy: 0, from: 0, full: 1, us: [0.5, 0.22, 0.78],
-  rec: { yaw: 0, pitch: -0.18, push: 1 }, expo: [exPush],
-  text: ['Push the cup cephalad: its rim marks the anterior fornix.', 'Hold the closed jaws of the bipolar, or the grasper, at the edge of the bladder. No pinch or click is needed: held there, the instrument sweeps the bladder caudally off the cervix, away from the cup.', 'Carry on until the bladder sits 1.5 to 2 cm below the cup rim.'],
-  pearl: 'The right plane is white, filmy and avascular. Yellow fat belongs to the bladder. The bladder pillars laterally carry vessels, and a prior caesarean scar hides the midline plane: start lateral in those cases.',
+  kind: 'flap', tool: 'bipolar', alt: 'grasper', snap: ['bipolar', 'grasper'], dist: 9, acc: 0, cnt: 0, busy: 0, from: 0, full: 1, expo: [exPush],
   pt(out) { return flapEdgePt(this.us[Math.min(this.cnt, this.us.length - 1)], out); },
   targets() { return this.cnt >= this.us.length ? [] : [this.pt(new V3())]; },
-  next() { return this.cnt >= this.us.length || this.busy > 0 ? null : { p: this.pt(new V3()), act: 'hover', label: 'Hold at the bladder\'s edge', prog: Math.max(0, this.acc) / FLAP.HOLD }; },
+  next() { return this.cnt >= this.us.length || this.busy > 0 ? null : { p: this.pt(new V3()), act: 'hover', label: this.hold ? 'Hold under the lifted edge' : 'Hold at the bladder\'s edge', prog: Math.max(0, this.acc) / FLAP.HOLD }; },
   click(h) { if (h.inst !== 'bipolar' && h.inst !== 'hook') return false; hint('flapE', 'No energy here. Hold the closed jaws at the bladder\'s edge and the instrument sweeps it down.'); return true; },
   tick(dt) {
     if (this.busy > 0) { this.busy -= dt; return; }
@@ -3690,6 +3817,7 @@ const flapStep = o => Object.assign({
     const p = this.pt(_w2), h = HANDS.find(h => h.ptr.on && h.exch <= 0 && !h.firing && !(h.grab && h.grab.pull) && (h.inst === 'bipolar' || h.inst === 'grasper' || h.inst === 'suction') && nearTarget(h, p, 0.9));
     if (!h) { this.acc = Math.max(0, this.acc - 2 * dt); return; }
     if (this.expo.some(e => !e.ok())) { this.acc = Math.min(this.acc, 0); hint('flapX', 'Set the exposure first (see the checklist on the right): the bladder\'s edge has to be on stretch for the sweep.'); return; }
+    if (holdMissing(this)) { this.acc = Math.min(this.acc, 0); return; }
     this.acc += dt; if (this.acc < FLAP.HOLD) return;
     const u = this.us[this.cnt]; this.acc = 0; this.cnt++; this.busy = FLAP.SWEEP;
     sweepWith(h, out => flapEdgePt(u, out), flapEdgePt(u + 0.04, new V3()).sub(flapEdgePt(u - 0.04, _w2)), FLAP.SIDE, FLAP.SWEEP, FLAP.N); // the instrument goes with the edge as the bladder comes down, brushing along it
@@ -3700,18 +3828,28 @@ const flapStep = o => Object.assign({
   focus(o) { return flapEdgePt(this.us[0], o); },
   force() { this.cnt = this.us.length; S.flapGoal = this.full; }
 }, o);
-// The bladder, a side at a time: `from` to `full` on side k, from near the midline out to the bladder pillar.
+// The cut edge of the bladder's peritoneum on side k, in the other hand's grasper and lifted: the plane between the
+// bladder and the cervix is then on stretch for the instrument that sweeps it. Let go when that side's bladder is down.
+const flapHold = k => ({
+  ent: 'vuf', side: null, drop: true, chip: 'Bladder flap lifted with the grasper', ask: 'Grasp the cut edge of the bladder flap', carry: 'Lift it',
+  first: 'Lift the cut edge of the bladder flap with the grasper in your other hand first: it puts the plane on stretch',
+  hand: () => OPPH[k], has: () => heldBy('vuf', k), at: out => { vufLo(k === 'R' ? 0.6 : 0.4, 0.3, out); return out; }, to: (h, out) => out.copy(h.grab.pull.nat).add(_w.set(0, 1.05, 0.25))
+});
+// The bladder, a side at a time: `from` to `full` on side k, from lateral, beside the bladder pillar, in to the midline,
+// under the edge of the flap that the other hand lifts.
 const bladderStep = (k, from, full, o) => flapStep(Object.assign({
-  id: 'blad' + k, side: k, from, full, us: k === 'R' ? [0.6, 0.76, 0.9] : [0.4, 0.24, 0.1], phase: CAP[k] + ' side', short: CAP[k] + ' bladder', title: 'Take the bladder down on the ' + WORD[k],
+  id: 'blad' + k, side: k, from, full, us: k === 'R' ? [0.9, 0.76, 0.62] : [0.1, 0.24, 0.38], alt: 'suction', snap: ['bipolar', 'suction'], hold: flapHold(k), phase: CAP[k] + ' side', short: CAP[k] + ' bladder', title: 'Take the bladder down on the ' + WORD[k],
   rec: { yaw: yawFor(k) * 0.5, pitch: -0.18, push: 1 },
-  text: ['Push the cup cephalad: its rim marks the anterior fornix.', 'Hold the closed jaws of the bipolar, or the grasper, at the edge of the bladder on this side. No pinch or click is needed: held there, the instrument sweeps the bladder caudally off the cervix, away from the cup.', 'Work from near the midline out to the bladder pillar, until this side sits 1.5 to 2 cm below the cup rim.']
+  text: ['Push the cup cephalad: its rim marks the anterior fornix.', 'With the grasper in your other hand, take the cut edge of the bladder flap and lift it. Keep hold.',
+    'Hold the closed jaws of the bipolar under the lifted edge, at each mark in turn. No pinch or click is needed: held there, the instrument sweeps the bladder caudally off the cervix, away from the cup.', 'Work from lateral to medial: start beside the bladder pillar, where the leaf is already open, and carry the dissection in to the midline, until this side sits 1.5 to 2 cm below the cup rim.'],
+  pearl: 'The right plane is white, filmy and avascular, and lifting the cut edge puts it on stretch. Yellow fat belongs to the bladder. The bladder pillars laterally carry vessels: stay on the cervix, medial to them. A prior caesarean scar hides the midline plane, which is one more reason to enter laterally and work in toward it.'
 }, o));
 
 const TLH_STEPS = [
   {
     id: 'survey', kind: 'survey', tool: 'any', phase: 'Survey', short: 'Identify both ureters', title: 'Survey the pelvis and identify both ureters', dist: 17,
     rec: { yaw: 0, pitch: 0.6, push: 0.3 }, expo: [],
-    text: ['Before any energy is used, find each ureter through the peritoneum.', 'It crosses the pelvic brim and runs down the sidewall below the infundibulopelvic ligament. Look for peristalsis.', 'Hold an instrument tip at the sidewall beside each ureter for a moment to mark it. The instrument lifts the ovary off the sidewall and more of the ureter comes into view. No pinch or click is needed.'],
+    text: ['Before any energy is used, find each ureter through the peritoneum.', 'It crosses the pelvic brim and runs down the sidewall below the infundibulopelvic ligament. Look for vermiculation.', 'Hold an instrument tip at the sidewall beside each ureter for a moment to mark it. The instrument lifts the ovary off the sidewall and more of the ureter comes into view. No pinch or click is needed.'],
     pearl: 'Deviating and anteverting the uterus opens each sidewall. At the cervix the ureter passes under the uterine artery about 1.5 to 2 cm lateral.',
     // no energy during the survey: a press that misses the ureter must not fire a bipolar or hook beside it
     click(h) { if (clickUreter(h)) return true; if (h.inst !== 'bipolar' && h.inst !== 'hook') return false; hint('surveyE', 'No energy yet. Hold the tip beside a ureter for a moment to mark it.'); return true; },
@@ -3753,7 +3891,7 @@ const TLH_STEPS = [
   {
     id: 'deliver', kind: 'deliver', tool: 'any', phase: 'Colpotomy and closure', short: 'Deliver specimen', title: 'Deliver the specimen', dist: 11, rec: null, expo: [],
     text: ['Deliver the uterus with both tubes through the vagina.', 'The manipulator comes out with it and an occluder keeps the pneumoperitoneum.'],
-    pearl: 'A uterus too large for the colpotomy is removed by contained extraction, never by uncontained morcellation.',
+    pearl: 'If the uterus cannot be removed intact through the colpotomy, contained morcellation is recommended.',
     button: { label: 'Deliver specimen through the vagina', fn: deliverSpecimen, hide: () => S.specimen !== 'in' },
     next() { return S.specimen === 'in' ? { p: _w.set(0, 5, 0).applyMatrix4(UT.M).clone(), act: 'button', label: 'Deliver the specimen' } : null; },
     done() { return S.specimen === 'out'; }, progress() { return S.specimen === 'delivering' ? 'Delivering' : ''; }, frac() { return S.deliv; }, focus(o) { return o.set(0, 2, 0).applyMatrix4(VG.M); }
@@ -3812,8 +3950,8 @@ const TLH_STEPS = [
   },
   {
     id: 'final', kind: 'final', tool: 'any', phase: 'Colpotomy and closure', short: 'Low-pressure inspection', title: 'Inspect at low pressure and confirm the ureters', dist: 12, rec: null, expo: [],
-    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the pedicles and cuff.', 'Control any ooze with short bipolar bursts, on the pedicle and away from the ureter lateral to it. Until it is controlled, blood runs down into the posterior cul-de-sac.', 'Aspirate the blood from the cul-de-sac, then hold a tip beside each ureter for a moment to confirm peristalsis.'],
-    pearl: 'Venous bleeding that 15 mmHg tamponades shows itself at 8. Cystoscopy follows according to your institution\'s practice.',
+    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the pedicles and cuff.', 'Control any ooze with short bipolar bursts, on the pedicle and away from the ureter lateral to it. Until it is controlled, blood runs down into the posterior cul-de-sac.', 'Aspirate the blood from the cul-de-sac, then hold a tip beside each ureter for a moment to confirm vermiculation.'],
+    pearl: 'Venous bleeding that the pneumoperitoneum was holding back may show itself once the pressure is lowered. Whether to perform cystoscopy is an individualized decision: it depends on the case and on the attending surgeon.',
     click: clickUreter, tick: ureterDwell,
     button: { label: 'Lower pressure to 8 mmHg', fn() { if (S.lowP) return; S.lowP = true; S.pressureGoal = 8; addBleeder(oozePt, OOZE, false, 'right uterine pedicle'); S.oozeDone = true; toast('Pressure down: the right uterine pedicle is oozing', 'bleed'); uiDirty(); }, hide: () => S.lowP },
     button2: { label: 'End case', fn() { endCase(); }, show: () => S.lowP && !S.bleeders.length && S.pool < poolDry() && S.ureterOK.R && S.ureterOK.L },
@@ -3863,7 +4001,7 @@ function tlhDebrief(row) {
   const uad = k => (s['uaDist' + k] != null ? s['uaDist' + k].toFixed(1) + ' cm' : 'n/a'), minU = Math.min(s.minUreter.R, s.minUreter.L);
   return [
     row('Organ or vessel injuries', inj, inj ? 'crit' : 'ok') + row('Near misses at the ureter', s.nearMiss, s.nearMiss ? 'warn' : 'ok') + row('Pedicles cut without a full seal', s.unsealedCuts, s.unsealedCuts ? 'warn' : 'ok') + row('Seal to ureter, right uterine pedicle', uad('R')) + row('Seal to ureter, left uterine pedicle', uad('L')) + row('Closest energy to a ureter', minU < 90 ? minU.toFixed(1) + ' cm' : 'n/a'),
-    row('Cuff stitches, two layers', c.filter(b => b.layer !== 2).length + ' + ' + c.filter(b => b.layer === 2).length) + row('Mean bite depth', depths.length ? Math.round(mean * 10) + ' mm' : 'n/a') + row('Mean stitch spacing', gaps.length ? Math.round(gmean * 10) + ' mm' : 'n/a') + row('Steps started without exposure set', s.expoMiss, s.expoMiss ? 'warn' : 'ok') + row('Left-hand traction used', s.traction + ' time' + (s.traction === 1 ? '' : 's'))
+    row('Cuff stitches, two layers', c.filter(b => b.layer !== 2).length + ' + ' + c.filter(b => b.layer === 2).length) + row('Mean bite depth', depths.length ? Math.round(mean * 10) + ' mm' : 'n/a') + row('Mean stitch spacing', gaps.length ? Math.round(gmean * 10) + ' mm' : 'n/a') + row('Steps started without exposure set', s.expoMiss, s.expoMiss ? 'warn' : 'ok') + row('Traction with the grasper', s.traction + ' time' + (s.traction === 1 ? '' : 's'))
   ];
 }
 // the threads to draw: each stitch as [from, over, to], where the running suture leaves the tissue, and whether it is in use
@@ -3877,11 +4015,11 @@ function tlhForce(st) { // complete the step in hand, for the steps that cannot 
   const k = st.side, sd = k && S.side[k];
   if (st.id === 'survey') S.ureterID.R = S.ureterID.L = true;
   else if (st.seal && st.kind !== 'meso') {
-    const e = sd[st.ent]; for (const d of st.ent === 'ua' ? UA3.at : [0]) e.seals.push({ u: st.uT + d * UA3.d, w: SEALSPEC[st.ent].w }); e.cut = true; e.uc = st.uT;
+    const e = sd[st.ent], B = B3[st.ent]; for (const d of B ? B3.at : [0]) e.seals.push({ u: st.uT + d * (B ? B.d : 0), w: SEALSPEC[st.ent].w }); e.cut = true; e.uc = st.uT;
     if (st.ent === 'round') sd.roofS = sd.roofGoal = 1; if (sd.uo.cut && sd.round.cut) sd.roofCut = true;
     if (st.ent === 'ua' || st.ent === 'card') startRelease(AN.side[k], st.ent);
   }
-  else if (st.kind === 'meso') { S.mesoBite[k] = 2; sd.meso.pGoal = 1; sd.tubeGoal = 1; }
+  else if (st.kind === 'meso') { S.mesoBite[k] = MESO_N; sd.meso.pGoal = 1; sd.tubeGoal = 1; const h = st.hold.has(); if (h) releaseGrab(h); }
   else if (st.id === 'colp') { S.colp.fill(1); S.colpDone = true; VG.dirty = true; }
   else if (st.id === 'deliver') deliverSpecimen();
   else if (st.id === 'cuff') { for (const x of [1.3, 0.68, 0.06, -0.56, -1.18]) S.cuff.stitches.push({ x, da: 0.8, dp: 0.8, layer: 1 }); for (const x of [-0.87, -0.25, 0.37, 0.99]) S.cuff.stitches.push({ x, da: 0.8, dp: 0.8, layer: 2 }); S.cuff.layer = 2; S.cuff.frontGoal = -2.8; S.cuff.done = true; }
@@ -3889,7 +4027,8 @@ function tlhForce(st) { // complete the step in hand, for the steps that cannot 
 }
 function tlhWant(st, n) { // what a scripted hand should find under its tip at this target
   const um = /(right|left) ureter/.exec(n.label || ''), seal = !n.bite && (n.act === 'seal' || n.act === 'cut') && st.seal; // a bite of peritoneum is at its mark, not on the step's pedicle
-  return seal ? { ents: seal.ent === 'meso' ? ['meso', 'tube'] : [seal.ent], side: seal.side } : um ? { ents: ['ureter'], side: um[1] === 'right' ? 'R' : 'L' } : n.act === 'bite' ? { cuff: { edge: S.cuff.pending ? 'post' : 'ant', x: S.cuff.pending ? S.cuff.pending.x : st.nextX() } } : null;
+  if (n.act === 'grasp' && st.hold) return { ents: [st.hold.ent], side: st.hold.side }; // what the other hand is to take hold of
+  return seal ? { ents: seal.ent === 'meso' ? ['meso', 'tube'] : [seal.ent], side: seal.side, near: seal.ent === 'meso' ? 0.6 : 1 } : um ? { ents: ['ureter'], side: um[1] === 'right' ? 'R' : 'L' } : n.act === 'bite' ? { cuff: { edge: S.cuff.pending ? 'post' : 'ant', x: S.cuff.pending ? S.cuff.pending.x : st.nextX() } } : null;
 }
 const TLH = {
   id: 'tlh', dressed: true, name: 'Total laparoscopic hysterectomy', tag: ', bilateral salpingectomy', blurb: 'With both tubes; ovaries conserved. 21 steps.',
@@ -4417,7 +4556,7 @@ EC.look = {
 };
 const _e1 = new V3(), _e2 = new V3();
 function ectPt(u, lift, out) { sampleArr(curG(EC.K).tubeCur, u, out); out.y += lift; return out; } // a point on that tube, or above it
-const ectHolder = () => HANDS.find(h => h.grab && h.grab.pull && h.grab.ent === 'tube' && h.grab.side === EC.K); // the hand that has the tube
+const ectHolder = () => heldBy('tube', EC.K); // the hand that has the tube
 const ectLen = () => { const a = curG(EC.K).tubeAtt; let L = 0; for (let i = 1; i < a.length; i++) L += a[i].distanceTo(a[i - 1]); return L; };
 const ectStump = out => sampleArr(curG(EC.K).tubeAtt, Math.max(0.02, S.side[EC.K].isth.uc - 0.04), out);
 (function () {
@@ -4442,8 +4581,8 @@ function ectUpdate(dt) {
   }
   const top = lerp(0.15, 0.27, sstep(0.15, 0.8, EC.U)) + EC.R; // the summit of the swelling, where it has ruptured
   EC.knob.visible = !(sp && sp.gone); ectPt(EC.U, top * 0.92, EC.knob.position);
-  // the rupture bleeds until the vessels that feed it are sealed: less after the first bite of mesosalpinx, not at all after the second
-  const fed = sp || S.mesoBite[EC.K] >= 2 ? 0 : S.mesoBite[EC.K] === 1 ? 0.4 : 1;
+  // the rupture bleeds until the vessels that feed it are sealed: less as the bites of mesosalpinx, which come from the fimbrial end, pass under the pregnancy, and not at all once they are beyond it
+  const fed = sp ? 0 : clamp((1 - S.mesoBite[EC.K] / MESO_N - (EC.U - EC.W)) / (1 - (EC.U - EC.W)), 0, 1);
   m.rate = S.running ? EC.OOZE * fed * (1 + 0.5 * Math.min(2, m.tear)) : 0;
   if (m.rate > 0) { const v = (m.rate * dt) / 60; S.ebl += v; S.pool += v; if (Math.random() < dt * (3 + m.rate / 6)) emitBlood(EC.knob.position, 1 + m.rate / 40); }
   else if (S.running && !fed && m.tCtrl == null) { m.tCtrl = S.t; toast('The rupture has stopped bleeding: the vessels that fed it are sealed', 'ok'); }
@@ -4488,7 +4627,7 @@ const ectClot = need => { const m = S.ect; for (let i = 0; i < EC.clots.length; 
 const ectClotAct = c => ({ p: _w.copy(c.at).setY(c.at.y + c.def.r[1] * 0.5).clone(), act: 'suction', label: c.def.on ? 'Clot on the right adnexa: hold the suction on it' : 'Clot: hold the suction on it' });
 
 // ---------- steps ----------
-const exLift = { label: 'Tube lifted with the grasper', ok: () => !!ectHolder() };
+const EC_HOLD = tubeHold(EC.K, 0.87, { ask: 'Grasp the tube here, beside the pregnancy', carry: 'Lift' }); // the tube, in the other hand's grasper from the lift to the bag
 const ECT_REC = { yaw: yawFor(EC.K), pitch: 0.5, push: 0.3 };
 const ECT_STEPS = [
   {
@@ -4528,27 +4667,23 @@ const ECT_STEPS = [
     id: 'lift', kind: 'lift', tool: 'grasper', phase: 'Salpingectomy', short: 'Lift the tube', title: 'Grasp and lift the right tube', dist: 10.5, rec: ECT_REC, expo: [exSide(EC.K)],
     text: ['Take the atraumatic grasper in your other hand.', 'Grasp the tube beside the pregnancy, toward its fimbrial end, and lift it toward the abdominal wall.', 'Keep hold. The mesosalpinx now stands up as a sheet for the other hand to work on.'],
     pearl: 'Hold the tube, not the pregnancy: the distended segment is friable, and it tears and bleeds in the jaws. Lifting the tube draws the mesosalpinx away from the ovary and the pelvic wall, which is what keeps the energy off both.',
-    next() {
-      const h = ectHolder();
-      if (!h) return { p: ectPt(0.87, 0.1, new V3()), act: 'grasp', keep: true, tool: 'grasper', hand: 'L', label: 'Grasp the tube here, beside the pregnancy' };
-      return { p: h.grab.pull.nat.clone().add(_w.set(-0.3 * AN.side[EC.K].s, 1.3, 0.2)), act: 'pull', tool: 'grasper', hand: h.key, label: 'Lift' };
-    },
-    done() { const h = ectHolder(); return S.ect.lifted || (!!h && h.grab.pull.off.length() > 0.55); },
-    progress() { const h = ectHolder(); return h ? 'Held: lift it' : 'Not held'; }, frac() { const h = ectHolder(); return h ? 0.5 + 0.5 * clamp(h.grab.pull.off.length() / 0.55, 0, 1) : 0; },
+    hold: EC_HOLD, next() { return null; }, // the step is the hold itself: the prompts are the hold's
+    done() { return S.ect.lifted || holdOK(EC_HOLD); },
+    progress() { const h = ectHolder(); return h ? 'Held: lift it' : 'Not held'; }, frac() { const h = ectHolder(); return h ? 0.5 + 0.5 * clamp(h.grab.pull.off.length() / HELD, 0, 1) : 0; },
     focus(o) { return ectPt(0.55, 0, o); },
     force() { S.ect.lifted = true; }
   },
   mesoStep({
-    id: 'meso', side: EC.K, phase: 'Salpingectomy', short: 'Divide the mesosalpinx', title: 'Seal and divide the mesosalpinx', dist: 10.5, rec: ECT_REC, expo: [exSide(EC.K), exLift],
-    text: ['With the advanced bipolar in the other hand, take the mesosalpinx just under the tube in two bites, fimbrial end first.', 'Seal, then cut, each bite.', 'Stay close to the tube. The bleeding slows with the first bite and stops with the second.'],
+    id: 'meso', side: EC.K, hold: EC_HOLD, phase: 'Salpingectomy', short: 'Divide the mesosalpinx', title: 'Seal and divide the mesosalpinx', dist: 10.5, rec: ECT_REC, expo: [exSide(EC.K)],
+    text: ['Keep the tube lifted. With the advanced bipolar in the other hand, divide the mesosalpinx just under the tube in four bites. The first is its most distal part, between the fimbriae and the ovary; then work toward the cornu.', 'Seal, then cut, each bite.', 'Stay close to the tube. The bleeding slows as the bites pass under the pregnancy and stops once they are beyond it.'],
     pearl: 'Hug the tube. The vessels in the mesovarium just below are the ovary\'s supply, and this ovary is staying. The same bites shut off the vessels feeding the pregnancy, so control of the bleeding and the dissection are one manoeuvre.'
   }),
   sealStep({
-    id: 'isth', side: EC.K, ent: 'isth', uT: EC.UT, phase: 'Salpingectomy', short: 'Divide the tube at the isthmus', title: 'Seal and divide the isthmus', dist: 10, rec: ECT_REC, expo: [exSide(EC.K), exLift],
+    id: 'isth', side: EC.K, ent: 'isth', uT: EC.UT, hold: EC_HOLD, phase: 'Salpingectomy', short: 'Divide the tube at the isthmus', title: 'Seal and divide the isthmus', dist: 10, rec: ECT_REC, expo: [exSide(EC.K)],
     text: ['Seal the tube at its isthmus, about 1 cm from the cornu.', 'Hold until the seal tone completes, then fire the cut blade through the sealed zone.', 'The tube comes away in the grasper. Do not let go of it.'],
     pearl: 'Leave a short stump and stay off the cornu: heat there bleeds from the ascending uterine branches and weakens the wall. A long stump can harbour a later pregnancy.',
     off(h) { const P = h && h.pick; return !!P && h.near && P.hit && P.ent === 'tube' && P.side === EC.K && P.u > EC.FAR; }, // the jaws are on the tube, but beyond its isthmus
-    bipolar(h) { if (!this.off(h)) return false; hint('isthfar', 'Divide the tube at its isthmus, about 1 cm from the cornu'); return true; },
+    bipolar(h) { if (!this.off(h)) return sealNeedsHold(this, h); hint('isthfar', 'Divide the tube at its isthmus, about 1 cm from the cornu'); return true; },
     cut(hand) { const h = hand || HANDS.find(x => x.inst === 'bipolar' && x.exch <= 0 && x.ptr.on); if (!this.off(h)) return false; hint('isthfar', 'Divide the tube at its isthmus, about 1 cm from the cornu'); return true; },
     onCut() {
       const uc = S.side[EC.K].isth.uc;
@@ -4593,7 +4728,7 @@ const ECT_STEPS = [
 // complete a sealing step, for automated checks. The tube, once free, is taken out at once: no hand is holding it.
 function ectForce(st) {
   const sd = S.side[EC.K];
-  if (st.kind === 'meso') { S.mesoBite[EC.K] = 2; sd.meso.pGoal = 1; }
+  if (st.kind === 'meso') { S.mesoBite[EC.K] = MESO_N; sd.meso.pGoal = 1; }
   else if (st.id === 'isth') { sd.isth.seals.push({ u: EC.UT, w: SEALSPEC.isth.w }); sd.isth.cut = true; sd.isth.uc = EC.UT; ectFree(); sd.spec.gone = true; }
 }
 
@@ -4641,7 +4776,7 @@ const ECT = {
   show: ectShow, update: ectUpdate, suction: ectSuction, grasped: ectGrasped,
   score: ectScore, debrief: ectDebrief, sutures: () => ({ st: [], from: null, on: false }), force: ectForce,
   // what a scripted hand should find under its tip. The cut at the isthmus goes through the seal itself: a lifted tube is a thin target
-  want: (st, n) => (st.id === 'isth' && n.act === 'cut' ? { spot: 0.45, avoid: [] } : st.seal ? { ents: st.seal.ent === 'meso' ? ['meso', 'tube'] : ['tube'], side: st.seal.side } : n.act === 'grasp' ? { ents: ['tube'], side: EC.K } : null)
+  want: (st, n) => (n.act === 'grasp' ? { ents: ['tube'], side: EC.K } : st.id === 'isth' && n.act === 'cut' ? { spot: 0.45, avoid: [] } : st.seal ? { ents: st.seal.ent === 'meso' ? ['meso', 'tube'] : ['tube'], side: st.seal.side, near: st.seal.ent === 'meso' ? 0.6 : 1 } : null)
 };
 
 // ---------- case: laparoscopic ovarian cystectomy (dermoid) ----------
@@ -5039,8 +5174,8 @@ const lsVessel = k => Object.assign(VESSEL_STEPS(k)[0], {
 const TLH_FINAL = TLH_STEPS.find(s => s.id === 'final');
 // the bladder on one side, only as far as the amputation needs
 const lsBladder = (k, from, full) => bladderStep(k, from, full, {
-  us: k === 'R' ? [0.62, 0.84] : [0.38, 0.16], title: 'Mobilize the bladder on the ' + WORD[k], expo: [exPushU],
-  text: ['Push the uterus cephalad.', 'Hold the closed jaws of the bipolar, or the grasper, at the edge of the bladder on this side. No pinch or click is needed: held there, the instrument sweeps the bladder caudally off the lower uterine segment.', 'Stop when the bladder is clear of the internal os. There will be no colpotomy, so it need go no lower.'],
+  us: k === 'R' ? [0.84, 0.62] : [0.16, 0.38], title: 'Mobilize the bladder on the ' + WORD[k], expo: [exPushU],
+  text: ['Push the uterus cephalad.', 'With the grasper in your other hand, take the cut edge of the bladder flap and lift it. Keep hold.', 'Hold the closed jaws of the bipolar under the lifted edge, lateral first and then nearer the midline. No pinch or click is needed: held there, the instrument sweeps the bladder caudally off the lower uterine segment.', 'Stop when the bladder is clear of the internal os. There will be no colpotomy, so it need go no lower.'],
   pearl: 'A supracervical hysterectomy needs the bladder only just below the level of the amputation. If mesh is to be laid on the anterior vaginal wall afterwards, that dissection is carried further at that stage, with the vagina on a probe.'
 });
 const LSH_STEPS = [
@@ -5076,7 +5211,7 @@ const LSH_STEPS = [
   {
     id: 'bag', kind: 'bag', tool: 'any', phase: 'Amputation', short: 'Remove the specimen', title: 'Remove the uterus in a bag', dist: 13, rec: null, expo: [],
     text: ['The body of the uterus lies free in the pelvis with both tubes on it.', 'Place it in a containment bag.', 'Bring the mouth of the bag out through the umbilical incision, extended as needed, and take the specimen out in pieces with a scalpel inside the bag.'],
-    pearl: 'Never morcellate outside a bag. An unsuspected sarcoma is rare, but uncontained morcellation spreads it, and benign fragments left behind can implant as well. This is part of consent before the day. Check that the bag is intact when it is out.',
+    pearl: 'Contained morcellation is recommended. An unsuspected sarcoma is rare, but uncontained morcellation can spread it, and benign fragments left behind can implant as well. This is part of consent before the day. Check that the bag is intact when it is out.',
     ready() { return S.lsh.off && S.lsh.bag < 0 && S.specimen === 'in'; },
     button: { label: 'Bag the uterus and take it out', fn() { if (!STEPS[S.step].ready()) return; S.lsh.bag = 0; S.carry = new V3(); uiDirty(); }, hide: () => !STEPS[S.step].ready() },
     next() { return this.ready() ? { p: _w.set(0, 5.4, 0).applyMatrix4(UT.M).clone(), act: 'button', label: 'Bag the uterus' } : null; },
@@ -5097,8 +5232,8 @@ const LSH_STEPS = [
   },
   Object.assign({}, TLH_FINAL, {
     phase: 'Completion',
-    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the pedicles and the stump.', 'Control any ooze with short bipolar bursts.', 'Aspirate pooled blood, then hold a tip beside each ureter for a moment to confirm peristalsis.'],
-    pearl: 'Venous bleeding that 15 mmHg tamponades shows itself at 8. Some surgeons close the peritoneum over the stump. If a sacrocolpopexy follows, the stump is left open for the mesh.',
+    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the pedicles and the stump.', 'Control any ooze with short bipolar bursts.', 'Aspirate pooled blood, then hold a tip beside each ureter for a moment to confirm vermiculation.'],
+    pearl: 'Venous bleeding that the pneumoperitoneum was holding back may show itself once the pressure is lowered. Some surgeons close the peritoneum over the stump. If a sacrocolpopexy follows, the stump is left open for the mesh.',
     button: { label: 'Lower pressure to 8 mmHg', fn() { if (S.lowP) return; S.lowP = true; S.pressureGoal = 8; addBleeder(o => lsEdge(-110, o), 12, false, 'cervical stump'); S.oozeDone = true; toast('Pressure down: venous ooze at the edge of the stump', 'bleed'); uiDirty(); }, hide: () => S.lowP }
   })
 ];
@@ -5107,7 +5242,7 @@ function lsDebrief(row) {
   const uad = k => (s['uaDist' + k] != null ? s['uaDist' + k].toFixed(1) + ' cm' : 'n/a'), minU = Math.min(s.minUreter.R, s.minUreter.L);
   return [
     row('Organ or vessel injuries', inj, inj ? 'crit' : 'ok') + row('Near misses at the ureter', s.nearMiss, s.nearMiss ? 'warn' : 'ok') + row('Pedicles cut without a full seal', s.unsealedCuts, s.unsealedCuts ? 'warn' : 'ok') + row('Seal to ureter, right uterine pedicle', uad('R')) + row('Seal to ureter, left uterine pedicle', uad('L')) + row('Closest energy to a ureter', minU < 90 ? minU.toFixed(1) + ' cm' : 'n/a'),
-    row('Cervix', m.off ? 'Kept, with its cardinal and uterosacral ligaments' : 'n/a') + row('Canal coagulated', m.canal >= 1 ? 'Yes' : 'No', m.canal >= 1 ? 'ok' : 'warn') + row('Specimen removed', S.specimen === 'out' ? 'In a bag' : 'n/a') + row('Steps started without exposure set', s.expoMiss, s.expoMiss ? 'warn' : 'ok') + row('Left-hand traction used', s.traction + ' time' + (s.traction === 1 ? '' : 's'))
+    row('Cervix', m.off ? 'Kept, with its cardinal and uterosacral ligaments' : 'n/a') + row('Canal coagulated', m.canal >= 1 ? 'Yes' : 'No', m.canal >= 1 ? 'ok' : 'warn') + row('Specimen removed', S.specimen === 'out' ? 'In a bag' : 'n/a') + row('Steps started without exposure set', s.expoMiss, s.expoMiss ? 'warn' : 'ok') + row('Traction with the grasper', s.traction + ' time' + (s.traction === 1 ? '' : 's'))
   ];
 }
 const LSH = {
@@ -5458,7 +5593,7 @@ const SCP_STEPS = [
   },
   Object.assign({}, TLH_FINAL, {
     phase: 'Completion', dist: 14,
-    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the promontory, the gutter and the vagina.', 'Control any ooze with short bipolar bursts.', 'Aspirate pooled blood, then hold a tip beside each ureter for a moment to confirm peristalsis.'],
+    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the promontory, the gutter and the vagina.', 'Control any ooze with short bipolar bursts.', 'Aspirate pooled blood, then hold a tip beside each ureter for a moment to confirm vermiculation.'],
     pearl: 'Cystoscopy follows: look for both ureteric jets and for suture or mesh in the bladder. Examine vaginally for a suture through the wall. Record the mesh, the sutures and the level of fixation.',
     button: { label: 'Lower pressure to 8 mmHg', fn() { if (S.lowP) return; S.lowP = true; S.pressureGoal = 8; addBleeder(o => scPath(0.8, 0.5, 0.05, o), 12, false, 'peritoneal edge'); S.oozeDone = true; toast('Pressure down: venous ooze from the peritoneal edge in the gutter', 'bleed'); uiDirty(); }, hide: () => S.lowP },
     focus(o) { return o.set(0.5, -4.5, 1); }
@@ -5513,7 +5648,7 @@ const SCP = {
     for (const k of ['R', 'L']) {
       const sd = s.side[k];
       for (const e of ['round', 'uo', 'ua']) { sd[e].cut = true; sd[e].gk = 1; sd[e].seals.push({ u: sd[e].uc, w: SEALSPEC[e].w }); }
-      sd.roofCut = true; sd.roofGk = 1; sd.antGoal = sd.antP = sd.postGoal = sd.postP = sd.vufGoal = sd.vufP = 1; sd.meso.pGoal = sd.meso.p = 1; sd.tubeGoal = sd.tubeFree = 1; s.mesoBite[k] = 2;
+      sd.roofCut = true; sd.roofGk = 1; sd.antGoal = sd.antP = sd.postGoal = sd.postP = sd.vufGoal = sd.vufP = 1; sd.meso.pGoal = sd.meso.p = 1; sd.tubeGoal = sd.tubeFree = 1; s.mesoBite[k] = MESO_N;
       for (const g of ['upper', 'ua']) { startRelease(AN.side[k], g); sd.rel[g].t = 1; }
     }
     lsHold();
@@ -5713,13 +5848,13 @@ const AXS = [
   { id: 'isthmus', n: 'Uterine isthmus', g: 'Posterior compartment', t: 1, v: 'post', at: axU(0, 3.0, 1.26), hit: P => { if (P.ent !== 'uterus') return false; const y = axLoc(P).y; return y > 2.2 && y < 3.9; },
     f: ['The narrow waist of the uterus between the body and the cervix, at the level of the internal os.', 'Behind, it lies just above where the uterosacral ligaments reach the cervix; in front, at the vesicouterine fold.'],
     w: 'The uterine vessels reach the uterus at this level, and the ureter passes under them 1.5 to 2 cm to the side.' },
-  { id: 'usl', n: 'Uterosacral ligament', g: 'Posterior compartment', t: 1, v: 'post', bi: 1, at: (k, o) => sampleArr(AN.side[k || 'R'].uslArr, 0.45, o), line: k => [AN.side[k || 'R'].uslArr, 0.05, 0.95], hit: axIs('usl'),
+  { id: 'usl', n: 'Uterosacral ligament', g: 'Posterior compartment', t: 1, v: 'post', bi: 1, at: (k, o) => axFoldPt(k || 'R', 0.45, 0.5, o), line: k => [AN.side[k || 'R'].uslArr, 0.05, 0.95], hit: axIs('usl'),
     f: ['A ridge from the back of the cervix round the side of the rectum toward the sacrum.', 'Antevert the uterus to stretch it: the two ligaments are the sides of the cul-de-sac.'],
     w: 'The ureter runs lateral to it, nearest at the cervix, and the hypogastric nerve lies along its lateral side. It is a common site of deep endometriosis.' },
   { id: 'cds', n: 'Posterior cul-de-sac', g: 'Posterior compartment', t: 1, v: 'post', at: (k, o) => scWall(0, -2.3, 0.04, o), hit: P => (P.ent === 'wall' || P.ent === 'vagina' || (P.ent === 'rectum' && P.point.z < -5.4)) && P.point.z < -4.2 && Math.abs(P.point.x) < 2.5 && P.point.y < -2.4,
     f: ['The lowest part of the peritoneal cavity: behind the cervix and the top of the vagina, in front of the rectum, between the two uterosacral ligaments.', 'The pouch of Douglas.'],
     w: 'Blood and fluid collect here, and so does endometriosis. Seeing the rectum fall away from the cervix, and both uterosacral ligaments, shows that it is not obliterated.' },
-  { id: 'rectum', n: 'Rectosigmoid', g: 'Posterior compartment', t: 1, v: 'post', at: (k, o) => { sampleArr(AN.rectumArr, 0.3, o); o.y += 1.25; return o; }, hit: axIs('rectum'),
+  { id: 'rectum', n: 'Rectosigmoid', g: 'Posterior compartment', t: 1, v: 'post', at: (k, o) => { sampleArr(AN.rectumArr, 0.36, o); o.y += 1.25; return o; }, hit: axIs('rectum'), // clear of the foot of the left uterosacral ridge, which comes down onto the bowel
     f: ['The sigmoid comes down the left side of the pelvis and becomes the rectum in the midline, behind the uterus and vagina.'],
     w: 'The sigmoid lies over the left pelvic brim. The left ureter and the left iliac vessels are usually hidden under it until it is moved toward the midline.' },
   { id: 'postleaf', n: 'Broad ligament, posterior leaf', g: 'Posterior compartment', t: 1, v: 'post', bi: 1, at: (k, o) => postLeafPt(axG(k), 0.14, 0.6, o), hit: axIs('post'),
@@ -5733,7 +5868,7 @@ const AXS = [
     f: ['At the pelvic brim, in front of the sacroiliac joint, the common iliac artery divides.', 'The external iliac artery carries on along the brim; the internal iliac artery turns down into the pelvis.'],
     w: 'The ureter enters the pelvis by crossing the vessels here. It is the most constant place to find it.' },
   { id: 'urbrim', n: 'Ureter at the pelvic brim', g: 'Pelvic brim and sidewall', t: 1, v: 'brim', bi: 1, at: axC('ur', 0.19), line: k => [AX.c[k || 'R'].ur.A, 0.12, 0.36], hit: (P, k) => axOn('ur')(P, k) && P.point.z > 7.6,
-    f: ['A pale tube crossing over the iliac vessels where they divide, medial to the infundibulopelvic ligament.', 'Watch it: a wave of peristalsis passes along it every few seconds.'],
+    f: ['A pale tube crossing over the iliac vessels where they divide, medial to the infundibulopelvic ligament.', 'Watch it vermiculate: a wave passes along it every few seconds.'],
     w: 'The first of the three places it is injured in gynecologic surgery: here, beneath the infundibulopelvic ligament; then under the uterine artery; then beside the cervix and vagina as it enters the bladder.',
     left: 'On the left it is hidden under the sigmoid, which has been moved toward the midline here, and it crosses the common iliac artery a little above the bifurcation.' },
   { id: 'eia', n: 'External iliac artery', g: 'Pelvic brim and sidewall', t: 1, v: 'brim', bi: 1, at: axC('eia', 0.5), line: axL('eia', 0.34, 0.82), hit: axOn('eia', 0.3, 1),
@@ -6515,14 +6650,48 @@ axBuild();
 // ---------- the cases ----------
 // A case is its steps (each with its own targets, checks and teaching text), the instruments on its tray, how its
 // pelvis differs from the model's, and how it is scored. Everything else is shared.
-const BUILD = 'Build 1.9';
+const BUILD = 'Build 2.0';
 const CASES = SITE ? { tlh: TLH } : { tlh: TLH, myo: MYO, ect: ECT, cyst: CYS, lsh: LSH, scp: SCP, anat: ANAT }; // the review site carries the hysterectomy alone: the other cases' files are not in its page
+
+// ---------- the positioning guide ----------
+// A step that wants the uterus held a particular way (rec) shows the way, until the uterus has once been brought there: a
+// transparent uterus at that position, to be matched with the manipulator; a ring on the manipulator's pad, where its
+// knob then lies, and a tick on the slider; and, in place of the step's first target, a prompt to do it. Until then the
+// scope stays back, on the whole uterus. Matched once, a step does not ask again, since some steps go on to move the
+// uterus about. A button turns the guide off (S.posGuide).
+const PG = { g: new THREE.Group(), M: new THREE.Matrix4(), A: new THREE.Matrix4(), k: 0, hit: 0, DIST: 15.5,
+  mat: new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, toneMapped: false, uniforms: { col: { value: new THREE.Color() }, k: { value: 0 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4( position, 1.0 ); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 col; uniform float k; varying vec3 vN; varying vec3 vV; void main() { float f = 1.0 - abs( dot( normalize( vN ), normalize( vV ) ) ); gl_FragColor = vec4( col, k * ( 0.06 + 0.66 * f * f ) );\n#include <colorspace_fragment>\n}' }) }; // faint over its face, bright round its outline
+PG.mesh = new THREE.Mesh(UT.mesh.geometry, PG.mat); PG.mesh.renderOrder = 9; PG.mesh.frustumCulled = false; PG.g.add(PG.mesh); PG.g.matrixAutoUpdate = false; PG.g.visible = false; scene.add(PG.g);
+// Are two positions of the uterus the same, near enough? Its fundus within a centimetre and its cervix within 4 mm: near
+// enough that whatever a step's checklist asks of the uterus's position is then met.
+function poseNear(a, b) {
+  poseMat(a, PG.A); _w.set(0, 8.3, 0).applyMatrix4(PG.A); _w2.set(0, 0.5, 0).applyMatrix4(PG.A); poseMat(b, PG.A);
+  return _w.distanceTo(_pg.set(0, 8.3, 0).applyMatrix4(PG.A)) < 1 && _w2.distanceTo(_pg.set(0, 0.5, 0).applyMatrix4(PG.A)) < 0.4;
+}
+const _pg = new V3();
+const poseWaits = () => S.posGuide && !S.posOK && S.running && !S.ended && !S.manipOut && S.specimen === 'in' && !CASE.probe && !!STEPS[S.step].rec; // is the guide showing: the uterus has still to be brought to where this step wants it
+function poseGuide(dt) { // draw it, and notice when the uterus has arrived
+  const st = STEPS[S.step], on = poseWaits();
+  if (S.running && !S.posOK && st.rec && poseNear(S.pose, st.rec)) { S.posOK = true; if (on) { PG.hit = 1; sfx.click(); } uiDirty(); }
+  if (on) { PG.hit = 0; poseMat(st.rec, PG.M); const b = UT.g.children.find(m => m.isMesh && m.userData.ent === 'uterus' && m.visible); if (b) PG.mesh.geometry = b.geometry; } // the uterus as this case has it
+  PG.k = S.running ? damp(PG.k, on ? 1 : 0, on ? 7 : 3.5, dt) : 0; PG.g.visible = PG.k > 0.01; if (!PG.g.visible) return;
+  setM(PG.g, PG.M); PG.mat.uniforms.k.value = PG.k; PG.mat.uniforms.col.value.setRGB(lerp(0.3, 0.35, PG.hit), lerp(0.95, 1, PG.hit), lerp(0.9, 0.5, PG.hit)); // teal while it waits, green as it is matched and fades
+}
+// What the guidance marks next: the uterus to be positioned, then what the other hand is to hold (a step's hold), then the
+// step's own next target.
+function stepNext() {
+  const st = STEPS[S.step];
+  if (poseWaits()) return { p: new V3(0, 8.6, 0).applyMatrix4(poseMat(st.rec, PG.A)), act: 'pose', label: 'Position the uterus: match the outline' };
+  return (st.hold && holdNext(st.hold)) || (st.next ? st.next() : null);
+}
 
 // ---------- step engine (every case) ----------
 let stepExpoChecked = false, stepPressed = false;
 function enterStep(i) {
   S.step = i; stepExpoChecked = false; stepPressed = false; S.stepAt[i] = S.t; // when each step was begun, for the results
-  const st = STEPS[i];
+  const st = STEPS[i]; S.posOK = !st.rec || poseNear(S.pose, st.rec);
   if (st.acc != null) st.acc = 0;
   if (st.enter && S.running) st.enter();
   CAM.pan.set(0, 0, 0); CAM.userIns = 0;
@@ -6531,9 +6700,11 @@ function enterStep(i) {
 function checkExposure() {
   if (stepExpoChecked) return; stepExpoChecked = true;
   const st = STEPS[S.step];
-  if (st.expo && st.expo.some(e => !e.ok())) { S.stats.expoMiss++; if (S.guided) hint('expo', 'Exposure is not set for this step. See the checklist on the right.'); }
+  const held = !st.hold || holdOK(st.hold); // a step's exposure is the uterus's position and whatever its other hand holds
+  if ((st.expo && st.expo.some(e => !e.ok())) || !held) { S.stats.expoMiss++; if (S.guided && held) hint('expo', 'Exposure is not set for this step. See the checklist on the right.'); } // what is not held is said where the work is tried (holdMissing)
 }
 function updateSteps(dt) {
+  poseGuide(dt);
   if (!S.running || S.ended) return;
   S.t += dt; if (DEPTH.auto && CTRL.mode === 'mouse') S.stats.autoT += dt;
   S.pressure = damp(S.pressure, S.pressureGoal, 1.2, dt);
@@ -6541,8 +6712,10 @@ function updateSteps(dt) {
   if (st.tick) st.tick(dt);
   if (stepPressed && HANDS.some(h => h.firing && h.inst !== 'suction')) checkExposure();
   if (!S.bleeders.length && st.done()) {
+    const h = st.hold && st.hold.drop && st.hold.has(); if (h) releaseGrab(h); // a hold that is over with its step
     if (S.step < STEPS.length - 1) { sfx.ok(); toast('Done: ' + st.short, 'ok'); enterStep(S.step + 1); }
   }
+  if (poseWaits()) { CAM.goal.set(0, 4.6, 0).applyMatrix4(PG.M).lerp(_w.set(0, 4.6, 0).applyMatrix4(UT.M), 0.5); CAM.insGoal = CAM.goal.distanceTo(CAM.pivot) - Math.max(PG.DIST, st.dist || 12); return; } // back, on the uterus and where it is to go
   const f = st.focus(_w); CAM.goal.copy(f); CAM.goal.y -= 0.2;
   CAM.insGoal = CAM.goal.distanceTo(CAM.pivot) - (st.dist || 12);
 }
@@ -6626,8 +6799,8 @@ function drawOverlay(time) {
         const pts = st.path();
         if (pts.length > 1) { c.setLineDash([5, 6]); c.strokeStyle = 'rgba(67,198,192,0.85)'; c.lineWidth = 2; c.beginPath(); pts.forEach((p, i) => { project(p, _ps); i ? c.lineTo(_ps.x, _ps.y) : c.moveTo(_ps.x, _ps.y); }); c.stroke(); c.setLineDash([]); }
       }
-      const n = st.next && st.next();
-      if (free && n && n.act !== 'button' && !n.hidden) depthGuide(c, n.p, n.tool || st.tool);
+      const n = stepNext();
+      if (free && n && n.act !== 'button' && n.act !== 'pose' && !n.hidden) depthGuide(c, n.p, n.tool || st.tool);
       if (st.dots) for (const d of st.dots()) {
         project(d.p, _ps); c.beginPath(); c.arc(_ps.x, _ps.y, d.done ? 3 : 4.5, 0, TAU);
         if (d.done) { c.fillStyle = 'rgba(95,207,142,0.9)'; c.fill(); } else if (d.vis) { c.strokeStyle = 'rgba(67,198,192,0.95)'; c.lineWidth = 2; c.stroke(); } else { c.strokeStyle = 'rgba(160,175,185,0.35)'; c.lineWidth = 1.5; c.stroke(); }
@@ -6819,9 +6992,11 @@ function renderUI(dt) {
   }
   let allOk = true;
   for (const e of st.expo || []) { const ok = e.ok(); allOk = allOk && ok; chips += '<span class="chip ' + (ok ? 'ok' : 'no') + '">' + e.label + '</span>'; }
+  if (st.hold && !(st.hold.wanted && !st.hold.wanted())) chips += '<span class="chip ' + (holdOK(st.hold) ? 'ok' : 'no') + '">' + st.hold.chip + '</span>'; // what the other hand holds for this step
   if (S.bleeders.length) chips += '<span class="chip crit">Active bleeding: control it first</span>';
   if ($('stepChips').innerHTML !== chips) $('stepChips').innerHTML = chips;
-  $('btnExpo').hidden = !(S.guided && st.rec && !allOk && S.running && !S.manipOut);
+  $('btnExpo').hidden = !(S.guided && st.rec && (!allOk || poseWaits()) && S.running && !S.manipOut);
+  $('btnPose').hidden = !(st.rec && !CASE.probe && S.specimen === 'in' && !S.manipOut); // the positioning guide's switch, on the steps that ask for a position
   $('stepBar').style.width = Math.round(clamp(st.frac ? st.frac() : 0, 0, 1) * 100) + '%';
   $('stepProg').textContent = st.progress ? st.progress() : '';
   const b1 = $('stepBtn1'), b2 = $('stepBtn2');
@@ -6861,8 +7036,12 @@ function renderUI(dt) {
   const ev = S.events.slice(-4).reverse().map(e => '<li class="' + e.type + '"><time>' + fmtT(e.t) + '</time>' + e.text + '</li>').join('');
   if ($('log').innerHTML !== ev) $('log').innerHTML = ev || '<li class="none">No events yet</li>';
   // manipulator
-  const P = S.poseGoal, kx = P.yaw / LIM.yaw, ty = P.pitch < PITCH0 ? ((P.pitch - LIM.pMin) / (PITCH0 - LIM.pMin)) * 0.5 : 0.5 + ((P.pitch - PITCH0) / (LIM.pMax - PITCH0)) * 0.5;
-  const knob = $('knob'); knob.style.left = (50 + kx * 42) + '%'; knob.style.top = (50 - (ty * 2 - 1) * 42) + '%';
+  const P = S.poseGoal;
+  const padAt = (e, yaw, pitch) => { const t = pitch < PITCH0 ? ((pitch - LIM.pMin) / (PITCH0 - LIM.pMin)) * 0.5 : 0.5 + ((pitch - PITCH0) / (LIM.pMax - PITCH0)) * 0.5; e.style.left = (50 + (yaw / LIM.yaw) * 42) + '%'; e.style.top = (50 - (t * 2 - 1) * 42) + '%'; };
+  padAt($('knob'), P.yaw, P.pitch);
+  const to = poseWaits() ? st.rec : null, mark = $('pushTo'); // the positioning guide: where the knob and the slider are to go
+  $('knobTo').hidden = !to; if (to) padAt($('knobTo'), to.yaw, to.pitch);
+  mark.hidden = !to; mark.dataset.at = to ? Math.round(to.push * 100) : ''; if (to) mark.style.left = 'calc(10px + (100% - 16px) * ' + to.push.toFixed(3) + ')'; // over the middle of the thumb when the slider is there: the track less the thumb's width, and the input's 2 px margin
   if (document.activeElement !== $('push')) $('push').value = Math.round(P.push * 100);
   $('manip').classList.toggle('off', S.manipOut);
   const pb = CASE.probe; $('manipNote').textContent = S.manipOut ? (pb ? 'Probe removed' : 'Manipulator removed') : pb ? 'Vaginal probe' : 'Uterine manipulator';
@@ -6893,9 +7072,9 @@ function resetHands() {
   ACTIVE = 'R'; htResetSlots();
 }
 function resetWorld(running) {
-  const keep = S ? { guided: S.guided, labels: S.labels } : { guided: true, labels: false };
+  const keep = S ? { guided: S.guided, labels: S.labels, posGuide: S.posGuide } : { guided: true, labels: false, posGuide: true };
   S = freshState(); if (CASE.state) CASE.state(S);
-  S.guided = keep.guided; S.labels = keep.labels; S.running = running;
+  S.guided = keep.guided; S.labels = keep.labels; S.posGuide = keep.posGuide; S.running = running;
   resetSteps(); resetHands();
   for (const m of DECALS) m.parent && m.parent.remove(m); DECALS.length = 0;
   for (const f of FX.puff.concat(FX.blood, FX.spark)) { f.life = 0; f.s.visible = false; }
@@ -7569,7 +7748,7 @@ function wire() {
   $('btnRestart').addEventListener('click', toStart); $('dbRestart').addEventListener('click', toStart);
   $('dbClose').addEventListener('click', () => { $('debrief').hidden = true; });
   const tog = (id, get, set) => { const b = $(id); const sync = () => { b.classList.toggle('on', get()); b.setAttribute('aria-pressed', get() ? 'true' : 'false'); }; b.addEventListener('click', () => { set(!get()); sync(); uiDirty(); }); sync(); return sync; };
-  const syncG = tog('btnGuide', () => S.guided, v => (S.guided = v)), syncL = tog('btnLabels', () => S.labels, v => (S.labels = v)), syncS = tog('btnSound', () => AU.on, v => { AU.on = v; if (!v) stopSustain(); });
+  const syncG = tog('btnGuide', () => S.guided, v => (S.guided = v)), syncL = tog('btnLabels', () => S.labels, v => (S.labels = v)), syncS = tog('btnSound', () => AU.on, v => { AU.on = v; if (!v) stopSustain(); }), syncP = tog('btnPose', () => S.posGuide, v => (S.posGuide = v));
   $('btnExpo').addEventListener('click', () => { const r = STEPS[S.step].rec; if (r) setPoseGoal(r); });
   $('stepBtn1').addEventListener('click', () => { const b = STEPS[S.step].button; if (b && S.running) b.fn(); });
   $('stepBtn2').addEventListener('click', () => { const b = STEPS[S.step].button2; if (b && S.running) b.fn(); });
@@ -7600,6 +7779,7 @@ function wire() {
     else if (k === 'c') cutAction();
     else if (k === 'l') { S.labels = !S.labels; syncL(); }
     else if (k === 'g') { S.guided = !S.guided; syncG(); uiDirty(); }
+    else if (k === 'u') { S.posGuide = !S.posGuide; syncP(); uiDirty(); }
     else if (k === 'm') { AU.on = !AU.on; if (!AU.on) stopSustain(); syncS(); }
   });
   window.addEventListener('keyup', e => { held[e.key.toLowerCase()] = false; });
@@ -7688,7 +7868,7 @@ window.__sim = {
   next() { // the target the guidance is showing, as a scripted player needs it
     const st = STEPS[S.step];
     if (S.bleeders.length) { const p = S.bleeders[0].pt(new V3()); project(p, _ps); return { act: 'bleed', x: _ps.x, y: _ps.y, p: p.toArray(), want: { spot: 0.35, avoid: ['ureter', 'iliac', 'rectum', 'bladder'].concat(Object.keys(AX_GREAT)) } }; }
-    const n = st.next && st.next(); if (!n) return null;
+    const n = stepNext(); if (!n) return null;
     project(n.p, _ps);
     return { act: n.act, label: n.label, tool: n.tool || null, hand: n.hand || null, keep: !!n.keep, x: _ps.x, y: _ps.y, z: _ps.z, hidden: !!n.hidden, vis: visibleAt(n.p, 0.8), p: n.p.toArray(), want: CASE.want ? CASE.want(st, n) : null };
   },
@@ -7698,7 +7878,7 @@ window.__sim = {
   ui() { renderUI(1); }, // the panels alone, without drawing the picture: software rendering makes a frame cost a second or more
   setQuality, QUAL, GRADE, LIGHT, MAT, POST, head, scene, camera, renderer, THREE,
   DEPTH, DENT, freeDepth, freePick, poseFromPoint, primaryDown, primaryUp, releaseGrab, nearTarget, PICKS, shown, VUF, PF,
-  AX, axPt, wallTh, scFloor, peelAt, PEEL, rectR, ureterAt, latG, meshRaycast
+  AX, axPt, wallTh, scFloor, peelAt, PEEL, rectR, ureterAt, latG, meshRaycast, PG, poseWaits, holdOK
 };
 if (SITE) window.__sim.resultsText = resultsText; // the review site has no other cases and no hand control to check
 else Object.assign(window.__sim, { fakeHand, htIngest, calibFinish, calBuild, camFillPickers, FB, fbSero, EC, CY, cySurf, cyBed, LS, lsAmpPt, lsCanal, SC, scPath, scWall, AXS, AXQ, AXV, axWhat, axName, axSides, axV, axGo, axPickAt });

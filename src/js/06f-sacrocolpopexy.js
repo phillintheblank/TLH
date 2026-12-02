@@ -334,7 +334,7 @@ const SCP_STEPS = [
   },
   Object.assign({}, TLH_FINAL, {
     phase: 'Completion', dist: 14,
-    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the promontory, the gutter and the vagina.', 'Control any ooze with short bipolar bursts.', 'Aspirate pooled blood, then hold a tip beside each ureter for a moment to confirm peristalsis.'],
+    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the promontory, the gutter and the vagina.', 'Control any ooze with short bipolar bursts.', 'Aspirate pooled blood, then hold a tip beside each ureter for a moment to confirm vermiculation.'],
     pearl: 'Cystoscopy follows: look for both ureteric jets and for suture or mesh in the bladder. Examine vaginally for a suture through the wall. Record the mesh, the sutures and the level of fixation.',
     button: { label: 'Lower pressure to 8 mmHg', fn() { if (S.lowP) return; S.lowP = true; S.pressureGoal = 8; addBleeder(o => scPath(0.8, 0.5, 0.05, o), 12, false, 'peritoneal edge'); S.oozeDone = true; toast('Pressure down: venous ooze from the peritoneal edge in the gutter', 'bleed'); uiDirty(); }, hide: () => S.lowP },
     focus(o) { return o.set(0.5, -4.5, 1); }
@@ -389,7 +389,7 @@ const SCP = {
     for (const k of ['R', 'L']) {
       const sd = s.side[k];
       for (const e of ['round', 'uo', 'ua']) { sd[e].cut = true; sd[e].gk = 1; sd[e].seals.push({ u: sd[e].uc, w: SEALSPEC[e].w }); }
-      sd.roofCut = true; sd.roofGk = 1; sd.antGoal = sd.antP = sd.postGoal = sd.postP = sd.vufGoal = sd.vufP = 1; sd.meso.pGoal = sd.meso.p = 1; sd.tubeGoal = sd.tubeFree = 1; s.mesoBite[k] = 2;
+      sd.roofCut = true; sd.roofGk = 1; sd.antGoal = sd.antP = sd.postGoal = sd.postP = sd.vufGoal = sd.vufP = 1; sd.meso.pGoal = sd.meso.p = 1; sd.tubeGoal = sd.tubeFree = 1; s.mesoBite[k] = MESO_N;
       for (const g of ['upper', 'ua']) { startRelease(AN.side[k], g); sd.rel[g].t = 1; }
     }
     lsHold();

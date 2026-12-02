@@ -116,6 +116,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 352px;min-height:0}
 .pad .n{top:4px;left:50%;transform:translateX(-50%)}.pad .s{bottom:4px;left:50%;transform:translateX(-50%)}
 .pad .w{left:5px;top:50%;transform:translateY(-140%)}.pad .e{right:5px;top:50%;transform:translateY(-140%)}
 #knob{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(67,198,192,.2);left:50%;top:50%;z-index:1}
+#knobTo{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2px dashed var(--accent);box-sizing:border-box;left:50%;top:50%}
+.pushwrap{position:relative;display:block}#pushTo{position:absolute;top:0;bottom:3px;width:0;margin-left:-1px;border-left:2px dashed var(--accent);pointer-events:none}
+.exporow{display:flex;flex-wrap:wrap;gap:6px}#btnPose{padding:3px 9px;font-size:12.5px}
 .manip-r{display:flex;flex-direction:column;justify-content:space-between;gap:6px;width:204px;min-width:0}
 .manip-r label{display:block;font-size:12.5px;color:var(--muted)}
 input[type=range]{width:100%;accent-color:var(--accent)}
@@ -398,11 +401,11 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       <div class="tray">
         <div class="manip" id="manip">
           <div class="pad" id="pad" tabindex="0" aria-label="Uterine manipulator: drag to tilt and deviate the uterus" title="Drag to tilt and deviate the uterus (W A S D)">
-            <span class="n">Antevert</span><span class="s">Retrovert</span><span class="w">Pt L</span><span class="e">Pt R</span><div id="knob"></div>
+            <span class="n">Antevert</span><span class="s">Retrovert</span><span class="w">Pt L</span><span class="e">Pt R</span><div id="knobTo" hidden></div><div id="knob"></div>
           </div>
           <div class="manip-r">
             <h3 id="manipNote">Uterine manipulator</h3>
-            <label for="push"><span id="pushNote">Push cup cephalad</span> <kbd>Q</kbd> <kbd>E</kbd><input type="range" id="push" min="0" max="100" value="0"></label>
+            <label for="push"><span id="pushNote">Push cup cephalad</span> <kbd>Q</kbd> <kbd>E</kbd><span class="pushwrap"><input type="range" id="push" min="0" max="100" value="0"><i id="pushTo" hidden></i></span></label>
             <div class="presets">
               <button type="button" class="mini" data-pose='{"yaw":0,"pitch":0.17,"push":0}'>Neutral</button>
               <button type="button" class="mini" data-pose='{"yaw":-0.5}'>Expose right</button>
@@ -430,7 +433,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
         <h2 id="stepTitle"></h2>
         <ol id="stepText"></ol>
         <div class="chips" id="stepChips"></div>
-        <button type="button" class="mini" id="btnExpo" hidden>Set this exposure for me</button>
+        <div class="exporow"><button type="button" class="mini" id="btnExpo" hidden>Set this exposure for me</button><button type="button" id="btnPose" class="tog" title="Shows where each step wants the uterus, as a transparent outline to match with the manipulator (U)" hidden>Position guide</button></div>
         <div class="prog"><div class="track"><i id="stepBar"></i></div><span id="stepProg"></span></div>
         <div class="choices" id="stepChoices"></div>
         <div class="btnrow"><button type="button" class="primary" id="stepBtn1" hidden></button><button type="button" class="primary" id="stepBtn2" hidden></button></div>

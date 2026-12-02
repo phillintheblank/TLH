@@ -72,8 +72,8 @@ function drawOverlay(time) {
         const pts = st.path();
         if (pts.length > 1) { c.setLineDash([5, 6]); c.strokeStyle = 'rgba(67,198,192,0.85)'; c.lineWidth = 2; c.beginPath(); pts.forEach((p, i) => { project(p, _ps); i ? c.lineTo(_ps.x, _ps.y) : c.moveTo(_ps.x, _ps.y); }); c.stroke(); c.setLineDash([]); }
       }
-      const n = st.next && st.next();
-      if (free && n && n.act !== 'button' && !n.hidden) depthGuide(c, n.p, n.tool || st.tool);
+      const n = stepNext();
+      if (free && n && n.act !== 'button' && n.act !== 'pose' && !n.hidden) depthGuide(c, n.p, n.tool || st.tool);
       if (st.dots) for (const d of st.dots()) {
         project(d.p, _ps); c.beginPath(); c.arc(_ps.x, _ps.y, d.done ? 3 : 4.5, 0, TAU);
         if (d.done) { c.fillStyle = 'rgba(95,207,142,0.9)'; c.fill(); } else if (d.vis) { c.strokeStyle = 'rgba(67,198,192,0.95)'; c.lineWidth = 2; c.stroke(); } else { c.strokeStyle = 'rgba(160,175,185,0.35)'; c.lineWidth = 1.5; c.stroke(); }
@@ -265,9 +265,11 @@ function renderUI(dt) {
   }
   let allOk = true;
   for (const e of st.expo || []) { const ok = e.ok(); allOk = allOk && ok; chips += '<span class="chip ' + (ok ? 'ok' : 'no') + '">' + e.label + '</span>'; }
+  if (st.hold && !(st.hold.wanted && !st.hold.wanted())) chips += '<span class="chip ' + (holdOK(st.hold) ? 'ok' : 'no') + '">' + st.hold.chip + '</span>'; // what the other hand holds for this step
   if (S.bleeders.length) chips += '<span class="chip crit">Active bleeding: control it first</span>';
   if ($('stepChips').innerHTML !== chips) $('stepChips').innerHTML = chips;
-  $('btnExpo').hidden = !(S.guided && st.rec && !allOk && S.running && !S.manipOut);
+  $('btnExpo').hidden = !(S.guided && st.rec && (!allOk || poseWaits()) && S.running && !S.manipOut);
+  $('btnPose').hidden = !(st.rec && !CASE.probe && S.specimen === 'in' && !S.manipOut); // the positioning guide's switch, on the steps that ask for a position
   $('stepBar').style.width = Math.round(clamp(st.frac ? st.frac() : 0, 0, 1) * 100) + '%';
   $('stepProg').textContent = st.progress ? st.progress() : '';
   const b1 = $('stepBtn1'), b2 = $('stepBtn2');
@@ -307,8 +309,12 @@ function renderUI(dt) {
   const ev = S.events.slice(-4).reverse().map(e => '<li class="' + e.type + '"><time>' + fmtT(e.t) + '</time>' + e.text + '</li>').join('');
   if ($('log').innerHTML !== ev) $('log').innerHTML = ev || '<li class="none">No events yet</li>';
   // manipulator
-  const P = S.poseGoal, kx = P.yaw / LIM.yaw, ty = P.pitch < PITCH0 ? ((P.pitch - LIM.pMin) / (PITCH0 - LIM.pMin)) * 0.5 : 0.5 + ((P.pitch - PITCH0) / (LIM.pMax - PITCH0)) * 0.5;
-  const knob = $('knob'); knob.style.left = (50 + kx * 42) + '%'; knob.style.top = (50 - (ty * 2 - 1) * 42) + '%';
+  const P = S.poseGoal;
+  const padAt = (e, yaw, pitch) => { const t = pitch < PITCH0 ? ((pitch - LIM.pMin) / (PITCH0 - LIM.pMin)) * 0.5 : 0.5 + ((pitch - PITCH0) / (LIM.pMax - PITCH0)) * 0.5; e.style.left = (50 + (yaw / LIM.yaw) * 42) + '%'; e.style.top = (50 - (t * 2 - 1) * 42) + '%'; };
+  padAt($('knob'), P.yaw, P.pitch);
+  const to = poseWaits() ? st.rec : null, mark = $('pushTo'); // the positioning guide: where the knob and the slider are to go
+  $('knobTo').hidden = !to; if (to) padAt($('knobTo'), to.yaw, to.pitch);
+  mark.hidden = !to; mark.dataset.at = to ? Math.round(to.push * 100) : ''; if (to) mark.style.left = 'calc(10px + (100% - 16px) * ' + to.push.toFixed(3) + ')'; // over the middle of the thumb when the slider is there: the track less the thumb's width, and the input's 2 px margin
   if (document.activeElement !== $('push')) $('push').value = Math.round(P.push * 100);
   $('manip').classList.toggle('off', S.manipOut);
   const pb = CASE.probe; $('manipNote').textContent = S.manipOut ? (pb ? 'Probe removed' : 'Manipulator removed') : pb ? 'Vaginal probe' : 'Uterine manipulator';
@@ -339,9 +345,9 @@ function resetHands() {
   ACTIVE = 'R'; htResetSlots();
 }
 function resetWorld(running) {
-  const keep = S ? { guided: S.guided, labels: S.labels } : { guided: true, labels: false };
+  const keep = S ? { guided: S.guided, labels: S.labels, posGuide: S.posGuide } : { guided: true, labels: false, posGuide: true };
   S = freshState(); if (CASE.state) CASE.state(S);
-  S.guided = keep.guided; S.labels = keep.labels; S.running = running;
+  S.guided = keep.guided; S.labels = keep.labels; S.posGuide = keep.posGuide; S.running = running;
   resetSteps(); resetHands();
   for (const m of DECALS) m.parent && m.parent.remove(m); DECALS.length = 0;
   for (const f of FX.puff.concat(FX.blood, FX.spark)) { f.life = 0; f.s.visible = false; }

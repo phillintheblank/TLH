@@ -19,7 +19,7 @@ EC.look = {
 };
 const _e1 = new V3(), _e2 = new V3();
 function ectPt(u, lift, out) { sampleArr(curG(EC.K).tubeCur, u, out); out.y += lift; return out; } // a point on that tube, or above it
-const ectHolder = () => HANDS.find(h => h.grab && h.grab.pull && h.grab.ent === 'tube' && h.grab.side === EC.K); // the hand that has the tube
+const ectHolder = () => heldBy('tube', EC.K); // the hand that has the tube
 const ectLen = () => { const a = curG(EC.K).tubeAtt; let L = 0; for (let i = 1; i < a.length; i++) L += a[i].distanceTo(a[i - 1]); return L; };
 const ectStump = out => sampleArr(curG(EC.K).tubeAtt, Math.max(0.02, S.side[EC.K].isth.uc - 0.04), out);
 (function () {
@@ -44,8 +44,8 @@ function ectUpdate(dt) {
   }
   const top = lerp(0.15, 0.27, sstep(0.15, 0.8, EC.U)) + EC.R; // the summit of the swelling, where it has ruptured
   EC.knob.visible = !(sp && sp.gone); ectPt(EC.U, top * 0.92, EC.knob.position);
-  // the rupture bleeds until the vessels that feed it are sealed: less after the first bite of mesosalpinx, not at all after the second
-  const fed = sp || S.mesoBite[EC.K] >= 2 ? 0 : S.mesoBite[EC.K] === 1 ? 0.4 : 1;
+  // the rupture bleeds until the vessels that feed it are sealed: less as the bites of mesosalpinx, which come from the fimbrial end, pass under the pregnancy, and not at all once they are beyond it
+  const fed = sp ? 0 : clamp((1 - S.mesoBite[EC.K] / MESO_N - (EC.U - EC.W)) / (1 - (EC.U - EC.W)), 0, 1);
   m.rate = S.running ? EC.OOZE * fed * (1 + 0.5 * Math.min(2, m.tear)) : 0;
   if (m.rate > 0) { const v = (m.rate * dt) / 60; S.ebl += v; S.pool += v; if (Math.random() < dt * (3 + m.rate / 6)) emitBlood(EC.knob.position, 1 + m.rate / 40); }
   else if (S.running && !fed && m.tCtrl == null) { m.tCtrl = S.t; toast('The rupture has stopped bleeding: the vessels that fed it are sealed', 'ok'); }
@@ -90,7 +90,7 @@ const ectClot = need => { const m = S.ect; for (let i = 0; i < EC.clots.length; 
 const ectClotAct = c => ({ p: _w.copy(c.at).setY(c.at.y + c.def.r[1] * 0.5).clone(), act: 'suction', label: c.def.on ? 'Clot on the right adnexa: hold the suction on it' : 'Clot: hold the suction on it' });
 
 // ---------- steps ----------
-const exLift = { label: 'Tube lifted with the grasper', ok: () => !!ectHolder() };
+const EC_HOLD = tubeHold(EC.K, 0.87, { ask: 'Grasp the tube here, beside the pregnancy', carry: 'Lift' }); // the tube, in the other hand's grasper from the lift to the bag
 const ECT_REC = { yaw: yawFor(EC.K), pitch: 0.5, push: 0.3 };
 const ECT_STEPS = [
   {
@@ -130,27 +130,23 @@ const ECT_STEPS = [
     id: 'lift', kind: 'lift', tool: 'grasper', phase: 'Salpingectomy', short: 'Lift the tube', title: 'Grasp and lift the right tube', dist: 10.5, rec: ECT_REC, expo: [exSide(EC.K)],
     text: ['Take the atraumatic grasper in your other hand.', 'Grasp the tube beside the pregnancy, toward its fimbrial end, and lift it toward the abdominal wall.', 'Keep hold. The mesosalpinx now stands up as a sheet for the other hand to work on.'],
     pearl: 'Hold the tube, not the pregnancy: the distended segment is friable, and it tears and bleeds in the jaws. Lifting the tube draws the mesosalpinx away from the ovary and the pelvic wall, which is what keeps the energy off both.',
-    next() {
-      const h = ectHolder();
-      if (!h) return { p: ectPt(0.87, 0.1, new V3()), act: 'grasp', keep: true, tool: 'grasper', hand: 'L', label: 'Grasp the tube here, beside the pregnancy' };
-      return { p: h.grab.pull.nat.clone().add(_w.set(-0.3 * AN.side[EC.K].s, 1.3, 0.2)), act: 'pull', tool: 'grasper', hand: h.key, label: 'Lift' };
-    },
-    done() { const h = ectHolder(); return S.ect.lifted || (!!h && h.grab.pull.off.length() > 0.55); },
-    progress() { const h = ectHolder(); return h ? 'Held: lift it' : 'Not held'; }, frac() { const h = ectHolder(); return h ? 0.5 + 0.5 * clamp(h.grab.pull.off.length() / 0.55, 0, 1) : 0; },
+    hold: EC_HOLD, next() { return null; }, // the step is the hold itself: the prompts are the hold's
+    done() { return S.ect.lifted || holdOK(EC_HOLD); },
+    progress() { const h = ectHolder(); return h ? 'Held: lift it' : 'Not held'; }, frac() { const h = ectHolder(); return h ? 0.5 + 0.5 * clamp(h.grab.pull.off.length() / HELD, 0, 1) : 0; },
     focus(o) { return ectPt(0.55, 0, o); },
     force() { S.ect.lifted = true; }
   },
   mesoStep({
-    id: 'meso', side: EC.K, phase: 'Salpingectomy', short: 'Divide the mesosalpinx', title: 'Seal and divide the mesosalpinx', dist: 10.5, rec: ECT_REC, expo: [exSide(EC.K), exLift],
-    text: ['With the advanced bipolar in the other hand, take the mesosalpinx just under the tube in two bites, fimbrial end first.', 'Seal, then cut, each bite.', 'Stay close to the tube. The bleeding slows with the first bite and stops with the second.'],
+    id: 'meso', side: EC.K, hold: EC_HOLD, phase: 'Salpingectomy', short: 'Divide the mesosalpinx', title: 'Seal and divide the mesosalpinx', dist: 10.5, rec: ECT_REC, expo: [exSide(EC.K)],
+    text: ['Keep the tube lifted. With the advanced bipolar in the other hand, divide the mesosalpinx just under the tube in four bites. The first is its most distal part, between the fimbriae and the ovary; then work toward the cornu.', 'Seal, then cut, each bite.', 'Stay close to the tube. The bleeding slows as the bites pass under the pregnancy and stops once they are beyond it.'],
     pearl: 'Hug the tube. The vessels in the mesovarium just below are the ovary\'s supply, and this ovary is staying. The same bites shut off the vessels feeding the pregnancy, so control of the bleeding and the dissection are one manoeuvre.'
   }),
   sealStep({
-    id: 'isth', side: EC.K, ent: 'isth', uT: EC.UT, phase: 'Salpingectomy', short: 'Divide the tube at the isthmus', title: 'Seal and divide the isthmus', dist: 10, rec: ECT_REC, expo: [exSide(EC.K), exLift],
+    id: 'isth', side: EC.K, ent: 'isth', uT: EC.UT, hold: EC_HOLD, phase: 'Salpingectomy', short: 'Divide the tube at the isthmus', title: 'Seal and divide the isthmus', dist: 10, rec: ECT_REC, expo: [exSide(EC.K)],
     text: ['Seal the tube at its isthmus, about 1 cm from the cornu.', 'Hold until the seal tone completes, then fire the cut blade through the sealed zone.', 'The tube comes away in the grasper. Do not let go of it.'],
     pearl: 'Leave a short stump and stay off the cornu: heat there bleeds from the ascending uterine branches and weakens the wall. A long stump can harbour a later pregnancy.',
     off(h) { const P = h && h.pick; return !!P && h.near && P.hit && P.ent === 'tube' && P.side === EC.K && P.u > EC.FAR; }, // the jaws are on the tube, but beyond its isthmus
-    bipolar(h) { if (!this.off(h)) return false; hint('isthfar', 'Divide the tube at its isthmus, about 1 cm from the cornu'); return true; },
+    bipolar(h) { if (!this.off(h)) return sealNeedsHold(this, h); hint('isthfar', 'Divide the tube at its isthmus, about 1 cm from the cornu'); return true; },
     cut(hand) { const h = hand || HANDS.find(x => x.inst === 'bipolar' && x.exch <= 0 && x.ptr.on); if (!this.off(h)) return false; hint('isthfar', 'Divide the tube at its isthmus, about 1 cm from the cornu'); return true; },
     onCut() {
       const uc = S.side[EC.K].isth.uc;
@@ -195,7 +191,7 @@ const ECT_STEPS = [
 // complete a sealing step, for automated checks. The tube, once free, is taken out at once: no hand is holding it.
 function ectForce(st) {
   const sd = S.side[EC.K];
-  if (st.kind === 'meso') { S.mesoBite[EC.K] = 2; sd.meso.pGoal = 1; }
+  if (st.kind === 'meso') { S.mesoBite[EC.K] = MESO_N; sd.meso.pGoal = 1; }
   else if (st.id === 'isth') { sd.isth.seals.push({ u: EC.UT, w: SEALSPEC.isth.w }); sd.isth.cut = true; sd.isth.uc = EC.UT; ectFree(); sd.spec.gone = true; }
 }
 
@@ -243,5 +239,5 @@ const ECT = {
   show: ectShow, update: ectUpdate, suction: ectSuction, grasped: ectGrasped,
   score: ectScore, debrief: ectDebrief, sutures: () => ({ st: [], from: null, on: false }), force: ectForce,
   // what a scripted hand should find under its tip. The cut at the isthmus goes through the seal itself: a lifted tube is a thin target
-  want: (st, n) => (st.id === 'isth' && n.act === 'cut' ? { spot: 0.45, avoid: [] } : st.seal ? { ents: st.seal.ent === 'meso' ? ['meso', 'tube'] : ['tube'], side: st.seal.side } : n.act === 'grasp' ? { ents: ['tube'], side: EC.K } : null)
+  want: (st, n) => (n.act === 'grasp' ? { ents: ['tube'], side: EC.K } : st.id === 'isth' && n.act === 'cut' ? { spot: 0.45, avoid: [] } : st.seal ? { ents: st.seal.ent === 'meso' ? ['meso', 'tube'] : ['tube'], side: st.seal.side, near: st.seal.ent === 'meso' ? 0.6 : 1 } : null)
 };

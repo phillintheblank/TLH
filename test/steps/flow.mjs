@@ -5,6 +5,11 @@
 // Auto depth on. MODE=hands: scripted hands seen by two simulated cameras (free depth). MODE=handsauto: scripted
 // hands seen by one camera (auto depth). Both hand modes go through the whole hand-control pipeline.
 // RIG picks the simulated cameras (see handdriver.mjs); NOISE adds tracker jitter.
+// The player does what each prompt says: it positions the uterus when the positioning guide asks, takes hold and carries
+// with one hand, and works with the other. A prompt to take hold names no hand on the screen. Pointing at the screen
+// with Auto depth the player holds with the hand on the other side from the side worked on; in free depth and by hand,
+// where an instrument has to get there in a straight line from its port, it holds with whichever hand has the poorer
+// line to the work the hold is for, as a person would.
 // For looking into a run: FROM and STOP name steps to start at and stop after, SHOTS lists steps to photograph,
 // SHOTAT="step:label" photographs the first time that prompt comes up, MISS=1 reports and photographs each time a
 // scripted hand comes to rest off its target, EVAL runs a line of script first, VERBOSE prints every move.
@@ -74,7 +79,8 @@ export default async function (page) {
             for (let i = 0; i < 20; i++) s.tick(0.033);
             return { hand: h.key, carried: true, short: +h.tip.distanceTo(P).toFixed(2) };
           }
-          if (!fixed && !o.grab && dA < -0.65 && dO > dA + 0.3) { const tool = h.inst; s.setActive(o.key); if (o.inst !== tool) s.setInst(o.key, tool); h = o; for (let i = 0; i < 45; i++) s.tick(0.033); }
+          // the other hand, if this one's line from its port is blocked short of the target, or passes it by with nothing there to touch (the thin edge of the cuff, seen from the wrong side) while the other hand's line lands on it
+          if (!fixed && !o.grab && ((dA < -0.65 && dO > dA + 0.3) || (dA > 0.6 && Math.abs(dO) < 0.3))) { const tool = h.inst; s.setActive(o.key); if (o.inst !== tool) s.setInst(o.key, tool); h = o; for (let i = 0; i < 45; i++) s.tick(0.033); }
           const d = P.clone().sub(h.port), L = d.length(); h.dir.copy(d.normalize()); h.ins = Math.min(h.ins, L - 1.5);
           for (let i = 0; i < 10; i++) s.tick(0.033);
           let n = 0; while (n++ < 260 && !h.touch && h.ins < L - 0.03) { h.cmd.dz += 0.1; s.tick(0.033); }
@@ -106,6 +112,10 @@ export default async function (page) {
   const info = () => ev(() => { const s = window.__sim, st = s.STEPS[s.S.step], h = s.HAND[s.active], P = h.pick; return { i: s.S.step, id: st.id, tool: st.tool, rec: st.rec, ended: s.S.ended, t: s.S.t, ebl: s.S.ebl, nb: s.S.bleeders.length, inj: Object.keys(s.S.injuries).join(','), nev: s.S.events.length, xm: s.S.stats.expoMiss, pick: { ent: P.ent, side: P.side, u: +P.u.toFixed(3), v: +P.v.toFixed(3) }, near: h.near, inst: h.inst, on: h.ptr.on, holds: ['L', 'R'].filter(k => s.HAND[k].grab && s.HAND[k].grab.pull).join(''), prog: st.progress ? st.progress() : '' }; });
   const setPose = async p => { await ev(p => window.__sim.setPoseGoal(p), p); await T(1.4); };
   const setHand = async k => { if ((await ev(() => window.__sim.active)) === k) return; await ev(k => window.__sim.setActive(k), k); await T(0.3); };
+  const holder = sug => ev(sug => { // which hand takes a hold: the suggested one, unless it alone has the clear line to the work
+    const s = window.__sim, T3 = s.THREE, st = s.STEPS[s.S.step], w = st.next && st.next(), oth = sug === 'R' ? 'L' : 'R'; if (!w || !w.p || s.DEPTH.auto) return sug;
+    const R = new T3.Raycaster(), reach = k => { const port = s.HAND[k].port, d = w.p.clone().sub(port), L = d.length(); R.set(port, d.normalize()); const f = R.intersectObjects(s.PICKS, false).filter(x => s.shown(x.object))[0]; return f ? f.distance - L : 9; };
+    const hold = reach(sug), work = reach(oth); return work < -0.65 && hold > work + 0.3 ? oth : sug; }, sug);
   const freeHand = async () => { const k = await ev(() => { const s = window.__sim, h = s.HAND[s.active]; return h.grab && h.grab.pull ? (h.key === 'R' ? 'L' : 'R') : null; }); if (k) await setHand(k); }; // never change the instrument in a hand that is holding
   const setInst = async t => { const cur = await ev(() => window.__sim.HAND[window.__sim.active].inst); if (cur === t) return; await ev(t => window.__sim.setInst(window.__sim.active, t), t); await T(0.9); };
   const shot = async name => { await T(1.5); await ev(() => window.__sim.render()); await page.waitForTimeout(300); await page.screenshot({ path: OUT + name + '.png' }); };
@@ -137,6 +147,7 @@ export default async function (page) {
       if (I.nb === bleedNb) { if (++bleedTries > 8) { say('NO PROGRESS at ' + I.id + ': the bleeding point was not controlled, pick=' + JSON.stringify(I.pick)); await shot('stuck-' + I.id); break; } } else { bleedNb = I.nb; bleedTries = 0; }
       await freeHand(); await setInst('bipolar'); n.tryNo = stuck; if ((await D.moveTo(n)) === false) { if (++stuck > 8) { say('NO PROGRESS at ' + I.id + ': the tip never came to rest on the bleeder'); break; } continue; } stuck = 0; await D.down(); await T(1.7); await D.up(); if (I.tool !== 'any') await setInst(I.tool); continue;
     }
+    if (n.act === 'pose') { await setPose(I.rec); if (++stuck > 6) { say('STUCK (the uterus was not brought to the outline) at ' + I.id); break; } continue; } // the positioning guide: bring the uterus to where the step wants it
     if (n.act === 'button') { await ev(() => window.__sim.render()); const b2 = await page.locator('#stepBtn2').isVisible(); await page.click(b2 ? '#stepBtn2' : '#stepBtn1'); await T(0.6); continue; }
     if ((I.id === 'colp' || I.id === 'amp') && (n.hidden || !n.vis)) { await setPose(colpPoses[colpI++ % colpPoses.length]); if (colpI > 40) { say('STUCK colp ' + I.prog); break; } continue; }
     // by hand a bite goes wherever on the edge is in line and in view, not only on the marker
@@ -146,6 +157,7 @@ export default async function (page) {
       say('   reach ' + I.id + ' ' + n.act + ': L[' + r.L + '] R[' + r.R + ']');
     }
     const before = JSON.stringify([I.prog, n.act, n.label]);
+    if (n.act === 'grasp' && n.keep && n.hand) n.hand = await holder(n.hand);
     if (n.hand) await setHand(n.hand); else await freeHand();
     if (n.act === 'suction') await setInst('suction'); else if (n.tool) await setInst(n.tool); else if (I.tool !== 'any') await setInst(I.tool);
     n.tryNo = stuck;

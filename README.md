@@ -47,10 +47,11 @@ does not replace supervised training. The score comes from the simulator's own r
 | Grasp, seal, cut with the hook, aspirate, place a bite | Pinch thumb to first two fingers, hold as needed | Click, hold as needed |
 | Fire the bipolar cut blade | Relax, then pinch again on the sealed zone, or `C` | Right-click or `C` |
 | Hold an instrument still | Open that hand flat (clutch); curl it again to carry on | `Space` or `X` switches hands; the other holds |
+| Hold with one hand and work with the other | Keep that hand pinched on what it holds, and work with the other | Click with the grasper to take hold, then `Space` or `X` for the other hand: the grasper keeps what it holds until it is clicked again |
 
 Keyboard in either mode: the number keys change the selected hand's instrument (`1` up to the number of instruments
 on the case's tray), `W A S D` tilt and deviate the uterus, `Q E` push it cephalad (in the sacrocolpopexy these move
-the vault on its probe), `+` and `-` advance and withdraw the scope, arrow keys aim it, `G` guidance, `L` anatomy labels,
+the vault on its probe), `+` and `-` advance and withdraw the scope, arrow keys aim it, `G` guidance, `U` the positioning guide, `L` anatomy labels,
 `M` sound. Withdrawn all the way to the port, the scope looks more toward the head, to show the brim and the edge of
 the bowel and omentum above it. The picture holds still unless the scope is moved or a step moves it. With the mouse, `Esc` frees the cursor for the panels and a click on the picture takes the instruments again.
 
@@ -76,18 +77,58 @@ bipolar does everything up to the colpotomy, and the monopolar hook is used for 
 | Step | What you do | What it teaches |
 |---|---|---|
 | Survey | Hold a tip at each sidewall beside the ureter, under the adnexa. While it is there the ovary on that side lifts anteriorly and the ureter's course along the sidewall shows. On the left the sigmoid, which lies over the brim, is drawn toward the midline with the ovary | Both ureters found before any energy is used; the adnexa has to be lifted off the sidewall to show the ureter under it |
-| Mesosalpinx | Two bites just under the tube, fimbrial end first: seal, then cut. The tube stays on the cornu and falls back behind the uterus | Hug the tube: the ovary keeps its supply |
-| Utero-ovarian ligament | Seal between the cornu and the ovary, then cut | A pedicle left on the uterine side |
+| Mesosalpinx | The grasper in the other hand takes the tube near its fimbrial end, lifts it and keeps hold. Then four bites just under the tube, each sealed and then cut: the first is the most distal mesosalpinx, between the fimbriae and the ovary, and the others follow in order to the cornu. The freed tube is let go, stays on the cornu and falls back behind the uterus | Lifting the tube shows the first bite and keeps the jaws off the ovary. Hug the tube: the ovary keeps its supply |
+| Utero-ovarian ligament | Three burns between the cornu and the ovary: toward the uterus, toward the ovary, then between the two. Cut through the middle burn | Sealed tissue on both sides of the cut; a pedicle left on the uterine side |
 | Round ligament | From the utero-ovarian pedicle, two bites of peritoneum carry the incision forward across the top of the broad ligament: seal each, then cut it. Then seal and cut the round ligament | One incision from the back of the broad ligament to the front; divide mid-ligament |
-| Posterior leaf | Four bites down the marked line: a short burn seals each, the blade cuts it | Skeletonized vessels; the ureter falls away laterally |
-| Anterior leaf | Three bites down to the vesicouterine fold, then two across that side's half of the fold to the midline, each sealed and then cut | Where the fold lifts freely off the lower segment |
-| Bladder | Hold the closed bipolar, or the grasper, at the bladder's edge: three places, from near the midline out to the pillar. No pinch or click. The instrument sweeps the edge down by itself, and the flap stays one sheet with the leaf beside it | The plane, and no energy in it |
+| Posterior leaf | The grasper in the other hand takes the cut end of the round ligament on the uterus, retracts it toward the midline and keeps hold. Then four bites down the marked line: a short burn seals each, the blade cuts it | The round ligament retracted opens the broad ligament and puts the leaf on stretch; skeletonized vessels; the ureter falls away laterally |
+| Anterior leaf | With the round ligament still retracted, three bites down to the vesicouterine fold, then two across that side's half of the fold to the midline, each sealed and then cut | Where the fold lifts freely off the lower segment |
+| Bladder | The grasper in the other hand takes the cut edge of the bladder flap, lifts it and keeps hold. Hold the closed bipolar, or the suction tip, under the lifted edge: three places, from beside the bladder pillar in to the midline. No pinch or click. The instrument sweeps the edge down by itself, and the flap stays one sheet with the leaf beside it | The plane on stretch, entered laterally and carried in to the midline, and no energy in it |
 | Uterine vessels | Three burns at the cervicouterine junction: against the uterus, beside that one, then between the two. Cut through the middle burn | Sealed vessel on both sides of the cut; the ureter is 1.5 to 2 cm lateral |
 | Cardinal ligament | Seal and cut along the cervix, down to the cup rim. Then the other side, starting with its tube | Staying inside the uterine pedicle |
 | Colpotomy | Hook round the cup rim: the front and the sides, then the back with the uterus anteverted | Staying on the cup |
 | Delivery, cuff | Deliver through the vagina (a button). Close the cuff in two layers with one suture: five stitches from the right angle to the left, each an anterior bite and then a posterior one, then four run back to the right, each a single bite through both edges | Full-thickness bites; a second layer over the first |
 | Final check | Lower the pressure to 8 mmHg. The right uterine pedicle oozes and blood collects in the posterior cul-de-sac until the bipolar controls it. Aspirate the blood from the cul-de-sac, then confirm both ureters | A second look at low pressure; a dry pelvis before leaving |
 
+- **A colleague's review** (Build 2.0). Build 1.9 was shown to a second surgeon, and this build is what she asked
+  for: a guide to where the uterus should be at each step, the other hand's grasper in the steps that need it, the
+  mesosalpinx in four bites from its most distal part, three burns on the utero-ovarian ligament, the bladder taken
+  from lateral to medial, the uterosacral ligaments under their peritoneum, and five changes of wording
+  (*vermiculation* for the ureter's movement; contained morcellation recommended if the uterus cannot be removed
+  intact; venous bleeding that *may* show itself once the pressure is lowered; cystoscopy as an individualized
+  decision that depends on the case and the attending surgeon).
+- **Where the uterus should be.** Each step that wants the uterus somewhere shows a transparent outline of it
+  there. Bring the uterus into the outline with the manipulator: the pad shows a ring where its knob belongs, and the
+  slider a mark for how far to push. When the fundus is within a centimetre and the cervix within 4 mm of where the
+  step wants them, the outline turns green and fades and the step's prompts begin. Until then the one prompt is to
+  position the uterus, and the scope stays back far enough to show the uterus and the outline together. It asks once
+  a step. *Position guide*, on the step card beside *Set this exposure for me*, or `U` turns it off, and it stays
+  as it was set from one case to the next. *Set this exposure for me* still takes the uterus there. The guide
+  belongs to the step engine, so the supracervical hysterectomy, the myomectomy, the salpingectomy and the
+  cystectomy have it too. The sacrocolpopexy, which has a probe and no manipulator, and the anatomy case do not.
+  The picture is the size it was: the button is on the step card, and the slider's mark is drawn over its track.
+- **The other hand.** Three things have to be held by the grasper in the other hand before a step's work can be
+  done, and each is prompted first: grasp at a mark, carry to a second mark, and keep hold. The **tube**, near its
+  fimbrial end, lifted about 1.3 cm, for the mesosalpinx. The **cut end of the round ligament** on the uterus,
+  retracted about a centimetre toward the midline, for the posterior leaf and the three bites of the anterior
+  leaf. The **cut edge of the bladder flap**, lifted about a centimetre, for the bladder. A prompt names no hand:
+  either may hold, and the other works. Without the hold the bipolar gives no seal there and the bladder is not
+  swept, the page says what to hold first, and energy pressed there counts as a step begun without its exposure.
+  The checklist beside the step lists the hold with the uterus's position. The grasper lets go by itself when the
+  hold is over: the tube when its last bite is cut, the round ligament when that side's upper pedicles are all
+  free, the flap when that side's bladder is down. What is held gives a little and no more: a divided round
+  ligament moves only on the held side of its cut, and the flap's edge tents where it is held.
+- **The uterosacral ligaments lie under peritoneum** (Build 2.0). They are retroperitoneal, like the ureter, and
+  are now drawn like it. Each raises a ridge of peritoneum, a little paler along its crest where the ligament shows
+  through, which slopes away on its lateral side to the peritoneum of the pelvic sidewall, at the foot of the
+  posterior leaf, and on its medial side into the peritoneum of the cul-de-sac over the rectovaginal space, with no
+  edge and no bare ligament anywhere. In Build 1.9 the ligament itself was seen, as a cord with a sheet of
+  peritoneum hung from it. Its course is as it was. A click on the crest is the uterosacral ligament; on the lateral
+  slope it is the posterior leaf, and on the medial slope the peritoneum of the pelvic wall. The ridges follow the
+  ligaments as the uterus is moved and, with the uterus out, to the cuff. Blood in the cul-de-sac lies on the
+  peritoneum beside and between them, not under them. This is the dressed pelvis, so the anatomy case shows the
+  same ridges; where its tour opens a sidewall, that side's ridge opens with it, as a ureter's does, and the
+  ligament is seen bare with the cul-de-sac's peritoneum still coming up to its medial side. The plain pelvis of
+  the other five operations still draws the ligaments as cords.
 - **The pelvis is the anatomy case's** (Build 1.9). The operation is done in the pelvis that the pelvic anatomy case
   shows, with nothing of the tour's own: no windows in the peritoneum, no marks, and no pathology. What lies under
   the peritoneum is seen as the tour sees it with the peritoneum whole, as ridges: each ureter, the common, external
@@ -105,25 +146,32 @@ bipolar does everything up to the colpotomy, and the monopolar hook is used for 
     sidewall with the cut edge, and the uterine vessels are seen from behind as they were.
   - *Behind the cervix.* The peritoneum on the back of the cervix goes with the specimen. What lies on the back of
     the vagina below the colpotomy stays, open at the cuff's edge, and closes with the cuff. The uterosacral folds
-    stay on their ligaments and follow them to the cuff.
+    stay on their ligaments and follow them to the cuff (redrawn in Build 2.0, above).
 
   The deep uterine vein and the superior vesical artery, which lie under the leaves, are the tour's to show: an
   operation that opens the leaves shows its own uterine vessels and cardinal ligament there and does not draw them.
   The ovarian vessels inside their ligament are drawn only where the tour opens a sidewall, as before. The steps, the instruments, energy, the scoring and the debrief are unchanged.
 - **Seal, then the blade.** Everything the bipolar divides is sealed first and then cut with the blade: right-click
-  or C with the mouse, a second pinch by hand. A pedicle (mesosalpinx, utero-ovarian and round ligaments, uterine
-  vessels, cardinal ligament) is sealed for about two seconds, until the tone completes. A bite of peritoneum is
+  or C with the mouse, a second pinch by hand. A burn on a pedicle (a bite of mesosalpinx, the utero-ovarian and
+  round ligaments, the uterine vessels, the cardinal ligament) takes 1.3 to 2 seconds, until the tone completes. A bite of peritoneum is
   thin and takes about a fifth of a second. Holding on does not cut. The blade on a bite that was not sealed cuts
   it and it bleeds. The hook opens nothing before the colpotomy.
-- **The uterine vessels** take three burns, each a jaw's width, and the step asks for them in order. Cut anywhere
-  but through the middle of the three and the debrief says so and the pedicle oozes. In free depth a tip within
-  about half a centimetre of the burn asked for counts as on it.
+- **The uterine vessels and the utero-ovarian ligament** each take three burns, a jaw's width apiece, and the step
+  asks for them in order: on the vessels against the uterus, beside that one, then between the two; on the ligament
+  toward the uterus, toward the ovary, then between the two (Build 2.0; it was one seal). Cut anywhere but through
+  the middle of the three and the debrief says so and the pedicle oozes. In free depth a tip within about half a
+  centimetre of the burn asked for counts as on it.
+- **The mesosalpinx** is four bites in order from the fimbrial end (Build 2.0; it was two), and each is asked for
+  by name. A seal or a cut anywhere but on the next bite is refused, and the page says which way to go. The tube
+  stands for its mesosalpinx: jaws on the lifted tube over a bite are on that bite.
 - **The ovary lift.** At the survey, and when the ureters are confirmed at the end, the ovary on a side lifts about
   2 cm anteriorly while a driven tip is within about 3 cm of that side's ureter along the sidewall, and settles back
   when the tip leaves. On the left the sigmoid is drawn aside with it and returns with it (above).
-- **The bladder** comes down in halves, one with each side. The hold counts only once the cup is pushed cephalad, and
-  the page says so if it is not. An instrument that is already resting at the edge when the step begins has to stay
-  twice as long. A press of the bipolar there gives no energy. The bladder's peritoneum and the anterior leaf beside
+- **The bladder** comes down in halves, one with each side, and on each side from lateral to medial (Build 2.0; it
+  was from near the midline outward): the first hold is beside the bladder pillar, where the anterior leaf is
+  already open, and the last is nearest the midline. A hold counts only once the cup is pushed cephalad and the
+  flap's cut edge is lifted in the other hand's grasper, and the page says so if either is missing. An instrument
+  that is already resting at the edge when the step begins has to stay twice as long. A press of the bipolar there gives no energy. The bladder's peritoneum and the anterior leaf beside
   it are one sheet: as the bladder goes down the foot of the leaf goes with it, so one cut edge runs from each round
   ligament down the leaf and across the bladder.
 - **The cuff.** The first layer closes it, anterior edge then posterior for each stitch. For the second the closed
@@ -175,7 +223,7 @@ tube and both ovaries are normal, and the uterine manipulator is in place.
 | Aspirate | Put the suction tip in the blood; hold it on the clot over the right adnexa until the clot clears | Clear the view first; the pelvis will not stay dry while the tube bleeds |
 | Find the pregnancy | Hold a tip beside the uterus, the swollen right tube and the left tube | Confirm the diagnosis and look at the other tube before removing anything |
 | Lift the tube | Grasp the tube beside the pregnancy, toward its fimbrial end, lift it, and keep hold | Hold the tube, not the pregnancy; lifting stands the mesosalpinx up |
-| Mesosalpinx | With the bipolar in the other hand, two bites just under the tube, fimbrial end first: seal, then cut | Stay on the tube and off the ovary's supply; the same bites stop the bleeding |
+| Mesosalpinx | With the bipolar in the other hand, four bites just under the lifted tube, each sealed and then cut: the first is the most distal mesosalpinx, between the fimbriae and the ovary, and the others follow in order toward the cornu | Stay on the tube and off the ovary's supply; the same bites stop the bleeding |
 | Isthmus | Seal the tube about 1 cm from the cornu, then cut | A short stump, off the cornu; the tube comes away in the grasper |
 | Remove the tube | Bag it (a button) | Contained removal; histology |
 | Wash out and check | Lower the pressure, control the ooze from the stump, aspirate the remaining blood and clot | Look again at low pressure |
@@ -183,8 +231,12 @@ tube and both ovaries are normal, and the uterine manipulator is in place.
 - **The blood** starts at 500 mL and covers the floor of the pelvis. Suction takes it down. Four clots, one of them
   over the right adnexa, clear only with the suction tip held on them. The estimated blood loss on the screen and in
   the debrief counts the 500 mL that was there on entry.
-- **The rupture bleeds until its supply is sealed:** 30 mL a minute, 12 after the first bite of mesosalpinx, none
-  after the second. Time spent before the mesosalpinx is blood lost.
+- **The rupture bleeds until its supply is sealed:** 30 mL a minute, about 16 after the first bite of mesosalpinx,
+  about 2 after the second and none after the third, when the bites have passed the pregnancy. Time spent before
+  the mesosalpinx is blood lost.
+- **The tube has to be held up** for the mesosalpinx and the isthmus (Build 2.0; before, a lifted tube was a line
+  on the checklist). Without it the bipolar gives no seal there, and the page says to lift the tube first. The
+  mesosalpinx is the shared step: four bites in order, as in the hysterectomies.
 - **Grasping the pregnancy itself** tears it: the jaws let go, 12 mL is lost at once and the rupture bleeds half as
   fast again.
 - **Once the tube is divided** it goes where the grasper that holds it goes. Let go, it falls onto whatever lies
@@ -230,14 +282,16 @@ the specimen out and the stump dry.
 
 It is the total hysterectomy as far as the uterine vessels and uses the same steps for that, in the same order: the
 survey and both ureters, then on each side the mesosalpinx, the utero-ovarian ligament, the round ligament, the
-posterior leaf, and the anterior leaf with its half of the vesicouterine fold. From the bladder on it differs:
+posterior leaf, and the anterior leaf with its half of the vesicouterine fold. Those steps are the same code, so
+since Build 2.0 they have the tube held up and four bites of mesosalpinx, three burns on the utero-ovarian
+ligament, and the round ligament retracted for the leaves. From the bladder on it differs:
 
 | Step | What you do | What it teaches |
 |---|---|---|
-| Mobilize the bladder, each side | Two holds at the bladder's edge where the total hysterectomy takes three | Only as far as the amputation needs |
+| Mobilize the bladder, each side | The flap's cut edge lifted in the other hand's grasper; two holds under it, the lateral one first, where the total hysterectomy takes three | Only as far as the amputation needs |
 | Uterine vessels, each side | Three burns at the internal os, the third between the first two, cut through the middle one, before the other side is started | The ascending branch, against the uterus. The cardinal and uterosacral ligaments are left alone |
 | Amputate | Hook round the cervix at the internal os: the front first, then the back with the uterus anteverted | The level of the cut; exposing the back of the cervix |
-| Remove the specimen | Bag it (a button) | Contained extraction, never open morcellation |
+| Remove the specimen | Bag it (a button) | Contained extraction: contained morcellation is recommended |
 | Secure the stump | Bipolar on the bleeding vessel, then held on the canal until it is coagulated | Haemostasis of the stump, and why the canal is treated |
 | Low-pressure check | Lower the pressure, control the ooze, confirm both ureters | A second look at low pressure |
 
@@ -351,7 +405,7 @@ does not carry it).
   pelvic wall lies under the wall's peritoneum, not on it, and is seen as the peritoneum it raises: a smooth ridge
   that comes down to the wall on either side with no edge, with the peritoneum's own fine vessels running across it,
   less fat over its crest, and a little of the colour of what is under it showing through. So the ureter is a pale
-  band that swells as a wave of peristalsis passes, an iliac artery a broad ridge, a vein a blue-grey one, the
+  band that swells as a wave of vermiculation passes, an iliac artery a broad ridge, a vein a blue-grey one, the
   genitofemoral nerve a faint line on psoas. Before, each was a glossy cord lying on top of the peritoneum. Where a
   window is opened in the peritoneum the ridge opens with it, and the ureter, vessel or nerve itself is seen bare,
   as before. A click on a ridge, or an instrument's tip on it, is on what is under it; on the slope beside it, it is
@@ -432,7 +486,7 @@ does not carry it).
   changed with it: it would hold it 8 mm from where the limp end rests, straight above that place, where before it
   held it beyond the ovary's lateral pole. Left as it was, the lower tube folded back on itself to reach the ovary
   when the uterus was retroverted. This is in the shared pelvis, so every case has it; the hysterectomy takes its
-  two bites of mesosalpinx 4 mm under the tube, as it did.
+  bites of mesosalpinx (two then, four since Build 2.0) 4 mm under the tube, as it did.
   *The pedunculated fibroid's stalk* is 4.5 mm long, from 8 mm, and does not stretch. The fibroid still swings a
   moment behind the uterus, but always at its stalk's length from where the stalk leaves the uterus; before, the
   stalk's length was out by up to 1.7 cm while the fibroid followed.
@@ -660,7 +714,8 @@ the jaws and energy needs contact. There are three ways to drive it.
 
 | Build | Added | Removed | Play it |
 |---|---|---|---|
-| 1.9 | **The total hysterectomy in the pelvic anatomy case's pelvis,** asked for by a surgeon after he looked at 1.8: the hysterectomy to look the same as the anatomy case, without the pathology, and the review site left as it is. The pelvis that the anatomy case draws (sidewalls with the iliac vessels, the ureters and the nerves under their peritoneum, the folds of the front wall, the uterosacral folds and the pouch behind the cervix, the sigmoid over the left brim on its mesocolon, the promontory, the bowel above the brim, and the leaves of the broad ligament attached to the sidewall in one place) is now a file every page shares, `04b-retro.js`, and a case asks for it with one word, `dressed`. The anatomy case and the hysterectomy do. In the operation there is one ureter on each side, under the peritoneum, and it is the one that is identified, marked, measured from and injured; energy on the peritoneum over a great vessel is a vascular injury; the lift that shows the left ureter draws the sigmoid aside with the ovary; the sheet below the posterior leaf's foot is opened by the leaf's last bite; and the peritoneum on the back of the vagina stays and closes with the cuff. Leaving the tour at a stop where a sidewall is open no longer leaves it open in the next case. The dressed pelvis has twice as much to point at, so a line of sight is now tried against a large mesh a run of triangles at a time, in every case: the same hits in about a sixth of the time, and the hysterectomy's update is quicker in the dressed pelvis than it was in the plain one. Checks added to `tlh.mjs` (the pelvis at the start, the left ureter under the sigmoid, the posterior leaf's foot, the back of the vagina through the cuff's closure), `drape.mjs` (the hysterectomy's cords and ridges, a click on its ureter), `hazards.mjs` (energy over the external iliac artery) and `anat.mjs` (leaving the tour for either kind of pelvis). The other five operations, the lab and the review site are as they were. Build 1.8's page kept under `/v1.8/` | From the hysterectomy: the plain pelvis (bare sidewalls with one ridge for the iliac vessels and one for the ureter, a rectosigmoid in the midline, no folds behind the cervix), which the other five operations keep. From the anatomy case's file: all that draws the pelvis, moved to the shared file, and with the move what the two had twice: the anatomy case's own formula for the ureter's peristalsis, its own name for a pick on a ureter (`ur`; on either pelvis it is now `ureter`), its own drawing of the lateral roof of the broad ligament laid over the shared one (the shared leaf now asks where it is attached as it is drawn), its own names for nine structures the operations name too, a view option that lifted an ovary, which no view used, and the fibroids' and cysts' meshes on the pelvis's own list of what can be pointed at (they are on a list of their own, which only the anatomy case shows). From the hysterectomy: the places to mark a ureter as fractions of the plain ureter's length (they are now distances along the pelvis, which hold for either course). From the tests: the check that the ovary's lift shows twice as much of the ureter (in this pelvis more of the ureter is seen before the lift; the check is now that the lift uncovers more), the anatomy test's check that choosing the hysterectomy leaves nothing of the anatomy case's pelvis (it now checks that an operation on the plain pelvis does, and that the hysterectomy shows it whole), the sacrocolpopexy test's return to the total hysterectomy to see the sigmoid put back (it now returns to the supracervical hysterectomy, on the same plain pelvis), and the two-camera test's search along a curve of the tube that has not been filled since Build 1.7 | https://phillintheblank.github.io/TLH/ |
+| 2.0 | **A colleague's review of the total hysterectomy.** Build 1.9 was shown to a second surgeon, and this build is her comments. **A positioning guide:** at each step a transparent outline of the uterus shows where the step wants it, the pad and the slider show where to put the manipulator, and the step's prompts wait until the uterus is there; a button (*Position guide*, or `U`) turns it off. It is the step engine's, so every operation with a manipulator has it. **The uterosacral ligaments under their peritoneum:** in the dressed pelvis each raises a ridge of peritoneum that slopes away to the pelvic sidewall on its lateral side and into the cul-de-sac on its medial side, where 1.9 showed the ligament as a cord with a sheet hung from it; in the anatomy tour a ridge opens with its sidewall's window, so the ligament is still seen bare there; blood in the cul-de-sac lies beside the ridges and not under them. **The other hand:** its grasper has to hold the tube up for the mesosalpinx, retract the cut end of the round ligament toward the midline for the leaves of the broad ligament, and lift the cut edge of the bladder flap for the bladder; each is prompted, and the step's work is refused until it is held. **The mesosalpinx in four bites,** the first its most distal part, between the fimbriae and the ovary, and a seal or a cut that is not on the next bite refused. **The utero-ovarian ligament in three burns** (toward the uterus, toward the ovary, between the two), cut through the middle one, as the uterine vessels are. **The bladder from lateral to medial.** **Wording:** *vermiculation* for the ureter's movement; contained morcellation recommended if the uterus cannot be removed intact; venous bleeding that may show itself at low pressure; cystoscopy an individualized decision. The steps are shared, so the supracervical hysterectomy has the same changes in its upper steps and its bladder, and the salpingectomy for an ectopic takes its mesosalpinx in four bites under a tube that must be held. The right uterosacral ridge and the sheet beside it are wound so that their normals point out, as the left ones' do (a strip of tissue can now be wound either way): nearer the scope than about 6 cm the right one stood in its own shadow. Checks added to `tlh.mjs` (the guide, the three holds, four bites and their order, three burns, lateral to medial, the wording, blood beside the folds), `drape.mjs` (the ridge over each ligament, a click on its crest and on each slope, its feet), `ect.mjs` and `lsh.mjs` (the shared steps as they now are); the players in `flow.mjs` position the uterus, take hold and carry. The sacrocolpopexy, the myomectomy and the cystectomy are as they were but for the guide; the lab and the review site are as they were. Build 1.9's page kept under `/v1.9/` | From the hysterectomy: the mesosalpinx in two bites with nothing held; the single seal on the utero-ovarian ligament; the bladder taken from near the midline out to the pillar, at an edge that nothing lifted, and the grasper as the second instrument offered for the sweep (it is in the other hand now, and the suction tip is offered); the word *peristalsis*; the pearl that uncontained morcellation is never done; the statement that venous bleeding shows itself at 8 mmHg; cystoscopy *according to institutional practice*. From the dressed pelvis: the uterosacral ligament seen bare with a sheet of peritoneum hung from it down to the floor, and the pool of blood fitted to a floor without the folds, which let blood lie under them. From the salpingectomy: the lifted tube as a line on the checklist (it is now a hold, which the mesosalpinx and the isthmus wait for), and its two rates of bleeding for two bites. From the code: the uterine vessels' own step and table (one builder and one table now make the three burns for both pedicles), the places, title, text and pearl of the hysterectomy's bladder step inside the shared builder (each case's step sets its own), and the blade's own tolerance for which bite of mesosalpinx it is on (the step's is the only one). From the tests: the checks of two bites, of one seal and of the bladder's old order, replaced by the new ones; the survey's checks of how much ureter shows with the uterus in the midline (they are now made where the step puts the uterus, where more of the right ureter is already in view) | https://phillintheblank.github.io/TLH/ |
+| 1.9 | **The total hysterectomy in the pelvic anatomy case's pelvis,** asked for by a surgeon after he looked at 1.8: the hysterectomy to look the same as the anatomy case, without the pathology, and the review site left as it is. The pelvis that the anatomy case draws (sidewalls with the iliac vessels, the ureters and the nerves under their peritoneum, the folds of the front wall, the uterosacral folds and the pouch behind the cervix, the sigmoid over the left brim on its mesocolon, the promontory, the bowel above the brim, and the leaves of the broad ligament attached to the sidewall in one place) is now a file every page shares, `04b-retro.js`, and a case asks for it with one word, `dressed`. The anatomy case and the hysterectomy do. In the operation there is one ureter on each side, under the peritoneum, and it is the one that is identified, marked, measured from and injured; energy on the peritoneum over a great vessel is a vascular injury; the lift that shows the left ureter draws the sigmoid aside with the ovary; the sheet below the posterior leaf's foot is opened by the leaf's last bite; and the peritoneum on the back of the vagina stays and closes with the cuff. Leaving the tour at a stop where a sidewall is open no longer leaves it open in the next case. The dressed pelvis has twice as much to point at, so a line of sight is now tried against a large mesh a run of triangles at a time, in every case: the same hits in about a sixth of the time, and the hysterectomy's update is quicker in the dressed pelvis than it was in the plain one. Checks added to `tlh.mjs` (the pelvis at the start, the left ureter under the sigmoid, the posterior leaf's foot, the back of the vagina through the cuff's closure), `drape.mjs` (the hysterectomy's cords and ridges, a click on its ureter), `hazards.mjs` (energy over the external iliac artery) and `anat.mjs` (leaving the tour for either kind of pelvis). The other five operations, the lab and the review site are as they were. Build 1.8's page kept under `/v1.8/` | From the hysterectomy: the plain pelvis (bare sidewalls with one ridge for the iliac vessels and one for the ureter, a rectosigmoid in the midline, no folds behind the cervix), which the other five operations keep. From the anatomy case's file: all that draws the pelvis, moved to the shared file, and with the move what the two had twice: the anatomy case's own formula for the ureter's peristalsis, its own name for a pick on a ureter (`ur`; on either pelvis it is now `ureter`), its own drawing of the lateral roof of the broad ligament laid over the shared one (the shared leaf now asks where it is attached as it is drawn), its own names for nine structures the operations name too, a view option that lifted an ovary, which no view used, and the fibroids' and cysts' meshes on the pelvis's own list of what can be pointed at (they are on a list of their own, which only the anatomy case shows). From the hysterectomy: the places to mark a ureter as fractions of the plain ureter's length (they are now distances along the pelvis, which hold for either course). From the tests: the check that the ovary's lift shows twice as much of the ureter (in this pelvis more of the ureter is seen before the lift; the check is now that the lift uncovers more), the anatomy test's check that choosing the hysterectomy leaves nothing of the anatomy case's pelvis (it now checks that an operation on the plain pelvis does, and that the hysterectomy shows it whole), the sacrocolpopexy test's return to the total hysterectomy to see the sigmoid put back (it now returns to the supracervical hysterectomy, on the same plain pelvis), and the two-camera test's search along a curve of the tube that has not been filled since Build 1.7 | https://phillintheblank.github.io/TLH/v1.9/ |
 | 1.8 | **Five corrections by a surgeon after he looked at 1.7.** The **cardinal ligament** is drawn from the side of the cervix to the sidewall and marked in its cervical part, between the cervix and the ureter, after the literature was read (PubMed; the sources are under *Cases*). A **broad ligament stays attached to the sidewall** in one place however the uterus is held: stretched by a uterus held to the other side it runs straight to that attachment, and it no longer comes off the wall toward the brim. The **sigmoid gives way** toward the midline when the left ovary is carried there, so the left infundibulopelvic ligament no longer runs through it; with the uterus in the middle it lies where it did. The **tube is carried lower**, on 1.1 to 1.6 cm of mesosalpinx under its proximal and middle parts where there was up to 2.35 cm, in every case; its fimbriated end lies on the ovary as before. The **pedunculated fibroid's stalk** is 4.5 mm long, from 8, and does not stretch. The mesosalpinx's mark moved nearer the tube. Checks added to `adnexa.mjs` (the leaf's attachment, the height of the mesosalpinx, the sigmoid), to `drape.mjs` (the cardinal ligament) and to `fib.mjs` (the stalk). Build 1.7's page kept under `/v1.7/` | From the pelvis: the stretched leaf carried on in its own plane to the wall, which took it off the external iliac vessels and up past the brim; the cardinal ligament's web beginning a third of the way out from the uterus, and its mark at the sidewall; the left infundibulopelvic ligament running through the sigmoid when the uterus was held to the right; the tube's middle held 2.3 cm above the utero-ovarian ligament, and a stiff end set beyond the ovary's lateral pole; the fibroid's 8 mm stalk, whose length was out by up to 1.7 cm while the fibroid followed the uterus. In the code: the marching of each row of the leaf out to the wall (`axOff`); the fixed 82% of the mesosalpinx's height at which the hysterectomy took its bites (now 4 mm from the tube, whatever the height); the hanging fibroid's own measure of how deep it lies in the uterus (it now uses the cysts') | https://phillintheblank.github.io/TLH/v1.8/ |
 | 1.7 | **Five corrections by a surgeon after he looked at 1.6.** The anterior and posterior **leaves of the broad ligament** and its roof carry a net of fine vessels. The **genitofemoral nerve** lies a little deeper than the rest that shows through the peritoneum and raises it less (0.7 mm, from 1.1). The **superior hypogastric plexus** is an open web of eight fine strands (two trunks, four cross-branches, two twigs) that rests on the left common iliac vein. In the anatomy case a **broad ligament stretched** by a uterus held to the other side is a flat sheet that runs straight to the wall. **The tube's end rests on the ovary:** the tube is stiff to halfway and gradually limp beyond, lies on the ovary (or on its cyst) wherever the uterus is held, trails what carries it and settles, is lifted by a grasper, and falls back when let go; this is in every case. The marks of the sidewall triangle and of the left common iliac vein moved clear of the tube's end and of the plexus; the nerve's mark put on the crest of its ridge. A test of the leaves and the tube's end (`adnexa.mjs`), and three more checks of the nerve and the plexus in `drape.mjs`. Build 1.6's page kept under `/v1.6/` | From the pelvis: the plexus's band 9 mm wide and the two strands woven across it, with the ridges two of them raised in the peritoneum, and the faint ridge over the left common iliac vein in the anatomy case; the dome a stretched leaf rose into beside the sidewall; the tube's end held 2 cm clear of the ovary in every position, and a released tube snapping back to its place in one frame. In the code: the anatomy case's rule that drew the lateral roof onto the wall whatever the uterus's position (it now gives way as the leaf is stretched); the second copy of a tube's radius and of an ovary's turn (each is one function or one value in the shared pelvis, which the cyst code reads too); the freed tube's own blend of control points (it now leaves from wherever the tube lies) | https://phillintheblank.github.io/TLH/v1.7/ |
 | 1.6 | **The peritoneum drawn over what lies under it,** and the dermoid's teeth: two corrections by a surgeon after he looked at 1.5. The ureters and the iliac vessels no longer lie on top of the peritoneum. Each is seen as the ridge of peritoneum it raises, with the peritoneum's own vessels crossing it, less fat over its crest and a little of its colour showing through; the ureter's peristalsis moves its ridge. This is so in every operation (the shared pelvis: both ureters and the external iliac artery and vein), in the anatomy case (the 30 of its 44 cords that stand out of the wall; the other 14 lie wholly under it and show only through a window) and over the promontory in the sacrocolpopexy (the left common iliac vein, and the middle sacral vessels until the incision uncovers them). A window opened in the peritoneum opens the ridge with it and shows the structure bare, as before. A click or an instrument on a ridge is on the structure under it, and on the slope beside it is on the wall. The **dermoid's nodule** redrawn: on the scan a brighter mound on the near wall with two teeth and a plate of bone in it as bright, irregular echoes, each casting a shadow of its own; in the section a small molar, a single-rooted tooth and a curved plate of bone; its card and caption say so, from six papers found through PubMed. Heat on a ureter now blanches it where the heat was. A test of the peritoneum over the cords (`drape.mjs`). Build 1.5's page kept under `/v1.5/` | From the simulator's page: the iliac vessels as cords lying on the wall, and the sacrocolpopexy's left common iliac vein as one (each is now its peritoneum alone; the lab's page keeps the cords, since its wall lies under the lab's own peritoneum); the paler colour that stood for *seen through peritoneum* on the anatomy case's cords and on the sacrocolpopexy's middle sacral vessels; the urachus as a bare cord on the front wall; the dermoid's bright ball on the scan, and the single tooth and fleck of bone in its section. In the code: the anatomy case's own copy of how far round the wall a point lies, and the wall's colour written out inside its builder (each is now one function in the shared pelvis, which the drapes use too); a ureter's tube registered with no way to say where along it a pick fell | https://phillintheblank.github.io/TLH/v1.6/ |
@@ -690,7 +745,7 @@ Each build's source is kept on a `checkpoint/…` branch (`checkpoint/v0.1-hands
 `checkpoint/v0.3a-depth`, `checkpoint/v0.3b-handdepth`, `checkpoint/v0.3c-assist`, `checkpoint/v0.4-twocam`,
 `checkpoint/v0.5-myomectomy`, `checkpoint/v0.6-ectopic`, `checkpoint/v0.7-cystectomy`,
 `checkpoint/v0.8-sacrocolpopexy`, `checkpoint/v0.9-tlh-order`, `checkpoint/v0.10-tlh-corrections`, `checkpoint/v1.0-tlh-review`,
-`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/v1.3-surface-and-bowel`, `checkpoint/v1.4-fibroids`, `checkpoint/v1.5-ovarian-cysts`, `checkpoint/v1.6-draped-peritoneum`, `checkpoint/v1.7-leaves-and-tube`, `checkpoint/v1.8-attachments-and-sigmoid`, `checkpoint/v1.9-hysterectomy-in-the-anatomy-pelvis`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
+`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/v1.3-surface-and-bowel`, `checkpoint/v1.4-fibroids`, `checkpoint/v1.5-ovarian-cysts`, `checkpoint/v1.6-draped-peritoneum`, `checkpoint/v1.7-leaves-and-tube`, `checkpoint/v1.8-attachments-and-sigmoid`, `checkpoint/v1.9-hysterectomy-in-the-anatomy-pelvis`, `checkpoint/v2.0-colleague-review`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
 (the lab's under `docs/lab/`).
 
 Each build removes what it replaces. Size is tracked, with no target. Builds 0.5 to 0.7 each grew by a whole case
@@ -760,6 +815,18 @@ time. On the test machine the hysterectomy's update now takes 8.3 ms a frame, ag
 operation on the plain pelvis takes 3.2 ms, against 11.4; and the anatomy case, which has no instruments, takes 4.0
 as before.
 
+Build 2.0 added 177 lines and no case. 59 are in the dressed pelvis, for the uterosacral ridges: their
+shape and their feet, a click that knows the crest from each slope, the sheet beside them, the ridge that opens with
+a sidewall, and the floor that the pool of blood lies on. 38 are in the step engine, for the positioning
+guide and the hold; 32 in the shared steps, for what the other hand holds and the mesosalpinx's four bites;
+26 in the hysterectomy, for the round ligament's and the bladder flap's holds and the new texts, less a step
+and a table that only the uterine vessels had (one builder now makes the three burns for both pedicles); 10
+in the instruments, 6 in the shared pelvis, 6 in the interface, 3 for a strip that can be wound
+either way, and 1 in what the tests are given. The salpingectomy is 4 lines shorter: its lifted tube is
+now the shared hold. Its tests grew by 140 lines: 70 in the hysterectomy's test, 37 in the test of
+the drapes, 12 in the players, 10 in the supracervical hysterectomy's test, 6 in the
+salpingectomy's, and 5 between the scripted hands, the tests that switch the guide off and the frozen build.
+
 | Build | Source (`src/`) | Tests (`test/`) | Built page |
 |---|---|---|---|
 | 0.3c | 3,832 lines | 1,044 lines | 269 KB |
@@ -780,6 +847,7 @@ as before.
 | 1.7 | 7,702 lines | 2,839 lines | 674 KB |
 | 1.8 | 7,715 lines | 2,898 lines | 677 KB |
 | 1.9 | 7,801 lines | 2,942 lines | 686 KB |
+| 2.0 | 7,978 lines | 3,082 lines | 709 KB |
 
 The lab is counted apart, since it adds a page and takes nothing from the simulator's. Lab 0.2 took out the fat and
 put in the web, and is the longer for it; Lab 0.3 added anatomy, spaces and names:
@@ -1053,6 +1121,17 @@ settings under its own names in the browser's storage, so it and the simulator d
 
 ### Limits of this build
 
+- Build 2.0 is a colleague's comments as this build read them. Neither she nor he has seen it. Where a comment left
+  something open the choice is this build's: that the guide holds back every prompt until the uterus is in place,
+  and asks once a step; how near is near enough (a centimetre at the fundus, 4 mm at the cervix); where each thing
+  is grasped and how far it is carried; that a step's work is refused until its hold is in place, where the
+  comments said that the other hand should hold, or should be prompted to; that the grasper lets go by itself when
+  a hold is over; that the round ligament stays retracted for the anterior leaf as well as the posterior; three
+  holds a side for the bladder, the first beside the pillar; how wide and how pale the uterosacral ridges are; and
+  the exact words of the reworded passages. The same comments were applied to the supracervical hysterectomy's
+  shared steps and to the salpingectomy's mesosalpinx, which she was not shown. The sacrocolpopexy's anterior
+  dissection still goes from the midline to each side with nothing lifted: it is another plane in another
+  operation, and was not commented on.
 - The hysterectomy in this build has been played by script only: start to finish with the mouse in both
   depth modes and with simulated hands. Its order, its instruments and its corrections are a surgeon's. The
   details that fill them in are not yet reviewed: four bites to the posterior leaf, three to the anterior and two to
@@ -1064,7 +1143,11 @@ settings under its own names in the browser's storage, so it and the simulator d
   instrument pushes it: it lifts the same way whichever instrument is there, and nothing has to hold it up. A bite of
   peritoneum is on a fixed line and is sealed in a fifth of a second. A burn on the uterine vessels within half a
   burn's width of one of the three places is put on that place. The bladder comes down in three holds a side at
-  fixed places: the sweep is drawn, takes a second, cannot be done badly, and the plane never bleeds. The leaf beside
+  fixed places: the sweep is drawn, takes a second, cannot be done badly, and the plane never bleeds. A hold is a
+  grasp at a marked place carried about a centimetre: what is held does not slip from the jaws or tear, counts as
+  held once it has been carried half a centimetre whichever way, and may be held by either hand whatever the
+  ports' geometry. The guide's outline is the uterus's own shape at the step's position, drawn over everything, so
+  it shows through whatever stands in front of it. The leaf beside
   the bladder follows it by rule: the flap does not wrinkle or tent, and where the bladder has been taken down on one
   side only, the uncut fold on the other side stretches. For the cuff's second layer the closed cuff turns end-on by
   itself, and the second layer does not bury the first or change the cuff's shape. The needle is always held the
@@ -1141,11 +1224,11 @@ settings under its own names in the browser's storage, so it and the simulator d
   are still that build's choices. The plexus is one pattern of eight strands: a real one varies from a single nerve
   to a wide mesh, and often lies more to the left. It no longer raises the peritoneum at all, so with the peritoneum
   whole there is nothing of it to see.
-- Build 1.9 has not yet been seen by him. He asked that the hysterectomy look the same as the anatomy case. What the
-  operation then needed, and the tour never did, is this build's choice: how far the sigmoid is drawn aside with the
-  left ovary (six tenths of the tour's sweep), that the sheet below the posterior leaf's foot goes with the leaf's
-  last bite, that the deep uterine vein and the superior vesical artery are not shown in the operation, and how the
-  uterosacral folds and the peritoneum on the back of the vagina are left when the uterus is out.
+- Build 1.9 was shown to a colleague, whose comments are Build 2.0. What 1.9 chose for the operation, which the tour
+  never needed, has not been gone through by either of them: how far the sigmoid is drawn aside with the left ovary
+  (six tenths of the tour's sweep), that the sheet below the posterior leaf's foot goes with the leaf's last bite,
+  that the deep uterine vein and the superior vesical artery are not shown in the operation, and how the peritoneum
+  on the back of the vagina is left when the uterus is out.
 - Only the total hysterectomy has the anatomy case's pelvis. The supracervical hysterectomy, the sacrocolpopexy, the
   myomectomy, the salpingectomy and the cystectomy are still done in the plain one, so the two hysterectomies no
   longer look alike. The hysterectomy has no pathology: the fibroids and the cysts are still the tour's alone.
@@ -1155,17 +1238,30 @@ settings under its own names in the browser's storage, so it and the simulator d
   side's port the ridge of the external iliac artery stands in front of them: by hand, in depth, the instrument on
   that side meets the ridge first. On the plain pelvis the round ligament could be taken there. The operation does
   not ask for it: each side is worked on with the uterus held away from it.
-- With the uterus out, each uterosacral fold is a sheet from its ligament down to the floor, and the blood that
-  collects in the cul-de-sac lies partly under the folds: less of it is in view than on the plain pelvis. The mark
-  for the suction goes, as before, to the deepest of its fourteen deepest places that the scope sees; if a fold
-  hides all fourteen the mark is on a place out of sight until the view of it is cleared. The pool is still one
-  level sheet hidden by whatever stands above it, fitted to the plain floor and the bowel as it lies when the blood
-  first runs.
-- The anatomy case is drawn as it was, with one hairline's difference. Of the 110 stops of its tour on the two sides,
-  100 are the same to the pixel as in Build 1.8. Ten, the same five on each side (the uterosacral ligaments, the
-  cul-de-sac, the rectum, the posterior leaf and the rectovaginal space), differ by 1 to 33 pixels of 740,000, along
-  the line where the peritoneum behind the cervix is now two pieces: at four times magnification it is a line one
-  pixel wide, a little lighter, at the rectovaginal stop.
+- With the uterus out and the cuff fallen back, the two uterosacral ridges are seen from above, face on: each reads
+  as a pale triangle of peritoneum from the cuff toward the sacrum, broader and lighter than the floor beside it,
+  with a visible line where its feet go under the floor. The ridge is the leaves' translucent peritoneum and not the
+  floor's own, which is why it is lighter. On stretch, with the uterus in place, it looks right; this view of it has
+  not been tuned. Blood in the cul-de-sac lies beside and between the ridges. The pool is still one level sheet
+  hidden by whatever stands above it, fitted to the floor, the bowel and the ridges as they lie when the blood first
+  runs, and fitted again when the vagina moves, the sheet below a posterior leaf's foot opens or the sigmoid is moved.
+- A sheet of peritoneum laid out as the mirror image of its twin on the other side has its normals pointing in, and
+  nearer the scope than about 6 cm the light's shadows then put it in its own shadow. Build 2.0 met this on the new
+  right-hand ridge, and wound that ridge and the sheet beside it the other way. The right broad ligament's posterior
+  leaf, seen from behind and close to, is still drawn darker than the left one for the same reason, as it was in
+  Build 1.9: putting it right changes how the right side looks in every case, so it was left for him to decide.
+- A ridge opens only with its own sidewall's window. The window in front of the sacrum and the view of the
+  rectovaginal space leave both ridges whole.
+- The anatomy case shows the same ridges, so its tour is drawn as it was only where no uterosacral ligament is in
+  the picture. Of the 110 stops of its tour on the two sides, 18 are the same to the pixel as in Build 1.9: the
+  bladder, the vesicouterine fold, the anterior leaf, the folds of the front wall, the internal ring, the left
+  common iliac vein and the plexus. In 50 a part of a ridge shows at the edge of the picture, behind the uterus or
+  beyond an opened sidewall, and 11 to 2,810 pixels of 740,000 differ. In 40, which look into the cul-de-sac or
+  across an opened sidewall, the ligaments are in the middle of the picture and are drawn the new way (3,400 to
+  140,000 pixels): as ridges where the peritoneum is whole and, where the tour has opened that side's wall, bare as
+  they were, with the cul-de-sac's peritoneum still coming up to the ligament's medial side. The last two are the
+  rectum's stop on each side: its mark moved a little along the bowel to stay clear of the foot of the left ridge,
+  and the view, which leans toward its mark, moved about 15 pixels with it.
 - The lateral remnant of each posterior leaf still ends in the air where the uterus was, as it did on the plain
   pelvis: it is not laid back on the sidewall after the specimen is out.
 - Where none of the seven places at which a ureter is marked is in view, the mark is put at the first of them,
@@ -1267,21 +1363,23 @@ settings under its own names in the browser's storage, so it and the simulator d
   the cyst is not decompressed. The cyst is large for this pelvis, so the tube and ligaments run into the ovary's
   surface where they meet it. Only a dermoid is modelled.
 - The salpingectomy is simplified. Blood is a level pool that the suction lowers, with no irrigation, and clot is
-  four separate lumps. The rupture bleeds at a fixed rate that the two bites of mesosalpinx turn down and off. The
-  tube does not tear when pulled, only when the pregnancy itself is grasped. The mesosalpinx is always two bites.
+  four separate lumps. The rupture bleeds at a fixed rate that the bites of mesosalpinx turn down and off. The
+  tube does not tear when pulled, only when the pregnancy itself is grasped. The mesosalpinx is always four bites.
   Bagging is a button. The patient's pulse and pressure do not change. The other tube and the ovaries are always
   normal, so the choice between salpingectomy and salpingotomy never arises.
 - A tube that is lifted is a thin target for the other hand in free depth, about 3 mm across at the isthmus and
   standing clear of everything else: the bipolar has to meet it in depth as well as on the screen.
 - With two cameras and tracker jitter the scripted hands do not finish every run cleanly, and the cuff is where they
-  stop. On this build the total hysterectomy finished 3 of 4 whole runs, at full marks; the fourth stopped at the
+  stop. On Build 1.0 the total hysterectomy finished 3 of 4 whole runs, at full marks; the fourth stopped at the
   cuff's second layer, with neither needle coming to rest on the next mark. Of three more runs of the cuff and the
   final check alone, two finished and one stopped at a posterior bite of the first layer, at the left angle. A
   needle steered straight at any of these marks reaches it, so this is the scripted hands' aim under jitter and not
   a mark that cannot be reached. The supracervical hysterectomy and the sacrocolpopexy finished 2 of 2 each, and
   the myomectomy, the salpingectomy and the cystectomy once each, all at full marks. On build 0.10 the hysterectomy
   finished 4 of 4, and on 0.9 one run stopped at the front of the cup rim during the colpotomy. With the mouse, and
-  with hands and one camera, every case plays through every time.
+  with hands and one camera, every case plays through every time. On Build 2.0 the scripted hands have played the
+  hysterectomy once with two cameras and no jitter, start to finish at full marks (787 simulated seconds,
+  against 713 on Build 1.9, for the holds and the extra bites); the jittered runs have not been repeated on it.
 - The myomectomy is simplified. One fibroid, modelled as a ball. Its attachments are eight separate strands, the
   last a single pedicle. A stitch is two bites and ties itself. Aspiration before injecting, bagging and tissue
   extraction are a line of text or a button. The cavity is entered only by energy on the floor of the bed. The
@@ -1370,10 +1468,10 @@ the files in `src/lab/`, with what is between `<!--@lab-->` markers in the templ
 built page under `docs/lab/` (`docs/lab/v0.1/`, `docs/lab/v0.2/`), which the build does not touch.
 `test/check.mjs` checks all three pages' scripts, that the review page and the lab page have every element their
 scripts look up and no hand-control code, that the simulator's page and the review site's page come out of the
-build exactly as they did at Build 1.9 (so that work on the lab, or on one of them, is seen to leave the other
-alone), and that Builds 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7 and 1.8 and Labs 0.1 and 0.2 are kept as they were published.
+build exactly as they did at Build 2.0 (so that work on the lab, or on one of them, is seen to leave the other
+alone), and that Builds 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8 and 1.9 and Labs 0.1 and 0.2 are kept as they were published.
 
-Builds 1.1 to 1.9 changed files that all three pages share (1.1: the wall's material, picking, the step card and
+Builds 1.1 to 2.0 changed files that all three pages share (1.1: the wall's material, picking, the step card and
 the results; 1.2: the tissue's textures and colours, the ovaries, the sigmoid, and small bowel and omentum above the brim;
 1.3: the surface vessels, the bladder's and the sigmoid's materials, the ovary's seat on its ligaments, the bowel above the
 brim, a scope that holds still, and how a click is aimed; 1.4: one line of the start sheet and its comment, so that a row of choices
@@ -1401,14 +1499,25 @@ through; in `04-anatomy.js` the ureter's peristalsis, colour and place along the
 (`wallCords`), the lateral stumps' geometry as one function (`latG`) and the place where the lateral roof asks for
 its attachment; in `05-instruments.js` the great vessels' rule and an injury's text given what was hit; in
 `07-ui.js` thirteen names and the dressing of the pelvis when a case is chosen; in `09-main.js` what the tests are
-given. The review site's page and the lab's get the tube's end on the ovary, the leaves' vessels and the lower tube
-with their next builds; the review site's page gets the dressed pelvis with its next build, and the lab's carries
-that file without using it).
+given; 2.0: in `00-util.js` a strip of tissue that can be wound either way (`Strip`'s sixth argument); in
+`04-anatomy.js` the positioning guide's setting in a case's state (`posGuide`, `posOK`), a pull on a ligament that
+stops at the ligament's cut, the bladder flap's edge kept as it lies unlifted (`VUF.q0`) and tented where a grasper
+holds it, the uterosacral ligament's radius as a function (`uslR`), and the pool of blood fitted on a grid of
+columns into which the dressed pelvis lays its folds (`PF`, `axOver`); in `04b-retro.js` the uterosacral ridges; in
+`05-instruments.js` the number of bites a mesosalpinx is divided in and their order (`MESO_N`, `mesoInOrder`), the
+utero-ovarian ligament's burn a jaw wide, a grasp of the bladder flap's cut edge, and a pick that asks the mesh
+which structure a face of it is (`entAt`); in `06-steps.js` what the other hand holds (`hold`, `holdNext`,
+`tubeHold`) and the mesosalpinx's step; in `06z-cases.js` the guide and the hold in the step engine (`poseGuide`,
+`stepNext`); in `07-ui.js` and the template the guide's button, the pad's ring and the slider's mark; in
+`09-main.js` its key and what the tests are given. The review site's page and the lab's get the tube's end on the
+ovary, the leaves' vessels and the lower tube with their next builds; the review site's page gets the dressed
+pelvis, the guide and the two-handed steps with its next build, and the lab's carries the pelvis's file without
+using it. None of the lab's steps asks for a position, so neither the guide nor its button ever shows there).
 So the review site's page as it now comes out of the build is no longer Review 1.0 byte for byte, and since Build
 1.9 it does not look like it either: it shows the hysterectomy in the dressed pelvis. laparoscape.com
 still carries Review 1.0 as published, the hysterectomy's tests pass on the new page, and it goes out only with the
 next review round. The lab's page in `docs/lab/` is likewise Lab 0.3 as it was published, built before those
-changes, and the next lab build will carry them. On a lab page built with the changes up to 1.9 the lab's
+changes, and the next lab build will carry them. On a lab page built with the changes up to 2.0 the lab's
 play-through scores 100 and all 57 of its checks pass. With the changes of 1.5 and 1.6 one failed, the traction
 check (`lab.mjs`, *peritoneum pulled too far comes out of the jaws*): the tube's end was then held 2 cm off the
 ovary, and the right tube crossed the line from the left port to the spot on the sidewall that the check grasps
@@ -1426,7 +1535,13 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   `two`, `shallow`) and `NOISE=0.004` adds tracker jitter. Jitter is random, so a jittered run differs each time;
   a line of script in `EVAL` that replaces `Math.random` with a seeded generator makes one repeatable. The
   scripted hands use whichever hand has the clear line to a target, and since Build 1.8, for a bite on the cuff, take
-  the other hand after five tries with one have come to nothing.
+  the other hand after five tries with one have come to nothing. Since Build 2.0 every player does what the new
+  prompts ask: it brings the uterus to the outline when the guide asks, takes hold where a prompt says and carries
+  what it holds to the second mark, and works with the other hand. Pointing at the screen it holds with the hand on
+  the other side from the side worked on. In free depth and by hand, where an instrument has to reach its work in
+  a straight line from its port, it holds with whichever hand has the poorer line to that work, and in free depth
+  it changes hands when its own line passes a target by with nothing there to touch while the other hand's line
+  lands on it (the thin edge of the cuff, seen from the wrong side).
 - `test/steps/twocam.mjs` checks two-camera hand control: calibration under jitter, the mapping from hand travel to
   tip travel in each direction and for each hand, both hands at once, that a pinch or a change in how large a hand
   looks does not move the tip, no creep at rest, the clutch, each camera losing a hand and finding it again, the
@@ -1444,7 +1559,9 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   way a person does: it lines the tip up with the target, slides in until the tip touches, comes at a thin target by
   eye when it misses, checks what it is resting on before pinching, and clutches when a hand runs out of room. Its
   two hands cannot cross: the idle one goes back to its own side first, and one that is holding clutches back still
-  pinched. When tremor breaks a contact it has just made, it closes the last few millimetres again. `flow.mjs`
+  pinched. When tremor breaks a contact it has just made, it closes the last few millimetres again. A tip that is
+  already resting on what a step is after stays where it is only if it is near the mark: within a centimetre, or
+  within 6 mm for a bite of mesosalpinx, now that a bite is one of four (Build 2.0). `flow.mjs`
   pinches for the cut blade only once the jaws sit steady on the sealed zone, and opens a grasper that closed on
   nothing. By hand it gives a spot nine tries before it calls the play-through stuck (five with the mouse): at the
   front of the cup rim the scripted hand slides past the rim several times running, six on Build 1.2's page, and with
@@ -1466,6 +1583,19 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   the back of the cervix has gone, that of the back of the vagina stands open at the cuff's edge and is closed by
   the first layer. The measure of how much of a ureter the scope sees is now taken at 29 places half a centimetre
   apart down the pelvis, from the brim to the base of the broad ligament, so that it means the same on either pelvis.
+  Since Build 2.0 (80 checks): the positioning guide (the outline where the step wants the uterus, the prompt
+  that waits for it, the pad's ring and the slider's mark, a match that also meets the step's checklist, the
+  button and the key, and that it asks once a step and not at all once it is off); the tube held up before the
+  mesosalpinx will seal, its four bites and their order, with a seal or a cut off the next bite refused; three
+  burns on the utero-ovarian ligament and the cut through the middle one; the cut end of the round ligament
+  retracted before a leaf will open, and let go when that side is free; the bladder flap's cut edge lifted before
+  the bladder will come down, the three holds from lateral to medial, and the flap let go when the side is done;
+  the reworded passages; and, at the final check, that the place marked for the suction is in view, beside the
+  uterosacral ridges and not under them. The survey's checks are made where the step puts the uterus: there the
+  right ureter is already seen at 16 of the 29 places before the ovary is lifted, so on the right the check is that
+  the lift hides none of it, and on the left that it uncovers it. The myomectomy's, the cystectomy's and the
+  salpingectomy's tests switch the guide off as they begin: they test those cases' rules, and each puts the uterus
+  where it needs it.
 - `test/steps/hazards.mjs` checks the hysterectomy's complication paths: traction on the tube, bleeding from a round
   ligament cut unsealed and its control, the hook on the bladder, the bipolar on a ureter, and (Build 1.9) the
   bipolar on the peritoneum over the right external iliac artery, which is a major vascular injury by name.
@@ -1475,8 +1605,9 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   in the wrong place, the cavity entered, bipolar on the wall, the order and matching of bites, energy on a tube,
   the score, and each case played to its debrief after the other.
 - `test/steps/ect.mjs` checks the salpingectomy's rules: the blood and clot on entry and what suction does to them,
-  the rupture's bleeding and how each bite of mesosalpinx turns it down, energy held off while identifying, the
-  pregnancy grasped, the exposure checks, the isthmus (where it may be divided; bleeding from the stump when it is
+  the rupture's bleeding and how each of the four bites of mesosalpinx turns it down, energy held off while
+  identifying, the pregnancy grasped, the exposure checks, the tube that has to be held up before the mesosalpinx
+  or the isthmus will seal (Build 2.0), the isthmus (where it may be divided; bleeding from the stump when it is
   divided unsealed, and its control), the tube carried, let go and bagged, the ooze at low pressure, energy on the
   other tube, the score, and each case played to its debrief after another.
 - `test/steps/cyst.mjs` checks the cystectomy's rules: the ovary that stands in for the model's, energy held off
@@ -1485,7 +1616,8 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   being bagged, the bed's bleeding points, bipolar on the operated ovary counted and on the other ovary an injury,
   the score, the debrief, and each case played to its debrief after another.
 - `test/steps/lsh.mjs` checks the supracervical hysterectomy: its place among the cases, the steps it shares
-  and the ones it drops, the shorter bladder mobilization, the amputation (the groove, the back of the cervix out of
+  and the ones it drops, the shorter bladder mobilization (since Build 2.0 under a flap that the other hand lifts,
+  the lateral hold first), the amputation (the groove, the back of the cervix out of
   reach from in front, the body coming off and the cervix staying on its ligaments), the bag, the stump's bleeding
   vessel and its canal, the low-pressure check, the debrief, energy on the bladder, and the uterus and cup put back
   on leaving the case.
@@ -1538,12 +1670,18 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   or nerve shows anywhere in the picture (a grid of sight lines), and the ureter, the iliac arteries, the nerve and
   the folds of the front wall are each seen as a ridge; that a click on the ureter's ridge is the ureter at that
   place along it and a click on the ridge's skirt is the wall; that a window opens the drape with the peritoneum;
-  and that peristalsis moves the ridge. In the total hysterectomy (Build 1.9): that the same cords lie on its wall
+  and that the ureter's vermiculation moves the ridge. In the total hysterectomy (Build 1.9): that the same cords lie on its wall
   with the same peritoneum over each as in the anatomy case, drawn and able to be picked, and the plain pelvis's
   ureters and iliac vessels are not drawn; that each drape stands over its cord there too and no bare cord shows in
-  the opening view; and that a click on the right ureter's ridge is the right ureter at that place along it. On the
+  the opening view; and that a click on the right ureter's ridge is the right ureter at that place along it. Of the
+  uterosacral ligaments there (Build 2.0): that all along each the crest of its ridge stands between half a
+  millimetre and 3 mm clear of the ligament and no part of the ridge comes nearer, and that looking into the
+  cul-de-sac no bare ligament is seen; that a click on the crest is the ligament and falls on peritoneum, which is
+  paler there than on the slopes; and that the medial slope is the pelvic wall's peritoneum, the lateral slope the
+  posterior leaf's, and neither foot ends in the open. On the
   plain pelvis, in the supracervical hysterectomy: that the iliac vessels are drapes alone and each ureter
-  a cord under one, that no bare ureter shows on the wall, and that a click on the ridge is that side's ureter. In
+  a cord under one, that no bare ureter shows on the wall, that a click on the ridge is that side's ureter, and
+  that the uterosacral ligaments there are still cords with no ridge over them. In
   the sacrocolpopexy: that the left common iliac vein is a drape alone and that the peritoneum over the middle sacral
   vessels opens with the incision and closes with it. Since Build 1.7, of what lies deeper in the anatomy case: that
   the genitofemoral nerve's ridge is the lowest of all that show, between 0.4 and 0.9 mm; that the plexus is eight

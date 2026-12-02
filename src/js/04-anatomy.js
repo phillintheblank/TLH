@@ -149,10 +149,11 @@ class SideGeom {
     return out;
   }
   pull(p, st) {
-    const tube = p.curve === 'tube', arr = tube ? this.tubeCur : this[p.curve], rigid = tube && st && st.spec, wt = ui => (rigid ? 1 : Math.exp(-Math.pow((ui - p.u) / 0.2, 2)) * sstep(0, 0.1, ui) * (tube ? 1 : sstep(1, 0.9, ui))); // a tube cut free comes along whole
+    const tube = p.curve === 'tube', arr = tube ? this.tubeCur : this[p.curve], rigid = tube && st && st.spec, e = st && (p.curve === 'round' ? st.round : p.curve === 'ridge' ? st.uo : null), cut = e && e.cut ? e.uc : -1; // cut: where the ligament that is held has been divided. It is then two stumps, and only the one in the jaws goes with them
+    const wt = ui => (rigid ? 1 : cut >= 0 && (ui < cut) !== (p.u < cut) ? 0 : Math.exp(-Math.pow((ui - p.u) / 0.2, 2)) * sstep(0, 0.1, ui) * (tube ? 1 : sstep(1, 0.9, ui))); // a tube cut free comes along whole
     sampleArr(arr, p.u, p.nat); if (p.gp) p.nat.add(p.gp); // gp: where the jaws are, when that is off the curve (an ovary is held by its surface)
     for (let i = 0; i < NS; i++) arr[i].addScaledVector(p.off, wt(i / (NS - 1)));
-    if (p.curve === 'ridge') this.ovC.addScaledVector(p.off, Math.exp(-Math.pow((0.4 - p.u) / 0.2, 2)));
+    if (p.curve === 'ridge') this.ovC.addScaledVector(p.off, wt(0.4)); // the ovary, 0.4 of the way along it
     if (tube) for (let j = 0; j < this.held.length; j++) { const w = wt((TUBE_I0 + j) / (NS - 1)); this.limp[j].addScaledVector(p.off, w); this.held[j] = Math.max(this.held[j], w); }
   }
 }
@@ -177,7 +178,7 @@ function newSide(s, name) {
 }
 function freshState() { // what every case has; a case adds its own (CASE.state)
   return {
-    t: 0, running: false, ended: false, guided: true, labels: false,
+    t: 0, running: false, ended: false, guided: true, labels: false, posGuide: true, posOK: false, // posGuide: the positioning guide is on; posOK: the uterus has been brought to where this step wants it (see the step engine)
     pose: { yaw: 0, pitch: PITCH0, push: 0 }, poseGoal: { yaw: 0, pitch: PITCH0, push: 0 }, manipOut: false,
     flap: 0, flapGoal: 0, vufGk: 0,
     side: { R: newSide(1, 'R'), L: newSide(-1, 'L') },
@@ -388,7 +389,7 @@ const URETER = {}, WALL_BARE = !!(SITE && SITE.lab), tintOf = col => (u, c) => {
 // These are the plain pelvis's own. The dressed pelvis (04b-retro.js) draws its ureters and iliac vessels for itself and
 // turns these off; `course` is then the ureter's course as it lays it, and all that asks where a ureter is goes by that.
 function wallCords(on, course) { for (const k of ['R', 'L']) { const U = URETER[k]; U.tube.on = AN['iliac' + k].ia.mesh.visible = AN['iliac' + k].iv.mesh.visible = on; U.arr = on ? U.own : course(k); } }
-// A ureter as it is drawn, wherever it lies. A wave of peristalsis passes down it every 5.2 s, the two sides out of
+// A ureter as it is drawn, wherever it lies. It vermiculates: a wave passes down it every 5.2 s, the two sides out of
 // step; where energy has injured it, it is blanched.
 function ureterR(k, u, time) { const ph = ((time + URETER[k].phase) % 5.2) / 1.7; return 0.165 * (1 + 0.42 * Math.exp(-Math.pow((u - ph + 0.1) / 0.07, 2)) - 0.2 * Math.exp(-Math.pow((u - ph + 0.24) / 0.06, 2))); }
 const ureterCol = k => (u, c) => { const inj = S.injuries['ureter' + k]; let r = COL.ureter[0], g = COL.ureter[1], b = COL.ureter[2]; if (inj) { const q = 1 - sstep(0.02, 0.06, Math.abs(u - inj.u)); r = lerp(r, 1, q); g = lerp(g, 0.95, q); b = lerp(b, 0.85, q); } c[0] = r; c[1] = g; c[2] = b; };
@@ -536,9 +537,9 @@ AN.side.R = mkSide('R', 1); AN.side.L = mkSide('L', -1);
 // vesicouterine peritoneum: upper sliver rides the uterus, lower part rides the bladder
 const VUF = {
   up: new Strip(13, 4, MAT.leaf, 1.2, 0.3), lo: new Strip(13, 6, MAT.leaf, 1.2, 0.6),
-  e0: vecArr(13), e0b: vecArr(13), e1: vecArr(13), q: vecArr(13)
+  e0: vecArr(13), e0b: vecArr(13), e1: vecArr(13), q: vecArr(13), q0: vecArr(13) // q0: where the bladder's cut edge hangs; q: where it is, which is higher where a grasper lifts it
 };
-reg(VUF.up.mesh, 'vuf'); reg(VUF.lo.mesh, 'vuf'); scene.add(VUF.up.mesh, VUF.lo.mesh);
+reg(VUF.up.mesh, 'vuf', null, { strip: VUF.up }); reg(VUF.lo.mesh, 'vuf', null, { strip: VUF.lo }); scene.add(VUF.up.mesh, VUF.lo.mesh); // a pick on either says where along the fold it is (0: the patient's left end)
 
 // blood pool in the cul-de-sac
 const POOL = new THREE.Mesh(new THREE.CircleGeometry(9, 40), MAT.blood);
@@ -546,18 +547,21 @@ POOL.rotation.x = -Math.PI / 2 + 0.06; POOL.position.set(0, -7, -1.5); POOL.visi
 // Pooled blood is one flat sheet; the pelvis hides it wherever its floor stands higher. In most cases it lies nearly level
 // (tipped a little toward the scope, POOL_TILT). A case with poolTilt lets blood run caudally instead, into the posterior
 // cul-de-sac: there the height of the sheet is worked out from the volume and from the shape of the floor and the rectum
-// under it (poolFit), so that a few millilitres show as a few millilitres.
-const POOL_TILT = 0.06, PF = { cols: null, lv: [], vol: [], dA: 0.0625 };
+// under it (poolFit), so that a few millilitres show as a few millilitres. Where a case has folds of peritoneum standing
+// off the floor (AX.on), blood lies on them and not under them: they count as floor.
+const POOL_TILT = 0.06, PF = { cols: null, lv: [], vol: [], dA: 0.0625, X0: -5, Z0: -7.5, D: 0.25, NX: 41, NZ: 63 }; // the floor is taken in columns D across, NX by NZ of them from (X0, Z0)
 const poolSlope = () => Math.tan(CASE.poolTilt || POOL_TILT);
 const poolTop = z => POOL.position.y - poolSlope() * (z + 1.5); // the height of the pool's surface at z
 function poolFit() {
-  const cols = [], t = poolSlope(), R = AN.rectumArr, RR = 1.42;
-  for (let z = -7.5; z <= 8; z += 0.25) for (let x = -5; x <= 5; x += 0.25) {
+  const cols = [], t = poolSlope(), R = AN.rectumArr, RR = 1.42, over = AX.on ? axOver() : null; // over: how high the peritoneum's folds stand in each column
+  for (let iz = 0; iz < PF.NZ; iz++) for (let ix = 0; ix < PF.NX; ix++) {
+    const x = PF.X0 + ix * PF.D, z = PF.Z0 + iz * PF.D;
     let k = 1, cs = 0, sn = -1; const r = bowlR(z, 0), r0 = r[0], r1 = r[1];
     for (let n = 0; n < 3; n++) { cs = x / (r0 * k); if (Math.abs(cs) >= 1) break; sn = -Math.sqrt(1 - cs * cs); k = 1 + 0.07 * (fbm3(cs * 1.3 + 5, sn * 1.3 + 2, z * 0.16, 3) - 0.5); }
     if (Math.abs(cs) >= 0.97) continue; // off the floor, up the wall
     let top = BOWL_YC + r1 * k * sn, by = 0;
     for (let i = 0; i < R.length; i++) { const dx = x - R[i].x, dz = z - R[i].z, d2 = dx * dx + dz * dz; if (d2 < RR * RR) top = Math.max(top, R[i].y + Math.sqrt(RR * RR - d2)); if (d2 < (RR + 0.5) * (RR + 0.5)) by = 1; } // the rectum lies in it
+    if (over) top = Math.max(top, over[iz * PF.NX + ix]);
     cols.push(x, z, top + t * (z + 1.5), by); // four numbers a place: x, z, the sheet height (at z = -1.5) at which it goes under, and whether the rectum is on it or beside it
   }
   let lo = 1e9; for (let i = 2; i < cols.length; i += 4) lo = Math.min(lo, cols[i]);
@@ -582,6 +586,7 @@ function poolDepthAt(x, z) {
 const BAG = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0xc6dcf0, roughness: 0.3, transparent: true, opacity: 0.62, side: THREE.DoubleSide }));
 BAG.visible = false; scene.add(BAG);
 
+const uslR = u => (0.2 + 0.12 * u) * (1 - sstep(0.8, 1, u)); // a uterosacral ligament's radius along it, from the cervix to where it sinks into the wall
 const IDENT = new THREE.Matrix4();
 const _tp = {}, _tp2 = {}, _a = new V3(), _b = new V3(), _lf = new V3(), _lg = new V3(), _m4 = new THREE.Matrix4();
 function setM(mesh, M) { mesh.matrix.copy(M); mesh.matrixWorldNeedsUpdate = true; }
@@ -708,7 +713,7 @@ function updateSide(sd, time, dt) {
   // uterosacral ligament (stays with the vaginal cuff)
   _a.set(1.0 * s, -0.2, 1.5).applyMatrix4(VG.M); _b.lerpVectors(_a, SIDEK[s].uslSac, 0.5); _b.y -= 0.35; _b.x += 0.3 * s;
   spline([_a, _b, SIDEK[s].uslSac], sd.uslArr);
-  t.usl.set(sd.uslArr, 0, 1, u => (0.2 + 0.12 * u) * (1 - sstep(0.8, 1, u)), (u, c) => { c[0] = COL.usl[0]; c[1] = COL.usl[1]; c[2] = COL.usl[2]; });
+  t.usl.set(sd.uslArr, 0, 1, uslR, (u, c) => { c[0] = COL.usl[0]; c[1] = COL.usl[1]; c[2] = COL.usl[2]; });
 
   // anterior leaf
   const antMask = v => Math.max(rd.gk * sstep(0.72, 1, v), st.antP > 0 ? sstep(1 - st.antP - 0.12, 1 - st.antP + 0.02, v) : 0);
@@ -793,7 +798,7 @@ function updateAnatomy(dt, time) {
     updateSide(sd, time, dt);
     if (!vis) for (const m of [sd.t.roundA, sd.t.uoA, sd.t.tube, sd.t.tubeS, sd.t.uaA, sd.t.uvA]) m.mesh.visible = false;
     for (const m of ['antM', 'roofM', 'postM', 'mesoM', 'cardM']) sd.st[m].mesh.visible = vis || (m === 'cardM' && !S.side[k].card.cut); // an undivided cardinal ligament stays on the cervix
-    // ureters with peristalsis, iliac pulse: seen as the peritoneum over them moves
+    // ureters vermiculating, iliac pulse: seen as the peritoneum over them moves
     const U = URETER[k], I = AN['iliac' + k], pl = 1 + 0.035 * pulse(time), rU = u => ureterR(k, u, time), cU = ureterCol(k);
     U.tube.set(U.own, 0, 1, rU, cU); if (U.drape && U.tube.mesh.visible) U.drape.rise(rU, cU, 0.65);
     if (WALL_BARE) I.ia.set(I.aA, 0, 1, () => 0.47 * pl, tintOf(COL.iliacA)); else if (I.ia.mesh.visible) I.ia.rise(() => 0.47 * pl, tintOf(COL.iliacA), 0.65);
@@ -825,8 +830,9 @@ function vufFrame() {
     utSurf(180 - lerp(-60, 60, u), 3.3, 0.03, VUF.e0[i]).applyMatrix4(UT.M);
     utSurf(180 - lerp(-60, 60, u), 2.75, 0.06, VUF.e0b[i]).applyMatrix4(UT.M);
     bladderPt(lerp(-55, 55, u) * DEG, VUF.e1[i]);
-    VUF.q[i].copy(VUF.e1[i]); VUF.q[i].y -= 0.75; VUF.q[i].z += 0.55;
+    VUF.q0[i].copy(VUF.e1[i]); VUF.q0[i].y -= 0.75; VUF.q0[i].z += 0.55; VUF.q[i].copy(VUF.q0[i]);
   }
+  for (const p of S.pulls) if (p.curve === 'flap') { sampleArr(VUF.q0, p.u, p.nat).lerp(sampleArr(VUF.e1, p.u, _a), p.v); for (let i = 0; i < 13; i++) VUF.q[i].addScaledVector(p.off, Math.exp(-Math.pow((i / 12 - p.u) / 0.2, 2)) / (1 - p.v)); } // lifted near its edge (p.v of the way from the edge to the bladder), the flap tents up there, and what is in the jaws goes with them
 }
 function vufSeal(c, sx, prox) { const R = S.side.R, L = S.side.L; biteSeal(c, sx, 1 - 0.5 * R.vufS, 1 - 0.5 * R.vufGoal, prox); biteSeal(c, sx, 0.5 * L.vufGoal, 0.5 * L.vufS, prox); }
 // The bladder's side of the fold: from the line it is cut along (t = 0) to the bladder (t = 1). Returns how cut it is there.
@@ -856,6 +862,6 @@ function antLeafPt(k, G, u, v, o) {
   return o;
 }
 function vufPt(u, out) { sampleArr(VUF.e0, u, _a); sampleArr(VUF.e1, u, _b); return out.lerpVectors(_a, _b, 0.35); }
-function flapEdgePt(u, out) { // hanging edge of the bladder peritoneum = where to sweep
-  sampleArr(VUF.q, u, out); return out;
+function flapEdgePt(u, out) { // where the edge of the bladder's peritoneum hangs = where to sweep: under it, when a grasper has lifted it
+  sampleArr(VUF.q0, u, out); return out;
 }

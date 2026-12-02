@@ -69,8 +69,8 @@ const lsVessel = k => Object.assign(VESSEL_STEPS(k)[0], {
 const TLH_FINAL = TLH_STEPS.find(s => s.id === 'final');
 // the bladder on one side, only as far as the amputation needs
 const lsBladder = (k, from, full) => bladderStep(k, from, full, {
-  us: k === 'R' ? [0.62, 0.84] : [0.38, 0.16], title: 'Mobilize the bladder on the ' + WORD[k], expo: [exPushU],
-  text: ['Push the uterus cephalad.', 'Hold the closed jaws of the bipolar, or the grasper, at the edge of the bladder on this side. No pinch or click is needed: held there, the instrument sweeps the bladder caudally off the lower uterine segment.', 'Stop when the bladder is clear of the internal os. There will be no colpotomy, so it need go no lower.'],
+  us: k === 'R' ? [0.84, 0.62] : [0.16, 0.38], title: 'Mobilize the bladder on the ' + WORD[k], expo: [exPushU],
+  text: ['Push the uterus cephalad.', 'With the grasper in your other hand, take the cut edge of the bladder flap and lift it. Keep hold.', 'Hold the closed jaws of the bipolar under the lifted edge, lateral first and then nearer the midline. No pinch or click is needed: held there, the instrument sweeps the bladder caudally off the lower uterine segment.', 'Stop when the bladder is clear of the internal os. There will be no colpotomy, so it need go no lower.'],
   pearl: 'A supracervical hysterectomy needs the bladder only just below the level of the amputation. If mesh is to be laid on the anterior vaginal wall afterwards, that dissection is carried further at that stage, with the vagina on a probe.'
 });
 const LSH_STEPS = [
@@ -106,7 +106,7 @@ const LSH_STEPS = [
   {
     id: 'bag', kind: 'bag', tool: 'any', phase: 'Amputation', short: 'Remove the specimen', title: 'Remove the uterus in a bag', dist: 13, rec: null, expo: [],
     text: ['The body of the uterus lies free in the pelvis with both tubes on it.', 'Place it in a containment bag.', 'Bring the mouth of the bag out through the umbilical incision, extended as needed, and take the specimen out in pieces with a scalpel inside the bag.'],
-    pearl: 'Never morcellate outside a bag. An unsuspected sarcoma is rare, but uncontained morcellation spreads it, and benign fragments left behind can implant as well. This is part of consent before the day. Check that the bag is intact when it is out.',
+    pearl: 'Contained morcellation is recommended. An unsuspected sarcoma is rare, but uncontained morcellation can spread it, and benign fragments left behind can implant as well. This is part of consent before the day. Check that the bag is intact when it is out.',
     ready() { return S.lsh.off && S.lsh.bag < 0 && S.specimen === 'in'; },
     button: { label: 'Bag the uterus and take it out', fn() { if (!STEPS[S.step].ready()) return; S.lsh.bag = 0; S.carry = new V3(); uiDirty(); }, hide: () => !STEPS[S.step].ready() },
     next() { return this.ready() ? { p: _w.set(0, 5.4, 0).applyMatrix4(UT.M).clone(), act: 'button', label: 'Bag the uterus' } : null; },
@@ -127,8 +127,8 @@ const LSH_STEPS = [
   },
   Object.assign({}, TLH_FINAL, {
     phase: 'Completion',
-    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the pedicles and the stump.', 'Control any ooze with short bipolar bursts.', 'Aspirate pooled blood, then hold a tip beside each ureter for a moment to confirm peristalsis.'],
-    pearl: 'Venous bleeding that 15 mmHg tamponades shows itself at 8. Some surgeons close the peritoneum over the stump. If a sacrocolpopexy follows, the stump is left open for the mesh.',
+    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the pedicles and the stump.', 'Control any ooze with short bipolar bursts.', 'Aspirate pooled blood, then hold a tip beside each ureter for a moment to confirm vermiculation.'],
+    pearl: 'Venous bleeding that the pneumoperitoneum was holding back may show itself once the pressure is lowered. Some surgeons close the peritoneum over the stump. If a sacrocolpopexy follows, the stump is left open for the mesh.',
     button: { label: 'Lower pressure to 8 mmHg', fn() { if (S.lowP) return; S.lowP = true; S.pressureGoal = 8; addBleeder(o => lsEdge(-110, o), 12, false, 'cervical stump'); S.oozeDone = true; toast('Pressure down: venous ooze at the edge of the stump', 'bleed'); uiDirty(); }, hide: () => S.lowP }
   })
 ];
@@ -137,7 +137,7 @@ function lsDebrief(row) {
   const uad = k => (s['uaDist' + k] != null ? s['uaDist' + k].toFixed(1) + ' cm' : 'n/a'), minU = Math.min(s.minUreter.R, s.minUreter.L);
   return [
     row('Organ or vessel injuries', inj, inj ? 'crit' : 'ok') + row('Near misses at the ureter', s.nearMiss, s.nearMiss ? 'warn' : 'ok') + row('Pedicles cut without a full seal', s.unsealedCuts, s.unsealedCuts ? 'warn' : 'ok') + row('Seal to ureter, right uterine pedicle', uad('R')) + row('Seal to ureter, left uterine pedicle', uad('L')) + row('Closest energy to a ureter', minU < 90 ? minU.toFixed(1) + ' cm' : 'n/a'),
-    row('Cervix', m.off ? 'Kept, with its cardinal and uterosacral ligaments' : 'n/a') + row('Canal coagulated', m.canal >= 1 ? 'Yes' : 'No', m.canal >= 1 ? 'ok' : 'warn') + row('Specimen removed', S.specimen === 'out' ? 'In a bag' : 'n/a') + row('Steps started without exposure set', s.expoMiss, s.expoMiss ? 'warn' : 'ok') + row('Left-hand traction used', s.traction + ' time' + (s.traction === 1 ? '' : 's'))
+    row('Cervix', m.off ? 'Kept, with its cardinal and uterosacral ligaments' : 'n/a') + row('Canal coagulated', m.canal >= 1 ? 'Yes' : 'No', m.canal >= 1 ? 'ok' : 'warn') + row('Specimen removed', S.specimen === 'out' ? 'In a bag' : 'n/a') + row('Steps started without exposure set', s.expoMiss, s.expoMiss ? 'warn' : 'ok') + row('Traction with the grasper', s.traction + ' time' + (s.traction === 1 ? '' : 's'))
   ];
 }
 const LSH = {

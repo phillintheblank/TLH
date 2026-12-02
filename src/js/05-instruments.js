@@ -174,7 +174,7 @@ function fillPick(h, hit) {
   P.hit = !!hit;
   if (!hit) { P.mesh = null; P.ent = null; P.side = null; return; }
   const o = hit.object, ud = o.userData;
-  P.mesh = o; P.ent = ud.ent; P.side = ud.side; P.piece = ud.piece || null; P.dist = hit.distance;
+  P.mesh = o; P.ent = ud.entAt ? ud.entAt(hit.face) : ud.ent; P.side = ud.side; P.piece = ud.piece || null; P.dist = hit.distance; // entAt: a mesh that is one thing in one part and another in another
   P.point.copy(hit.point);
   P.normal.copy(hit.face.normal).transformDirection(o.matrixWorld);
   if (P.normal.dot(h.ray.direction) > 0) P.normal.negate();
@@ -659,12 +659,13 @@ function controlBleeders(h, dt) {
 }
 
 // ---------- energy: sealing and cutting pedicles ----------
+const MESO_N = 4; // the bites in which a mesosalpinx is divided, from its fimbrial end to the cornu (mesoStep)
 const SEALSPEC = {
   round: { w: 0.09, T: 1.9, lo: 0.2, hi: 0.8, flow: 18, base: 2, label: 'round ligament' },
-  uo: { w: 0.04, T: 2.1, lo: 0.04, hi: 0.17, flow: 80, base: 4, label: 'utero-ovarian pedicle' },
-  ua: { w: 0.03, T: 2.0, lo: 0.05, hi: 0.4, flow: 300, base: 6, arterial: true, label: 'uterine vessels' }, // a jaw's width: these are sealed three times, side by side
+  uo: { w: 0.02, T: 1.6, lo: 0.04, hi: 0.17, flow: 80, base: 4, label: 'utero-ovarian pedicle' }, // a jaw's width: this and the uterine vessels are sealed three times, side by side
+  ua: { w: 0.03, T: 2.0, lo: 0.05, hi: 0.4, flow: 300, base: 6, arterial: true, label: 'uterine vessels' },
   card: { w: 0.1, T: 2.0, lo: 0.1, hi: 0.4, flow: 55, base: 4, label: 'cardinal ligament' },
-  meso: { w: 0.26, T: 1.7, lo: 0, hi: 1, flow: 28, base: 2, label: 'mesosalpinx' },
+  meso: { w: 0.5 / MESO_N, T: 1.3, lo: 0, hi: 1, flow: 28, base: 2, label: 'mesosalpinx' }, // a bite of it: one of MESO_N
   isth: { w: 0.045, T: 1.8, lo: 0.03, hi: 0.33, flow: 45, base: 2, label: 'tubal isthmus' }
 };
 function sealTarget(h) {
@@ -713,6 +714,15 @@ function bipolarTick(h, dt) {
     st.onSeal && st.onSeal(tg);
   }
 }
+// A mesosalpinx is divided in MESO_N bites, taken in order from its fimbrial end. Is u within the bite that is next? If
+// it is not, the page says which way to go. u has been through the step's sealU, which puts jaws that are within reach of
+// the next bite on it.
+function mesoInOrder(side, u) {
+  const b = S.mesoBite[side], lo = 1 - (b + 1) / MESO_N, hi = 1 - b / MESO_N;
+  if (u < lo) hint('mesoorder', b ? 'Take the bites in order: the next is beside the last one, toward the cornu' : 'Start at the fimbrial end and work toward the cornu');
+  else if (u > hi) hint('mesoorder2', 'That part is already divided. Take the next bite toward the cornu.');
+  return u >= lo && u <= hi;
+}
 // hand: fire that hand's blade. No argument: the cut key or button, which looks for a bipolar with tissue in its jaws.
 function cutAction(hand) {
   if (!S.running || S.ended) return;
@@ -732,11 +742,8 @@ function cutAction(hand) {
   sfx.cut(); h.open = 0;
   const pt0 = (tg.held ? h.tip : h.pick.point).clone();
   if (tg.ent === 'meso') {
-    const bite = S.mesoBite[tg.side];
-    if (bite >= 2) return;
-    if (bite === 0 && tg.u < 0.45) { hint('mesoorder', 'Start at the fimbrial end and work toward the cornu'); return; }
-    if (bite === 1 && tg.u > 0.62) { hint('mesoorder2', 'That part is already divided. Take the next bite toward the cornu.'); return; }
-    S.mesoBite[tg.side]++; st.meso.pGoal = S.mesoBite[tg.side] >= 2 ? 1 : 0.5; st.meso.seals = []; st.meso.act = null;
+    if (S.mesoBite[tg.side] >= MESO_N || !mesoInOrder(tg.side, tg.u)) return;
+    S.mesoBite[tg.side]++; st.meso.pGoal = S.mesoBite[tg.side] / MESO_N; st.meso.seals = []; st.meso.act = null;
     if (tg.v < 0.3 && h.pick.ent !== 'tube') logEvent('tech', 'Mesosalpinx taken close to the ovary: stay just under the tube to protect the ovarian arcade');
   } else {
     if (e.cut) return;
@@ -804,7 +811,10 @@ function graspOn(h) {
   if (P.hit && h.near && P.ent === 'uterus' && S.colpDone && S.specimen === 'in') { deliverSpecimen(); return; }
   if (P.hit && h.near && CASE.bite) CASE.bite(h); // the jaws have closed on something the case has a view about
   h.openGoal = 0.02;
-  if (P.hit && h.near && map[P.ent] && P.side && !S.side[P.side].rel.upper && !(P.ent === 'tube' && S.side[P.side].tubeGoal > 0)) {
+  if (P.hit && h.near && P.mesh === VUF.lo.mesh && VUF.cut(P.u) > 0.5) { // the cut edge of the bladder's peritoneum: lifted, the flap goes with the jaws (vufFrame)
+    const pull = { curve: 'flap', u: P.u, v: Math.min(P.v, 0.5), off: new V3(), nat: P.point.clone(), max: 1.4 };
+    S.pulls.push(pull); h.grab = { pull, ent: 'vuf', side: P.u >= 0.5 ? 'R' : 'L' }; S.stats.traction++;
+  } else if (P.hit && h.near && map[P.ent] && P.side && !S.side[P.side].rel.upper && !(P.ent === 'tube' && S.side[P.side].tubeGoal > 0)) {
     const side = P.side, pull = { curve: map[P.ent], s: AN.side[side].s, u: P.ent === 'ovary' ? 0.4 : clamp(P.u, 0.08, 0.92), off: new V3(), nat: P.point.clone(), max: P.ent === 'tube' && S.side[side].spec ? 99 : 1.6 }; // max: how far it stretches
     if (P.ent === 'ovary') pull.gp = P.point.clone().sub(sampleArr(AN.side[side].cur.ridge, 0.4, _g)); // held where the jaws closed, not at its ligament
     S.pulls.push(pull); h.grab = { pull, ent: P.ent, side }; S.stats.traction++;

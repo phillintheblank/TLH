@@ -175,13 +175,16 @@ class Tube {
   uAt(vi) { return this.ua + ((this.ub - this.ua) * Math.floor(vi / (this.m + 1))) / (this.n - 1); }
 }
 
+// back: wound the other way. A strip laid out as the mirror image of its twin on the other side of the pelvis has its
+// normals pointing in where the twin's point out, and the light's shadows go by them: nearer the scope than about 6 cm
+// such a sheet stands in its own shadow.
 class Strip {
-  constructor(ns, nt, mat, uvS, uvT) {
+  constructor(ns, nt, mat, uvS, uvT, back) {
     this.ns = ns; this.nt = nt; const count = ns * nt;
     this.pos = new Float32Array(count * 3); this.col = new Float32Array(count * 3).fill(1); this.dry = new Float32Array(count);
     const uv = new Float32Array(count * 2), idx = [];
     for (let j = 0; j < nt; j++) for (let i = 0; i < ns; i++) { uv[(j * ns + i) * 2] = (i / (ns - 1)) * (uvS || 1); uv[(j * ns + i) * 2 + 1] = (j / (nt - 1)) * (uvT || 1); }
-    for (let j = 0; j < nt - 1; j++) for (let i = 0; i < ns - 1; i++) { const a = j * ns + i, b = a + 1, c = a + ns, d = c + 1; idx.push(a, b, c, b, d, c); }
+    for (let j = 0; j < nt - 1; j++) for (let i = 0; i < ns - 1; i++) { const a = j * ns + i, b = a + 1, c = a + ns, d = c + 1; if (back) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(this.col, 3));

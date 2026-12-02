@@ -9,6 +9,7 @@ export default async function (page) {
   await installHandDriver(page, rig);
   await ev(() => { window.__simPause = true; window.__sim.HT.sim = true; window.__drv.noise = 0.004; });
   await page.click('#btnBeginHands');
+  await ev(() => { window.__sim.S.posGuide = false; }); // a test of hand control: the uterus stays where the case begins, and no prompt waits for it to be moved
   const cal = await calibrate(page);
   if (rig === 'shallow') {
     // the second camera looks nearly level: either the forward step refuses it, or calibration ends with a warning

@@ -115,7 +115,8 @@ export async function installHandDriver(page, rig) {
         const cu = new T3.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), cr = new T3.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
         // A person aims for the middle of the part of a structure they can get at, not for its very edge. Look around
         // the target for the aim point whose line from the port meets that structure with the most room around it.
-        // want: the structure this step is after ({ ents, side }), when the step names one.
+        // want: the structure this step is after ({ ents, side }), when the step names one, and how near its mark a tip
+        // that is already resting on it has to be to stay where it is (near, in cm: a bite of mesosalpinx is one of four).
         const off = new T3.Vector3();
         const is = (ud, pt) => {
           if (!want || !ud) return false;
@@ -150,7 +151,7 @@ export async function installHandDriver(page, rig) {
         // the tip cannot leave the picture, so every waypoint has to lie inside it
         const inView = W => { const q = W.clone().project(cam); return q.z < 1 && Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.9; };
         const own = len => hand.port.clone().addScaledVector(hand.dir, len), line = len => hand.port.clone().addScaledVector(d, len);
-        const good = () => hand.touch && (want ? is(hand.pick, hand.pick.point) && hand.tip.distanceTo(P) < 1 : hand.tip.distanceTo(P) < 0.6);
+        const good = () => hand.touch && (want ? is(hand.pick, hand.pick.point) && hand.tip.distanceTo(P) < (want.near || 1) : hand.tip.distanceTo(P) < 0.6);
         const lift = (by) => { for (let i = 0; i < 4 && hand.touch; i++) { const W = own(Math.max(4, hand.ins - by)); if (!inView(W)) break; this.tipTo(k, W, 0.2, false, 90); } };
         const out = { tries: 0, feel: 0, aim: +off.length().toFixed(2) };
         this.park(k);

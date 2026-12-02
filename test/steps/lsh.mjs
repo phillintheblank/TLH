@@ -24,23 +24,33 @@ export default async function (page) {
   const inst = async (k, t) => { await ev(([k, t]) => { window.__sim.setActive(k); window.__sim.setInst(k, t); }, [k, t]); await T(1.0); };
   const btn = async id => { await ev(() => window.__sim.render()); await page.click(id); await T(0.4); };
   const pose = async p => { await ev(p => window.__sim.setPoseGoal(p), p); await T(1.6); };
+  // do what the prompt asks of the other hand: take hold with its grasper, carry what is held as far as asked, and go back to the hand that works
+  const take = async tool => {
+    let n = await next(); if (!n || n.act !== 'grasp') return null; const hand = n.hand;
+    await inst(hand, 'grasper'); n = await atNext(); await page.mouse.down(); await page.mouse.up(); await T(0.4);
+    for (let g = 0; g < 5; g++) { n = await next(); if (!n || n.act !== 'pull') break; await page.mouse.move(box.x + n.x, box.y + n.y, { steps: 3 }); await T(0.9); }
+    await inst(hand === 'L' ? 'R' : 'L', tool || 'bipolar'); return hand;
+  };
   const restart = async to => { await ev(to => { const s = window.__sim; s.startCase(false); let g = 0; while (to && s.STEPS[s.S.step].id !== to && g++ < 30) { s.forceStep(); for (let i = 0; i < 60; i++) s.tick(0.033); } const r = s.STEPS[s.S.step].rec; if (r) s.setPoseGoal(r); }, to); await T(1.6); };
   const M = () => ev(() => {
     const s = window.__sim, S = s.S, m = S.lsh, V = s.THREE.Vector3; s.render(); // the side panel is drawn with the picture
     const o = M => new V().setFromMatrixPosition(M), y = M => new V().setFromMatrixColumn(M, 1);
     return { step: s.STEPS[S.step].id, amp: m.amp.filter(a => a >= 1).length, segs: s.LS.segs.filter(x => x.visible).length, off: m.off, canal: +m.canal.toFixed(2), char: s.LS.char.visible, flap: +S.flap.toFixed(2), flapGoal: S.flapGoal, cardCut: S.side.R.card.cut || S.side.L.card.cut, stay: !!(S.side.R.rel.card && S.side.R.rel.card.stay), cardM: s.AN.side.R.st.cardM.mesh.visible, usl: s.AN.side.R.t.usl.mesh.visible,
       uterus: s.UT.mesh.visible, corpus: s.LS.corpus.visible && s.UT.g.visible, stump: s.LS.stump.visible, gap: +o(s.UT.M).sub(o(s.VG.M)).dot(y(s.VG.M)).toFixed(2), manipOut: S.manipOut, specimen: S.specimen, bag: s.BAG.visible, pitch: +s.VG.pose.pitch.toFixed(2), tubes: s.AN.side.R.t.tube.mesh.visible,
+      holds: ['L', 'R'].map(k => (s.HAND[k].grab && s.HAND[k].grab.pull ? s.HAND[k].grab.ent : '')).join(), mark: (s.next() || {}).p,
       bleeders: S.bleeders.map(b => b.label), inj: Object.keys(S.injuries), ebl: +S.ebl.toFixed(1), lowP: S.lowP, b1: !document.getElementById('stepBtn1').hidden, b2: !document.getElementById('stepBtn2').hidden, ended: S.ended, prompt: (s.next() || {}).label };
   });
   // ---- the bladder: only as far as the amputation needs ----
-  await restart('bladR'); await inst('R', 'bipolar');
-  for (let i = 0; i < 2; i++) { await atNext(); await T(1.5); }
-  await T(1.5); let m = await M();
-  ok('on the right, the bipolar held twice at the bladder\'s edge takes it a quarter of the way down, and the vessels are next', m.step === 'uaR' && m.flapGoal === 0.25 && Math.abs(m.flap - 0.25) < 0.03 && m.inj.length === 0, { step: m.step, flap: m.flap });
-  await restart('bladL'); await inst('R', 'grasper');
+  await restart('bladR'); let m = await M(); const asked = m.prompt;
+  let hand = await take(); m = await M(); const x1 = m.mark[0];
+  await atNext(); await T(1.5); const x2 = (await M()).mark[0]; await atNext(); await T(1.5);
+  await T(1.5); m = await M();
+  ok('on the right, the left hand\'s grasper lifts the cut edge of the bladder flap, and the bipolar held twice under it, lateral first and then nearer the midline, takes the bladder a quarter of the way down; the vessels are next',
+    /cut edge of the bladder flap/.test(asked) && hand === 'L' && x2 < x1 - 0.5 && x2 > 0 && m.step === 'uaR' && m.flapGoal === 0.25 && Math.abs(m.flap - 0.25) < 0.03 && m.inj.length === 0, { asked, hand, x: [x1, x2], step: m.step, flap: m.flap });
+  await restart('bladL'); hand = await take('suction');
   for (let i = 0; i < 2; i++) { await atNext(); await T(1.5); }
   await T(1.5); m = await M();
-  ok('on the left, the grasper does the same: the bladder ends half as far down as a total hysterectomy takes it', m.step === 'uaL' && m.flapGoal === 0.5 && Math.abs(m.flap - 0.5) < 0.03, { step: m.step, flap: m.flap });
+  ok('on the left, with the right hand\'s grasper lifting the flap, the suction tip does the same: the bladder ends half as far down as a total hysterectomy takes it', hand === 'R' && m.step === 'uaL' && m.flapGoal === 0.5 && Math.abs(m.flap - 0.5) < 0.03, { hand, step: m.step, flap: m.flap });
   // ---- the amputation ----
   await restart('amp'); m = await M();
   ok('with both uterine pedicles divided the next step is the amputation; the cardinal ligaments are untouched', m.step === 'amp' && !m.cardCut && m.uterus && !m.stump && m.amp === 0, { step: m.step, cardCut: m.cardCut });

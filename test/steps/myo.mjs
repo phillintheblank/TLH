@@ -1,4 +1,5 @@
-// The case chooser, and the myomectomy's own rules and complication paths, with real mouse input (auto depth).
+// The case chooser, and the myomectomy's own rules and complication paths, with real mouse input (auto depth). The
+// positioning guide is off here (it has its own checks, in tlh.mjs), so each prompt is the step's own.
 const OUT = new URL('../out/', import.meta.url).pathname;
 export default async function (page) {
   const ev = (fn, a) => page.evaluate(fn, a);
@@ -13,7 +14,7 @@ export default async function (page) {
   await page.click('#caseList .case:nth-child(1)'); c = await look();
   ok('choosing the hysterectomy again puts everything back', c.id === 'tlh' && c.tools === 5 && c.steps === 21 && c.model && !c.myo && !c.flaps && c.saved === 'tlh', c);
   await page.click('#caseList .case:nth-child(2)');
-  await page.click('#btnBegin'); await ev(() => { window.__sim.DEPTH.auto = true; });
+  await page.click('#btnBegin'); await ev(() => { window.__sim.DEPTH.auto = true; window.__sim.S.posGuide = false; });
   const box = await page.locator('#ov').boundingBox();
   const T = dt => ev(n => { for (let i = 0; i < n; i++) window.__sim.tick(0.033); }, Math.ceil(dt / 0.033));
   const skip = id => ev(id => { const s = window.__sim; let g = 0; while (s.STEPS[s.S.step].id !== id && g++ < 40) { s.forceStep(); for (let i = 0; i < 90; i++) s.tick(0.033); } }, id);

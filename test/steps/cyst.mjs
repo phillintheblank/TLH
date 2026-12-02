@@ -1,6 +1,6 @@
 // The ovarian cystectomy: its place in the chooser, the ovary with a cyst in it, and the case's rules and
 // complication paths (the three ways to rupture the cyst, counter-traction, energy on the ovary). Real mouse input,
-// auto depth.
+// auto depth. The positioning guide is off here (it has its own checks, in tlh.mjs), so each prompt is the step's own.
 export default async function (page) {
   const ev = (fn, a) => page.evaluate(fn, a);
   const ok = (name, pass, info) => console.log((pass ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : ''));
@@ -13,7 +13,7 @@ export default async function (page) {
   await page.click('#caseList .case:nth-child(1)'); await settle(); c = await look();
   ok('choosing the hysterectomy puts the model\'s ovary back', c.id === 'tlh' && !c.cystOvary && c.modelOvary && c.tools === 5, c);
   await page.click('#caseList .case:nth-child(4)');
-  await page.click('#btnBegin'); await ev(() => { window.__sim.DEPTH.auto = true; });
+  await page.click('#btnBegin'); await ev(() => { window.__sim.DEPTH.auto = true; window.__sim.S.posGuide = false; });
   const box = await page.locator('#ov').boundingBox();
   const T = dt => ev(n => { for (let i = 0; i < n; i++) window.__sim.tick(0.033); }, Math.ceil(dt / 0.033));
   const at = async p => { const q = await ev(p => window.__sim.proj(p), p); await page.mouse.move(box.x + q.x, box.y + q.y, { steps: 3 }); await T(0.9); };
