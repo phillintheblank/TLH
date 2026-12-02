@@ -140,7 +140,7 @@ export default async function (page) {
     return { ridge, mark, skirt, u: +u.toFixed(3), open, bare, has, shut };
   });
   ok('on the sidewall with the peritoneum whole, a click on the ureter\'s mark, and one on the crest of its ridge, falls on peritoneum and is the ureter, at that place along it; a click on the ridge\'s skirt on either side is the wall',
-    [click.mark, click.ridge].every(p => p.hit && p.ent === 'ur' && p.cord === 'ur' && p.drape && !p.tube) && Math.abs(click.ridge.u - click.u) < 0.03 && click.skirt.every(p => p.hit && !p.drape && p.cord !== 'ur'), { mark: click.mark, ridge: click.ridge, u: click.u, skirt: click.skirt.map(p => p.ent) });
+    [click.mark, click.ridge].every(p => p.hit && p.ent === 'ureter' && p.cord === 'ur' && p.drape && !p.tube) && Math.abs(click.ridge.u - click.u) < 0.03 && click.skirt.every(p => p.hit && !p.drape && p.cord !== 'ur'), { mark: click.mark, ridge: click.ridge, u: click.u, skirt: click.skirt.map(p => p.ent) });
   ok('where a window is opened the peritoneum over the vessels opens with it: at the internal iliac artery\'s stop a click on its mark falls on the artery itself; back at a view of the surface the window is shut again',
     click.open > 0.9 && click.has && click.bare.ent === 'iia' && click.bare.tube && !click.bare.drape && click.shut < 0.02, { open: click.open, bare: click.bare, shut: click.shut });
   // peristalsis is seen through the peritoneum
@@ -149,8 +149,24 @@ export default async function (page) {
     let best = 0, moved = 0; for (let i = 0; i < n; i++) if (d.up[i] > 0.99) { best = Math.max(best, hi[i] - lo[i]); if (hi[i] - lo[i] > 0.02) moved++; } return { rise: +best.toFixed(3), moved, n }; });
   ok('the ureter\'s peristalsis shows through it: over six and a half seconds the crest of the ridge rises and falls by more than 0.3 mm along most of the ureter', wave.rise > 0.03 && wave.moved > 0.5 * wave.n, wave);
 
-  // ---- the pelvis the operations share ----
-  await ev(() => { const s = window.__sim; s.setCase('tlh'); s.startCase(false); }); await T(1.5);
+  // ---- the total hysterectomy: the anatomy case's pelvis ----
+  await ev(() => { const s = window.__sim; s.setCase('tlh'); s.startCase(false); }); await page.mouse.move(5, 5); await T(1.5);
+  const tl = await ev(() => { const s = window.__sim, out = { with: [], wrong: [], plain: [] }; for (const k of ['R', 'L']) { for (const id in s.AX.c[k]) { const c = s.AX.c[k][id]; if (c.drape) { out.with.push(k + id); if (!s.shown(c.drape.mesh) || !s.PICKS.includes(c.drape.mesh) || c.drape.mesh.material !== s.MAT.bowl) out.wrong.push(k + id); } }
+    if (s.URETER[k].tube.on || s.shown(s.URETER[k].drape.mesh) || s.AN['iliac' + k].ia.mesh.visible || s.AN['iliac' + k].iv.mesh.visible || s.URETER[k].arr !== s.AX.c[k].ur.A) out.plain.push(k); } out.open = Object.values(s.AX.win).filter(w => w.g > 0.02).length; return out; });
+  f1 = await fitAll(); const tg = await ev(() => { const s = window.__sim; s.render(0.5); const drapes = []; for (const k of ['R', 'L']) for (const id in s.AX.c[k]) { const c = s.AX.c[k][id]; if (!c.bare && !c.live) drapes.push({ id: k + id, tube: c.t, d: c.drape || null }); } return window.__dr.grid(drapes); });
+  ok('the total hysterectomy is done in the anatomy case\'s pelvis: the same cords lie on its wall with the same peritoneum over each (the ' + cords.with.length + ' of the anatomy case), drawn and able to be picked, with no window open; the plain pelvis\'s own ureters and iliac vessels are not drawn, and each ureter\'s course is the one under that peritoneum',
+    tl.with.length === cords.with.length && tl.with.join() === cords.with.join() && !tl.wrong.length && !tl.plain.length && tl.open === 0, { with: tl.with.length, wrong: tl.wrong, plain: tl.plain, open: tl.open });
+  ok('there too each stands over its cord, and in the opening view no bare ureter, vessel or nerve shows through the peritoneum: the ureters, the external iliac vessels and the umbilical folds are seen as ridges of it',
+    f1.rows > 600 && !f1.bad.length && !tg.bare.length && ['ur', 'eia', 'umb'].every(id => tg.ridge[id] > 3), { rows: f1.rows, bad: f1.bad.slice(0, 4), bare: tg.bare.slice(0, 4), ridge: tg.ridge });
+  const tp = await ev(() => { const s = window.__sim, V = new s.THREE.Vector3(), st = s.STEPS[s.S.step]; st.focus = o => o.set(4, -3.5, 4); st.dist = 9; for (let t = 0; t < 120; t++) s.tick(0.033); s.render(0.5); // look at the right ureter on the sidewall
+    const c = s.AX.c.R.ur, d = c.drape, n = d.n, P = d.st.geo.attributes.position; let i = Math.round(0.5 * (n - 1)); for (; i < 0.8 * n; i++) { const p = s.axPickAt(V.fromBufferAttribute(P, 4 * n + i)); if (p.hit && p.point.distanceTo(V) < 0.05) break; }
+    const p = s.axPickAt(V.fromBufferAttribute(P, 4 * n + i)), on = { ent: p.ent, side: p.side, drape: !!(p.mesh && p.mesh.userData.drape), u: +p.u.toFixed(3), want: +(c.u0 + ((c.u1 - c.u0) * i) / (n - 1)).toFixed(3) }; // the pick is one object, read before the next is taken
+    return Object.assign(on, { skirt: s.axPickAt(V.fromBufferAttribute(P, 1 * n + i)).ent }); });
+  ok('a click on the ridge over the right ureter is the right ureter, at that place along it, as it must be for the ureter to be identified and for heat on it to count; a click on the ridge\'s skirt is the wall',
+    tp.ent === 'ureter' && tp.side === 'R' && tp.drape && Math.abs(tp.u - tp.want) < 0.03 && tp.skirt === 'wall', tp);
+
+  // ---- the plain pelvis, which the other operations keep ----
+  await ev(() => { const s = window.__sim; s.setCase('lsh'); s.startCase(false); }); await T(1.5);
   const op = await ev(() => {
     const s = window.__sim, D = window.__dr, V = new s.THREE.Vector3(), il = s.PICKS.filter(m => m.userData.ent === 'iliac'), ur = s.PICKS.filter(m => m.userData.ent === 'ureter');
     const drapes = ['R', 'L'].map(k => ({ id: k + 'ureter', tube: s.URETER[k].tube, d: s.URETER[k].drape })), fit = drapes.map(x => D.fit(x.d, x.tube));
@@ -161,7 +177,7 @@ export default async function (page) {
     return { iliac: il.length, iliacDrapes: il.filter(m => m.userData.drape && m.material === s.MAT.bowl && s.shown(m)).length, ureter: ur.map(m => (m.userData.drape ? 'drape' : m.userData.tube ? 'tube' : '?')).sort().join(), fit, bare: g.bare, ridge: g.ridge,
       pick, skirt: q.ent, near: +q.point.distanceTo(V).toFixed(2) };
   });
-  ok('in the hysterectomy the iliac vessels are drawn as the peritoneum over them and nothing else (an artery and a vein on each side), and each ureter is a cord with the peritoneum over it',
+  ok('in the supracervical hysterectomy, on the plain pelvis, the iliac vessels are drawn as the peritoneum over them and nothing else (an artery and a vein on each side), and each ureter is a cord with the peritoneum over it',
     op.iliac === 4 && op.iliacDrapes === 4 && op.ureter === 'drape,drape,tube,tube', { iliac: op.iliac, drapes: op.iliacDrapes, ureter: op.ureter });
   ok('the ureter lies straight under its ridge and nowhere stands out of it; in the opening view no bare ureter shows on the wall, and the ureter and the iliac vessels are seen as ridges of peritoneum',
     op.fit.every(f => f.rows > 15 && f.side < 0.03 && f.out < -0.005 && f.edge[0] > -0.045 && f.edge[1] < -0.035) && !op.bare.length && op.ridge.ureter > 3 && op.ridge.iliac > 20, { fit: op.fit, bare: op.bare, ridge: op.ridge });

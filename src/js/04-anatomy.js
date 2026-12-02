@@ -381,11 +381,19 @@ const URETER = {}, WALL_BARE = !!(SITE && SITE.lab), tintOf = col => (u, c) => {
     const uA = spline([wallPt(-41, 12, -0.08, s), wallPt(-34, 8.5, -0.08, s), wallPt(-30, 5, -0.08, s), wallPt(-34, 1.5, -0.08, s), wallPt(-38, -2, 0.02, s), V(3.5 * s, -3.0, -4.5), V(2.7 * s, -2.1, -6.5), V(1.9 * s, -1.0, -8.0)], vecArr(49));
     const tu = new Tube(49, 8, MAT.cord, 1, 5), du = WALL_BARE ? null : new Drape(49, s, WALL).lay(uA, 0, 1, () => 0.165, 1);
     reg(tu.mesh, 'ureter', side, { tube: tu }); scene.add(tu.mesh); if (du) { reg(du.mesh, 'ureter', side, du.pick); tu.mesh.add(du.mesh); }
-    URETER[side] = { arr: uA, tube: tu, drape: du, s, phase: s > 0 ? 0 : 2.6 };
+    URETER[side] = { arr: uA, own: uA, tube: tu, drape: du, s, phase: s > 0 ? 0 : 2.6 };
     AN['iliac' + side] = { aA, aV, ia, iv };
   }
 })();
-function wallCords(on) { for (const k of ['R', 'L']) URETER[k].tube.on = AN['iliac' + k].ia.mesh.visible = AN['iliac' + k].iv.mesh.visible = on; } // a case that draws these for itself turns the shared ones off
+// These are the plain pelvis's own. The dressed pelvis (04b-retro.js) draws its ureters and iliac vessels for itself and
+// turns these off; `course` is then the ureter's course as it lays it, and all that asks where a ureter is goes by that.
+function wallCords(on, course) { for (const k of ['R', 'L']) { const U = URETER[k]; U.tube.on = AN['iliac' + k].ia.mesh.visible = AN['iliac' + k].iv.mesh.visible = on; U.arr = on ? U.own : course(k); } }
+// A ureter as it is drawn, wherever it lies. A wave of peristalsis passes down it every 5.2 s, the two sides out of
+// step; where energy has injured it, it is blanched.
+function ureterR(k, u, time) { const ph = ((time + URETER[k].phase) % 5.2) / 1.7; return 0.165 * (1 + 0.42 * Math.exp(-Math.pow((u - ph + 0.1) / 0.07, 2)) - 0.2 * Math.exp(-Math.pow((u - ph + 0.24) / 0.06, 2))); }
+const ureterCol = k => (u, c) => { const inj = S.injuries['ureter' + k]; let r = COL.ureter[0], g = COL.ureter[1], b = COL.ureter[2]; if (inj) { const q = 1 - sstep(0.02, 0.06, Math.abs(u - inj.u)); r = lerp(r, 1, q); g = lerp(g, 0.95, q); b = lerp(b, 0.85, q); } c[0] = r; c[1] = g; c[2] = b; };
+// Where a ureter passes z cm along the pelvis (it runs caudad all the way, so there is one such place).
+function ureterAt(k, z, out) { const A = URETER[k].arr; let i = 0; while (i < A.length - 2 && A[i + 1].z > z) i++; return out.lerpVectors(A[i], A[i + 1], clamp((A[i].z - z) / (A[i].z - A[i + 1].z || 1), 0, 1)); }
 
 // bladder
 const BL = { c0: V(0, 0.9, -5.2), c: V(0, 0.9, -5.2), r: V(3.4, 1.6, 2.6) };
@@ -582,6 +590,7 @@ function startRelease(sd, g) {
   if (st.rel[g]) return;
   st.rel[g] = { t: 0, from: Object.assign({}, S.pose), ref: new SideGeom(sd.s), lat: new SideGeom(sd.s), T: new THREE.Matrix4(), settled: false };
 }
+const latG = k => { const r = S.side[k].rel.upper; return r ? r.lat : AN.side[k].cur; }; // the ligaments a side's lateral stumps follow: the side's own until the top of the uterus is freed, and then those that have fallen back to the wall
 function grp(sd, g) {
   const r = S.side[sd.name].rel[g];
   return r ? r : null;
@@ -714,7 +723,7 @@ function updateSide(sd, time, dt) {
   // roof (round ligament to utero-ovarian/IP ridge)
   const roofMask = v => Math.max(st.roofGk, rd.gk * sstep(0.28, 0, v), uo.gk * sstep(0.72, 1, v), st.roofP > 0 ? sstep(1 - st.roofP - 0.12, 1 - st.roofP + 0.02, v) : 0);
   p.roofM.update((sx, v, o, c) => { const m = roofMask(v), ucv = uR + (uU - uR) * v, u = sx * Math.max(0, ucv - 0.07 * m); stripPt(Um.round, u, Um.ridge, u, v, 0.3, o); edgeCol(c, m, sx); biteSeal(c, v, 1 - st.roofS, 1 - st.roofGoal, sx); }); setM(p.roofM.mesh, UT_);
-  p.roofL.update((sx, v, o, c) => { const m = roofMask(v), ucv = uR + (uU - uR) * v, u = lerp(ucv + 0.07 * m, 1, sx); stripPt(Ul.round, u, Ul.ridge, u, v, 0.3, o); edgeCol(c, m, 1 - sx); biteSeal(c, v, 1 - st.roofS, 1 - st.roofGoal, 1 - 2.5 * sx); });
+  p.roofL.update((sx, v, o, c) => { const m = roofMask(v), ucv = uR + (uU - uR) * v, u0 = ucv + 0.07 * m, u = lerp(u0, 1, sx); stripPt(Ul.round, u, Ul.ridge, u, v, 0.3, o); if (AX.on) axRoof(sd, Ul, u0, u, v, o); edgeCol(c, m, 1 - sx); biteSeal(c, v, 1 - st.roofS, 1 - st.roofGoal, 1 - 2.5 * sx); });
   // posterior leaf
   const postMask = v => Math.max(uo.gk * sstep(0.28, 0, v), st.postP > 0 ? 1 - sstep(st.postP - 0.02, st.postP + 0.12, v) : 0);
   const postG = 0.05 + 0.05 * sstep(0.9, 1, st.postP);
@@ -785,10 +794,8 @@ function updateAnatomy(dt, time) {
     if (!vis) for (const m of [sd.t.roundA, sd.t.uoA, sd.t.tube, sd.t.tubeS, sd.t.uaA, sd.t.uvA]) m.mesh.visible = false;
     for (const m of ['antM', 'roofM', 'postM', 'mesoM', 'cardM']) sd.st[m].mesh.visible = vis || (m === 'cardM' && !S.side[k].card.cut); // an undivided cardinal ligament stays on the cervix
     // ureters with peristalsis, iliac pulse: seen as the peritoneum over them moves
-    const U = URETER[k], ph = ((time + U.phase) % 5.2) / 1.7, I = AN['iliac' + k], pl = 1 + 0.035 * pulse(time);
-    const rU = u => 0.165 * (1 + 0.42 * Math.exp(-Math.pow((u - ph + 0.1) / 0.07, 2)) - 0.2 * Math.exp(-Math.pow((u - ph + 0.24) / 0.06, 2)));
-    const cU = (u, c) => { const inj = S.injuries['ureter' + k]; let r = COL.ureter[0], g = COL.ureter[1], b = COL.ureter[2]; if (inj) { const q = 1 - sstep(0.02, 0.06, Math.abs(u - inj.u)); r = lerp(r, 1, q); g = lerp(g, 0.95, q); b = lerp(b, 0.85, q); } c[0] = r; c[1] = g; c[2] = b; };
-    U.tube.set(U.arr, 0, 1, rU, cU); if (U.drape && U.tube.mesh.visible) U.drape.rise(rU, cU, 0.65);
+    const U = URETER[k], I = AN['iliac' + k], pl = 1 + 0.035 * pulse(time), rU = u => ureterR(k, u, time), cU = ureterCol(k);
+    U.tube.set(U.own, 0, 1, rU, cU); if (U.drape && U.tube.mesh.visible) U.drape.rise(rU, cU, 0.65);
     if (WALL_BARE) I.ia.set(I.aA, 0, 1, () => 0.47 * pl, tintOf(COL.iliacA)); else if (I.ia.mesh.visible) I.ia.rise(() => 0.47 * pl, tintOf(COL.iliacA), 0.65);
   }
   // vesicouterine peritoneum
@@ -805,6 +812,7 @@ function updateAnatomy(dt, time) {
   updateCuff();
   POOL.visible = S.pool > (CASE.poolTilt ? 0.15 : 2);
   if (POOL.visible) POOL.position.y = CASE.poolTilt ? poolLevel(S.pool) : CASE.poolY ? CASE.poolY(S.pool) : -6.95 + 2.3 * Math.pow(Math.min(S.pool, 600) / 300, 0.45);
+  if (AX.on) axPelvis(dt, time);
   if (CASE.update) CASE.update(dt, time);
 }
 // Where the vesicouterine peritoneum lies this frame. Each side's half is cut from that side toward the midline; where

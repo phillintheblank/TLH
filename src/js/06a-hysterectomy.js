@@ -135,7 +135,7 @@ function clickUreter(h) {
 // Hold-near identification: a driven instrument tip held beside a ureter for a moment identifies it (survey) or
 // confirms it (final inspection). No pinch or click is needed, so nothing beside it is grasped or burned by mistake.
 // An instrument at the sidewall there also lifts the ovary off it, as its shaft would, and more of the ureter shows.
-const UDW = { R: 0, L: 0, NEAR: 1.2, T: 1, LIFT: 2.8, held: { R: -9, L: -9 } };
+const UDW = { R: 0, L: 0, NEAR: 1.2, T: 1, LIFT: 2.8, held: { R: -9, L: -9 }, Z: [11.03, -3.46], SEEN: [1.71, 3.67, -0.31, 5.63, 7.59, -2.18, 9.66] }; // Z: the stretch of a ureter that can be identified, from just above the brim down to the base of the broad ligament; SEEN: where along it to mark it, the first of these that the scope sees (both in cm along the pelvis, so that they hold for either pelvis's course)
 function ureterDwell(dt) {
   const st = STEPS[S.step];
   if (st.id !== 'survey' && !(st.id === 'final' && S.lowP && !S.bleeders.length)) { UDW.R = UDW.L = 0; return; }
@@ -143,7 +143,7 @@ function ureterDwell(dt) {
   for (const k of ['R', 'L']) {
     let near = false;
     for (const h of HANDS) if (h.ptr.on && h.exch <= 0 && !h.firing) {
-      const n = nearestOnArr(URETER[k].arr, h.tip); if (n.u <= 0.05 || n.u >= 0.65) continue;
+      const A = URETER[k].arr, n = nearestOnArr(A, h.tip), z = sampleArr(A, n.u, _w2).z; if (z >= UDW.Z[0] || z <= UDW.Z[1]) continue;
       if (n.d - 0.2 < UDW.NEAR) near = true;
       if (n.d < UDW.LIFT) UDW.held[k] = S.t + 0.6; // the lift outlasts a tip that wavers at its edge
     }
@@ -155,14 +155,13 @@ function ureterDwell(dt) {
 }
 const _um = {};
 function ureterMarker(k) {
-  const U = URETER[k], c = _um[k];
+  const c = _um[k];
   if (c && c.t > S.t && c.t < S.t + 1) return c.p.clone();
   const r = ureterMarkerRaw(k); _um[k] = { t: S.t + 0.25, p: r.clone() }; return r;
 }
 function ureterMarkerRaw(k) {
-  const U = URETER[k];
-  for (const u of [0.42, 0.34, 0.5, 0.26, 0.18, 0.58, 0.1]) { const p = sampleArr(U.arr, u, new V3()); if (visibleAt(p, 0.5)) return p; }
-  return sampleArr(U.arr, 0.34, new V3());
+  for (const z of UDW.SEEN) { const p = ureterAt(k, z, new V3()); if (visibleAt(p, 0.5)) return p; }
+  return ureterAt(k, UDW.SEEN[0], new V3()); // none seen: where it will first show when what covers it is lifted
 }
 function deliverSpecimen() { if (S.colpDone && S.specimen === 'in') { S.specimen = 'delivering'; for (const k of ['L', 'R']) if (HAND[k].grab) releaseGrab(HAND[k]); toast('Specimen delivered through the vagina', 'ok'); uiDirty(); } }
 function onSpecimenOut() { S.poseGoal.yaw = 0; uiDirty(); }
@@ -439,7 +438,7 @@ function tlhWant(st, n) { // what a scripted hand should find under its tip at t
   return seal ? { ents: seal.ent === 'meso' ? ['meso', 'tube'] : [seal.ent], side: seal.side } : um ? { ents: ['ureter'], side: um[1] === 'right' ? 'R' : 'L' } : n.act === 'bite' ? { cuff: { edge: S.cuff.pending ? 'post' : 'ant', x: S.cuff.pending ? S.cuff.pending.x : st.nextX() } } : null;
 }
 const TLH = {
-  id: 'tlh', name: 'Total laparoscopic hysterectomy', tag: ', bilateral salpingectomy', blurb: 'With both tubes; ovaries conserved. 21 steps.',
+  id: 'tlh', dressed: true, name: 'Total laparoscopic hysterectomy', tag: ', bilateral salpingectomy', blurb: 'With both tubes; ovaries conserved. 21 steps.',
   sub: 'With bilateral salpingectomy. Ovaries conserved.',
   brief: ['46-year-old with heavy menstrual bleeding and fibroids after failed medical management. Mobile 10-week uterus, no previous abdominal surgery.',
     'She is in lithotomy and Trendelenburg with a uterine manipulator and colpotomy cup in place. 10 mm umbilical scope, two 5 mm lateral ports, pneumoperitoneum at 15 mmHg. You are looking toward the pelvis: her right is on the right of the screen.'],

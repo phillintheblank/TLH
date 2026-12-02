@@ -33,10 +33,12 @@ export default async function (page) {
   const click = async () => { const n = await atNext(); await page.mouse.down(); await page.mouse.up(); await T(1.2); return n; };
   const M = () => ev(() => {
     const s = window.__sim, S = s.S, R = S.side.R, L = S.side.L, st = s.STEPS[S.step], V = new s.THREE.Vector3(), W = new s.THREE.Vector3(); s.render();
-    const seen = k => { let n = 0; for (let i = 0; i < 40; i++) { const a = s.URETER[k].arr, p = a[Math.round((0.05 + 0.65 * i / 39) * (a.length - 1))]; if (s.visibleAt(p, 0.4)) n++; } return n; }; // how much of the ureter's sidewall course the scope sees, of 40
+    const seen = k => { let n = 0; const A = s.URETER[k].arr; for (let z = 10.5, i = 0; z >= -3.5; z -= 0.5) { while (i < A.length - 2 && A[i + 1].z > z) i++; if (s.visibleAt(V.lerpVectors(A[i], A[i + 1], Math.min(1, Math.max(0, (A[i].z - z) / (A[i].z - A[i + 1].z || 1)))), 0.4)) n++; } return n; }; // how much of the ureter's course in the pelvis the scope sees: of 29 places half a centimetre apart, from the brim down to the base of the broad ligament
+    const dress = () => { const A = s.AX, P = A.pouchV.geometry.attributes.position; let gape = 0; for (let i = 0; i < P.count; i++) if (P.getY(i) > -0.3) gape = Math.max(gape, Math.abs(P.getZ(i))); // gape: how far the peritoneum on the back of the vagina stands open at the cuff's edge
+      return { on: A.on, shown: A.picks.filter(x => x.visible).length, plain: s.URETER.R.tube.on || s.URETER.L.tube.on || s.AN.iliacR.ia.mesh.visible || s.AN.iliacL.iv.mesh.visible, skirt: ['R', 'L'].map(k => A.skirt[k].mesh.visible), deep: ['R', 'L'].flatMap(k => ['duv', 'sva', 'ovl'].map(id => A.c[k][id].t.mesh.visible)).filter(Boolean).length, cervix: s.shown(A.pouch), gape: +gape.toFixed(2) }; };
     const nx = s.next(), lo = s.VUF.lo.pos, join = k => { const a = s.AN.side[k].st.antL.pos, i = k === 'R' ? 36 : 0; return +Math.hypot(a[0] - lo[i], a[1] - lo[i + 1], a[2] - lo[i + 2]).toFixed(3); }; // from the foot of the leaf's cut edge to the corner of the bladder's flap
     const nd = s.HAND.R.sub.needle, grip = nd.needle.getWorldPosition(V).clone(), sw = nd.swage.getWorldPosition(W).clone(), c = S.cuff;
-    return { step: st.id, tool: st.tool, ids: s.STEPS.map(x => x.id).join(), lift: [+R.ovLift.toFixed(2), +L.ovLift.toFixed(2)], ov: s.AN.side.R.ovary.position.toArray().map(x => +x.toFixed(2)), seenR: seen('R'), id: [S.ureterID.R, S.ureterID.L],
+    return { step: st.id, tool: st.tool, ids: s.STEPS.map(x => x.id).join(), lift: [+R.ovLift.toFixed(2), +L.ovLift.toFixed(2)], ov: s.AN.side.R.ovary.position.toArray().map(x => +x.toFixed(2)), seenR: seen('R'), seenL: seen('L'), sig: +s.AX.sigP.toFixed(2), dress: dress(), id: [S.ureterID.R, S.ureterID.L],
       bites: S.mesoBite.R, tube: [20, 32].map(i => V.copy(s.AN.side.R.cur.tubeCur[i]).applyMatrix4(s.UT.Minv).toArray().map(x => +x.toFixed(2))), tubeOn: !R.isth.cut && s.AN.side.R.t.tube.mesh.visible, uo: R.uo.cut,
       roof: [R.roofS, R.roofGoal], roofCut: R.roofCut, round: R.round.cut, post: [R.postS, R.postGoal], ant: [R.antS, R.antGoal], fold: [R.vufGoal, L.vufGoal], foldS: R.vufS, upper: !!R.rel.upper,
       flap: +S.flap.toFixed(2), flapGoal: +S.flapGoal.toFixed(3), cnt: st.cnt, sweep: !!(s.HAND.R.sweep || s.HAND.L.sweep), join: [join('R'), join('L')],
@@ -47,19 +49,24 @@ export default async function (page) {
       toast: document.getElementById('toast').textContent, act: nx && nx.act, label: nx && nx.label, chips: [...document.querySelectorAll('#stepChips .chip')].map(e => e.textContent).join(' | ') };
   });
   // ---- the order ----
-  let m = await M();
+  await T(0.3); let m = await M();
   ok('after the survey each side is done in turn, tube first and vessels last, before the other side is started', m.ids === 'survey,mesoR,uoR,roundR,postR,antR,bladR,uaR,cardR,mesoL,uoL,roundL,postL,antL,bladL,uaL,cardL,colp,deliver,cuff,final', m.ids);
+  ok('the operation is done in the anatomy case\'s pelvis: its sidewalls, folds, bowel and what lies under the peritoneum are drawn; the plain pelvis\'s ureters and iliac vessels are not; and what lies under the leaves that is the tour\'s to show (the deep uterine vein, the superior vesical artery, the ovarian vessels in their ligament) is not drawn',
+    m.dress.on && m.dress.shown > 60 && !m.dress.plain && m.dress.deep === 0 && m.dress.skirt.join() === 'true,true' && m.dress.cervix, m.dress);
   // ---- the survey: the ovary lifts anteriorly off the sidewall ----
   await away(); await T(1); m = await M(); const rest = m;
   let n = await atNext(); await T(0.3); m = await M();
   ok('an instrument under the right adnexa lifts the right ovary anteriorly, hardly toward the midline, and only that one', /right ureter/.test(n.label) && m.lift[0] > 0.6 && m.lift[1] === 0 && m.ov[1] > rest.ov[1] + 1.4 && Math.abs(m.ov[0] - rest.ov[0]) < 0.4, { lift: m.lift, ovary: [rest.ov, m.ov] });
-  ok('lifted, it shows at least twice as much of the ureter\'s course along the sidewall', m.seenR >= 2 * rest.seenR && m.seenR >= 16, { before: rest.seenR, lifted: m.seenR, of: 40 });
+  ok('lifted, it uncovers the stretch of the ureter that lay under it: more of the ureter\'s course is seen through the peritoneum than before, over half of it', m.seenR >= rest.seenR + 2 && m.seenR >= 15, { before: rest.seenR, lifted: m.seenR, of: 29 });
   await T(1.2); m = await M();
   ok('held there a moment, the ureter is identified without a pinch or a click', m.id[0] && !m.id[1] && m.acts === 0, m.id);
   await away(); await T(1.6); m = await M();
   ok('when the instrument leaves, the ovary settles back on the sidewall', m.lift[0] < 0.05 && Math.abs(m.ov[1] - rest.ov[1]) < 0.1, { lift: m.lift, ovary: m.ov });
-  n = await atNext(); await T(1.6); m = await M();
-  ok('the left side the same, and the first operative step is the right mesosalpinx, with the bipolar', m.id[1] && m.step === 'mesoR' && m.tool === 'bipolar', { step: m.step, tool: m.tool });
+  n = await atNext(); await T(0.3); m = await M();
+  ok('on the left the sigmoid colon lies over the pelvic brim, as in the anatomy case, and with the ovary hides nearly all of the ureter; an instrument there lifts the ovary and draws the sigmoid toward the midline, and the ureter shows along the sidewall as it does on the right',
+    /left ureter/.test(n.label) && rest.seenL <= 4 && rest.sig < 0.05 && m.lift[1] > 0.6 && m.sig > 0.3 && m.seenL >= 12, { before: rest.seenL, lifted: m.seenL, of: 29, sigmoid: [rest.sig, m.sig] });
+  await T(1.6); m = await M();
+  ok('held there, the left ureter is identified, and the first operative step is the right mesosalpinx, with the bipolar', m.id[1] && m.step === 'mesoR' && m.tool === 'bipolar', { step: m.step, tool: m.tool });
   // ---- the tube ----
   await pose(); await inst('R', 'bipolar'); const t0 = (await M()).tube;
   await sealCut(); await sealCut(); await T(1.8); m = await M();
@@ -83,6 +90,8 @@ export default async function (page) {
   let g = 0; for (; g < 10 && (await M()).step === 'postR'; g++) await sealCut();
   m = await M();
   ok('four bites, each sealed and then cut, open the posterior leaf; the uterus is not yet free, the anterior leaf being whole', g === 4 && m.post[1] === 1 && m.step === 'antR' && !m.upper && m.ant[1] === 0 && m.inj.length === 0 && m.bleeders === 0, { bites: g, post: m.post, step: m.step, upper: m.upper });
+  await T(0.8); m = await M();
+  ok('the peritoneum below the leaf\'s foot, between it and the uterosacral fold, is opened with the leaf: it is gone on the right and whole on the left, and nothing deep to the leaves has come into view that the operation does not itself draw', !m.dress.skirt[0] && m.dress.skirt[1] && m.dress.deep === 0, m.dress);
   await pose();
   for (let i = 0; i < 3; i++) await sealCut();
   await T(0.5); m = await M();
@@ -138,12 +147,13 @@ export default async function (page) {
   await inst('R', 'hook'); await atNext(); await hold(0.6); m = await M();
   ok('the bipolar does not cut the vagina on the cup; the hook does', bip === 0 && m.colp >= 1, { bipolar: bip, hook: m.colp });
   // ---- the cuff, in two layers ----
-  await restart('cuff'); await inst('R', 'needle'); m = await M();
+  await restart('cuff'); await inst('R', 'needle'); m = await M(); const gape0 = m.dress.gape;
   ok('the needle driver is closed on its needle, which it holds two thirds of the way back from the point: the point is the working tip', m.needle.jaw === 0 && Math.abs(m.needle.point - 1.47) < 0.03 && Math.abs(m.needle.swage - 0.85) < 0.03, m.needle); // chords of 120 and 60 degrees of a needle of radius 0.85 cm
   for (let i = 0; i < 10 && (await M()).cuff.layer === 1; i++) await click();
   await T(2.5); m = await M();
   ok('five stitches right to left, each an anterior bite and then a posterior one, close the cuff; that is the first layer only', m.cuff.n[0] === 5 && m.cuff.n[1] === 0 && m.cuff.layer === 2 && !m.cuff.done && m.step === 'cuff' && /Second layer: one bite through both edges/.test(m.label) && /Run the same suture back/.test(m.toast), { stitches: m.cuff.n, label: m.label, toast: m.toast });
   ok('the closed cuff is presented end-on for the second layer', m.cuff.pitch > 0.3, { pitch: m.cuff.pitch });
+  ok('with the uterus out, the peritoneum that lay on the back of the cervix has gone with it, what lies on the back of the vagina has stayed, open at the cuff\'s edge, and it is closed with the cuff', !m.dress.cervix && gape0 > 0.8 && m.dress.gape < 0.15 && m.dress.on && m.dress.skirt.join() === 'false,false' && m.dress.deep === 0, { open: gape0, closed: m.dress.gape });
   const xl = m.cuff.xs[4];
   await click(); m = await M();
   ok('in the second layer one bite is a whole stitch, through both edges: nothing is left waiting for a second bite', m.cuff.n[1] === 1 && !m.cuff.pending && m.cuff.through && /one bite through both edges/.test(m.label), { stitches: m.cuff.n, pending: m.cuff.pending, label: m.label });

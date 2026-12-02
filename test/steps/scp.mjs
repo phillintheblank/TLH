@@ -154,6 +154,6 @@ export default async function (page) {
   const d = await ev(() => ({ ended: window.__sim.S.ended, text: document.getElementById('debrief').textContent, score: window.__sim.CASE.score() }));
   ok('the debrief reports the mesh: its tension, its sutures and its cover', d.ended && /Mesh tensionWithout tension/.test(d.text) && /3 \/ 3 \/ 2/.test(d.text) && /Peritoneum closed over the meshYes/.test(d.text) && /Sacral bites at the disc0/.test(d.text) && d.score.pts === 100, d.score);
   // ---- leaving the case ----
-  await ev(() => window.__sim.setCase('tlh')); await settle(); c = await look();
-  ok('going back to the total hysterectomy takes the promontory, the mesh and the probe away and puts the sigmoid back', c.id === 'tlh' && !c.prom && !c.vein && !c.mesh && c.uterus && c.tube && c.sigX < -5 && c.note === 'Uterine manipulator', { prom: c.prom, sigX: c.sigX, note: c.note });
+  await ev(() => window.__sim.setCase('lsh')); await settle(); c = await look(); // an operation on the same plain pelvis: the total hysterectomy has the anatomy case's, whose sigmoid lies elsewhere
+  ok('going back to the supracervical hysterectomy takes the promontory, the mesh and the probe away and puts the sigmoid back', c.id === 'lsh' && !c.prom && !c.vein && !c.mesh && c.uterus && c.tube && c.sigX < -5 && c.note === 'Uterine manipulator', { prom: c.prom, sigX: c.sigX, note: c.note });
 }

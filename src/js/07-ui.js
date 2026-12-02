@@ -19,7 +19,10 @@ const ENT_NAME = {
   meso: k => CAP[k] + ' mesosalpinx', areolar: () => 'Areolar tissue', vuf: () => 'Vesicouterine peritoneum', vagina: () => (CASE.cervix ? 'Vagina' : S.specimen === 'out' ? 'Vaginal cuff' : 'Vagina over the cup'),
   fibroid: () => 'Fibroid', clot: () => 'Blood clot', cyst: () => 'Ovarian cyst', spill: () => 'Spilled cyst contents',
   stump: () => 'Cervical stump', prom: () => 'Peritoneum over the sacral promontory', civ: () => 'Left common iliac vein', msv: () => 'Middle sacral vessels',
-  retro: () => (S.scp && S.scp.clear >= 1 ? 'Anterior longitudinal ligament and presacral space' : 'Opened retroperitoneum'), rvs: () => 'Rectovaginal space', mesh: () => 'Polypropylene mesh'
+  retro: () => (S.scp && S.scp.clear >= 1 ? 'Anterior longitudinal ligament and presacral space' : 'Opened retroperitoneum'), rvs: () => 'Rectovaginal space', mesh: () => 'Polypropylene mesh',
+  // what the dressed pelvis shows through its peritoneum
+  cia: k => CAP[k] + ' common iliac artery', eia: k => CAP[k] + ' external iliac artery', eiv: k => CAP[k] + ' external iliac vein', iia: k => CAP[k] + ' internal iliac artery', aorta: () => 'Aorta', ivc: () => 'Inferior vena cava',
+  lciv: () => 'Left common iliac vein', rciv: () => 'Right common iliac vein', psoas: k => CAP[k] + ' psoas major', gfn: k => CAP[k] + ' genitofemoral nerve', umb: k => CAP[k] + ' medial umbilical fold', ura: () => 'Median umbilical fold', epi: k => CAP[k] + ' inferior epigastric vessels'
 };
 const LABELS = [
   ['Uterus', () => _w.set(0, 7.6, 0).applyMatrix4(UT.M), () => S.specimen !== 'out' && !CASE.labels],
@@ -28,11 +31,11 @@ const LABELS = [
   ['Vaginal cuff', () => _w.set(0, 0.1, 0).applyMatrix4(VG.M), () => S.specimen === 'out' && !CASE.cervix]
 ];
 for (const k of ['R', 'L']) {
-  const G = () => { const r = S.side[k].rel.upper; return r ? r.lat : curG(k); };
+  const G = () => latG(k);
   LABELS.push(
     [CAP[k] + ' round lig.', () => sampleArr(G().round, 0.72, _w)], [CAP[k] + ' tube', () => sampleArr(curG(k).tubeCur, 0.5, _w), () => S.specimen !== 'out'],
     [CAP[k] + ' ovary', () => _w.copy(G().ovC)], [CAP[k] + ' IP lig.', () => sampleArr(G().ridge, 0.8, _w)],
-    [CAP[k] + ' ureter', () => ureterMarker(k)], [CAP[k] + ' ext. iliac vessels', () => sampleArr(AN['iliac' + k].aA, 0.55, _w)],
+    [CAP[k] + ' ureter', () => ureterMarker(k)], [CAP[k] + ' ext. iliac vessels', () => (AX.on ? sampleArr(AX.c[k].eia.A, 0.62, _w) : sampleArr(AN['iliac' + k].aA, 0.55, _w))],
     [CAP[k] + ' uterosacral lig.', () => sampleArr(AN.side[k].uslArr, 0.5, _w)], [CAP[k] + ' uterine vessels', () => sampleArr(curG(k).ua, 0.3, _w), () => !S.side[k].ua.cut]
   );
 }
@@ -351,6 +354,7 @@ function resetWorld(running) {
 // Take up a case: its steps, its uterus, its tray and its list.
 function setCase(id) {
   CASE = CASES[id] || CASES.tlh; STEPS = CASE.steps; UTW.a = CASE.warp[0]; UTW.b = CASE.warp[1]; $('app').className = CASE.cls || '';
+  axDress(!!CASE.dressed); // the pelvis under its peritoneum, for a case that has it
   for (const k in CASES) if (CASES[k].show) CASES[k].show(CASES[k] === CASE);
   BAG.visible = false; POOL.scale.setScalar(CASE.poolWide || 1); POOL.rotation.x = -Math.PI / 2 + (CASE.poolTilt || POOL_TILT); PF.cols = null;
   try { localStorage.setItem(KEYS, CASE.id); } catch (_) {}

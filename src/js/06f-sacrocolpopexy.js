@@ -13,12 +13,6 @@ const SC = {
 HAZ.civ = { th: 0.25, text: () => 'Major vascular injury: left common iliac vein' };
 PRESERVE.civ = PRESERVE.msv = 1;
 const _s1 = new V3(), _s2 = new V3(), _s3 = new V3(), _s4 = new V3();
-// how far the promontory, and the spine above it, stand out of the posterior wall
-const scH = (x, z) => 1.3 * Math.exp(-Math.pow((x - 0.3) / 2.6, 2)) * sstep(5.0, 8.6, z) * (1 - 0.2 * sstep(8.6, 10, z)) * (1 - sstep(12.5, 16.5, z));
-function scFloor(x, z, lift, out) { // a point on the posterior wall, promontory included, raised by lift
-  const cs = clamp(x / bowlR(z, 0)[0], -0.98, 0.98);
-  return bowlPoint(cs, -Math.sqrt(1 - cs * cs), z, scH(x, z) + 0.06 + (lift || 0), out);
-}
 const scRim = (x, z) => lerp(-0.26, 0, sstep(0, 0.1, Math.min((x + 5.6) / 11.2, (5.6 - x) / 11.2, (z - 3.4) / 15.1, (18.5 - z) / 15.1))); // the sheet of peritoneum over the promontory (SC.prom) sinks under the wall at its edges
 // The posterior wall's peritoneum as this operation has it, the promontory under it: what the peritoneum over a vessel lies on (Drape).
 const SCW = { mat: MAT.perit, fat: p => fatAt(p),

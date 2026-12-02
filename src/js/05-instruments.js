@@ -601,7 +601,7 @@ const HAZ = {
   ureter: { th: 0.45, text: k => 'Thermal injury to the ' + sideName(k) + ' ureter' },
   bladder: { th: 0.35, text: () => 'Bladder injury: energy applied to the bladder wall' },
   rectum: { th: 0.35, text: () => 'Thermal injury to the rectosigmoid' },
-  iliac: { th: 0.3, text: k => 'Major vascular injury: ' + sideName(k) + ' external iliac vessels' },
+  iliac: { th: 0.3, text: (k, i) => 'Major vascular injury: ' + (i && i.name ? i.name : sideName(k) + ' external iliac vessels') }, // the plain pelvis has the external iliac vessels alone; the dressed one says which vessel
   ovary: { th: 0.9, text: k => 'Thermal injury to the ' + sideName(k) + ' ovary' },
   ip: { th: 1.3, text: k => sideName(k, true) + ' infundibulopelvic ligament coagulated: ovarian blood supply compromised' },
   tube: { th: 0.6, text: k => 'Thermal injury to the ' + sideName(k) + ' fallopian tube' } // only in a case that keeps a tube (CASE.spare: 1 for both sides, or the side)
@@ -613,7 +613,7 @@ function heatUp(h, type, k, dt, info) {
   S.heat[key] = (S.heat[key] || 0) + dt * 1.5; // decays by 0.5/s below
   if (S.heat[key] >= HAZ[type].th) {
     S.injuries[key] = Object.assign({ t: S.t, type, side: k }, info || {});
-    logEvent('injury', HAZ[type].text(k)); sfx.alarm();
+    logEvent('injury', HAZ[type].text(k, info)); sfx.alarm();
     if (type === 'iliac') { const p = h.pick.point.clone(); addBleeder(o => o.copy(p), 420, true, 'iliac', { auto: 7, autoMsg: 'Pressure held on the vessel. In theatre: call for help, vascular surgery, prepare to convert.' }); }
     if (type === 'bladder' || type === 'rectum') addDecal(h, true);
   }
@@ -632,6 +632,7 @@ function thermal(h, dt, radius) {
     if (e === 'bladder') heatUp(h, 'bladder', '', dt * (h.inst === 'hook' ? 1 : 0.5));
     else if (e === 'rectum' || e === 'bowel') heatUp(h, 'rectum', '', dt); // small bowel above the brim is bowel like the rest
     else if (e === 'iliac') heatUp(h, 'iliac', P.side, dt);
+    else if (AX.on && e in AX_GREAT) { const k = AX_GREAT[e] === 1 ? P.side : AX_GREAT[e], nm = ENT_NAME[e](k); heatUp(h, 'iliac', k, dt, { name: nm.charAt(0).toLowerCase() + nm.slice(1) }); }
     else if (e === 'ovary') heatUp(h, 'ovary', P.side, dt);
     else if (e === 'ip') heatUp(h, 'ip', P.side, dt);
     else if (e === 'ureter') heatUp(h, 'ureter', P.side, dt * 2, { u: P.u });

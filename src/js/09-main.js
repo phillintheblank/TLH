@@ -174,7 +174,7 @@ window.__sim = {
   get active() { return ACTIVE; }, get PICK() { return activeHand().pick; },
   next() { // the target the guidance is showing, as a scripted player needs it
     const st = STEPS[S.step];
-    if (S.bleeders.length) { const p = S.bleeders[0].pt(new V3()); project(p, _ps); return { act: 'bleed', x: _ps.x, y: _ps.y, p: p.toArray(), want: { spot: 0.35, avoid: ['ureter', 'iliac', 'rectum', 'bladder'] } }; }
+    if (S.bleeders.length) { const p = S.bleeders[0].pt(new V3()); project(p, _ps); return { act: 'bleed', x: _ps.x, y: _ps.y, p: p.toArray(), want: { spot: 0.35, avoid: ['ureter', 'iliac', 'rectum', 'bladder'].concat(Object.keys(AX_GREAT)) } }; }
     const n = st.next && st.next(); if (!n) return null;
     project(n.p, _ps);
     return { act: n.act, label: n.label, tool: n.tool || null, hand: n.hand || null, keep: !!n.keep, x: _ps.x, y: _ps.y, z: _ps.z, hidden: !!n.hidden, vis: visibleAt(n.p, 0.8), p: n.p.toArray(), want: CASE.want ? CASE.want(st, n) : null };
@@ -184,7 +184,8 @@ window.__sim = {
   render(dt) { renderFrame(dt == null ? 0.5 : dt, simTime, S.haze); drawOverlay(simTime); renderUI(1); htRenderUI(1, simTime); },
   ui() { renderUI(1); }, // the panels alone, without drawing the picture: software rendering makes a frame cost a second or more
   setQuality, QUAL, GRADE, LIGHT, MAT, POST, head, scene, camera, renderer, THREE,
-  DEPTH, DENT, freeDepth, freePick, poseFromPoint, primaryDown, primaryUp, releaseGrab, nearTarget, PICKS, shown, VUF, PF
+  DEPTH, DENT, freeDepth, freePick, poseFromPoint, primaryDown, primaryUp, releaseGrab, nearTarget, PICKS, shown, VUF, PF,
+  AX, axPt, wallTh, scFloor, peelAt, PEEL, rectR, ureterAt, latG, meshRaycast
 };
 if (SITE) window.__sim.resultsText = resultsText; // the review site has no other cases and no hand control to check
-else Object.assign(window.__sim, { fakeHand, htIngest, calibFinish, calBuild, camFillPickers, FB, fbSero, EC, CY, cySurf, cyBed, LS, lsAmpPt, lsCanal, SC, scPath, scWall, scFloor, AX, AXS, AXQ, AXV, axWhat, axName, peelAt, axSides, axV, axGo, axPt, wallTh, axPickAt, PEEL, rectR });
+else Object.assign(window.__sim, { fakeHand, htIngest, calibFinish, calBuild, camFillPickers, FB, fbSero, EC, CY, cySurf, cyBed, LS, lsAmpPt, lsCanal, SC, scPath, scWall, AXS, AXQ, AXV, axWhat, axName, axSides, axV, axGo, axPickAt });

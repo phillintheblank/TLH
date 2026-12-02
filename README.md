@@ -63,14 +63,19 @@ fibroid, to see through the uterus or show its surface again).
 The start screen offers the cases; the choice is remembered, and `?case=tlh`, `?case=myo`, `?case=ect`, `?case=cyst`,
 `?case=lsh`, `?case=scp` or `?case=anat` in the address picks one.
 Everything outside the case is shared: the pelvis, the instruments, hand and mouse control, depth, the picture,
-bleeding, the step engine and the debrief.
+bleeding, the step engine and the debrief. The pelvis comes two ways. *Plain*, it is the bowl of the wall with the
+ureters and the iliac vessels under its peritoneum, the uterus and adnexa, the bladder and the rectosigmoid.
+*Dressed*, it is the pelvis the anatomy case shows: sidewalls with their vessels, nerves and ureters under the
+peritoneum, the folds of the front wall, the uterosacral folds and the pouch behind the cervix, the sigmoid over the
+left brim on its mesocolon, the promontory, and the bowel above the brim. The anatomy case and, since Build 1.9, the
+total hysterectomy have the dressed pelvis. The other five operations still have the plain one.
 
 **Total laparoscopic hysterectomy.** One side is finished before the other is started, the right first. The advanced
 bipolar does everything up to the colpotomy, and the monopolar hook is used for the colpotomy alone.
 
 | Step | What you do | What it teaches |
 |---|---|---|
-| Survey | Hold a tip at each sidewall beside the ureter, under the adnexa. While it is there the ovary on that side lifts anteriorly and the ureter's course along the sidewall shows | Both ureters found before any energy is used; the adnexa has to be lifted off the sidewall to show the ureter under it |
+| Survey | Hold a tip at each sidewall beside the ureter, under the adnexa. While it is there the ovary on that side lifts anteriorly and the ureter's course along the sidewall shows. On the left the sigmoid, which lies over the brim, is drawn toward the midline with the ovary | Both ureters found before any energy is used; the adnexa has to be lifted off the sidewall to show the ureter under it |
 | Mesosalpinx | Two bites just under the tube, fimbrial end first: seal, then cut. The tube stays on the cornu and falls back behind the uterus | Hug the tube: the ovary keeps its supply |
 | Utero-ovarian ligament | Seal between the cornu and the ovary, then cut | A pedicle left on the uterine side |
 | Round ligament | From the utero-ovarian pedicle, two bites of peritoneum carry the incision forward across the top of the broad ligament: seal each, then cut it. Then seal and cut the round ligament | One incision from the back of the broad ligament to the front; divide mid-ligament |
@@ -83,6 +88,28 @@ bipolar does everything up to the colpotomy, and the monopolar hook is used for 
 | Delivery, cuff | Deliver through the vagina (a button). Close the cuff in two layers with one suture: five stitches from the right angle to the left, each an anterior bite and then a posterior one, then four run back to the right, each a single bite through both edges | Full-thickness bites; a second layer over the first |
 | Final check | Lower the pressure to 8 mmHg. The right uterine pedicle oozes and blood collects in the posterior cul-de-sac until the bipolar controls it. Aspirate the blood from the cul-de-sac, then confirm both ureters | A second look at low pressure; a dry pelvis before leaving |
 
+- **The pelvis is the anatomy case's** (Build 1.9). The operation is done in the pelvis that the pelvic anatomy case
+  shows, with nothing of the tour's own: no windows in the peritoneum, no marks, and no pathology. What lies under
+  the peritoneum is seen as the tour sees it with the peritoneum whole, as ridges: each ureter, the common, external
+  and internal iliac vessels, the genitofemoral nerve, the ovarian vessels above the brim, the umbilical folds. The
+  ureter that is identified, marked, measured from and injured by heat is that one ureter, on its course under the
+  peritoneum. Energy on the peritoneum over an iliac vessel, the aorta or the vena cava is a major vascular injury,
+  as it was on the plain pelvis's iliac vessels, and the record names the vessel. The names under the pointer are the operation's, with the anatomy
+  case's names for what the plain pelvis did not have. Three things had to be settled for an operation that the
+  tour, which cuts nothing, never met:
+  - *The left ureter.* The sigmoid lies over the left brim and, with the ovary, hides nearly all of the left ureter.
+    The lift that shows a ureter (below) also draws the sigmoid toward the midline on the left, by six tenths of
+    what the tour's views of the left sidewall sweep it, and the ureter then shows along the sidewall as on the right.
+  - *The posterior leaf.* Below the leaf's foot the anatomy case has a sheet of peritoneum that joins the leaf to the
+    uterosacral fold. It is the foot of the same leaf, and the leaf's fourth bite opens it: it draws back to the
+    sidewall with the cut edge, and the uterine vessels are seen from behind as they were.
+  - *Behind the cervix.* The peritoneum on the back of the cervix goes with the specimen. What lies on the back of
+    the vagina below the colpotomy stays, open at the cuff's edge, and closes with the cuff. The uterosacral folds
+    stay on their ligaments and follow them to the cuff.
+
+  The deep uterine vein and the superior vesical artery, which lie under the leaves, are the tour's to show: an
+  operation that opens the leaves shows its own uterine vessels and cardinal ligament there and does not draw them.
+  The ovarian vessels inside their ligament are drawn only where the tour opens a sidewall, as before. The steps, the instruments, energy, the scoring and the debrief are unchanged.
 - **Seal, then the blade.** Everything the bipolar divides is sealed first and then cut with the blade: right-click
   or C with the mouse, a second pinch by hand. A pedicle (mesosalpinx, utero-ovarian and round ligaments, uterine
   vessels, cardinal ligament) is sealed for about two seconds, until the tone completes. A bite of peritoneum is
@@ -93,7 +120,7 @@ bipolar does everything up to the colpotomy, and the monopolar hook is used for 
   about half a centimetre of the burn asked for counts as on it.
 - **The ovary lift.** At the survey, and when the ureters are confirmed at the end, the ovary on a side lifts about
   2 cm anteriorly while a driven tip is within about 3 cm of that side's ureter along the sidewall, and settles back
-  when the tip leaves.
+  when the tip leaves. On the left the sigmoid is drawn aside with it and returns with it (above).
 - **The bladder** comes down in halves, one with each side. The hold counts only once the cup is pushed cephalad, and
   the page says so if it is not. An instrument that is already resting at the edge when the step begins has to stay
   twice as long. A press of the bipolar there gives no energy. The bladder's peritoneum and the anterior leaf beside
@@ -633,7 +660,8 @@ the jaws and energy needs contact. There are three ways to drive it.
 
 | Build | Added | Removed | Play it |
 |---|---|---|---|
-| 1.8 | **Five corrections by a surgeon after he looked at 1.7.** The **cardinal ligament** is drawn from the side of the cervix to the sidewall and marked in its cervical part, between the cervix and the ureter, after the literature was read (PubMed; the sources are under *Cases*). A **broad ligament stays attached to the sidewall** in one place however the uterus is held: stretched by a uterus held to the other side it runs straight to that attachment, and it no longer comes off the wall toward the brim. The **sigmoid gives way** toward the midline when the left ovary is carried there, so the left infundibulopelvic ligament no longer runs through it; with the uterus in the middle it lies where it did. The **tube is carried lower**, on 1.1 to 1.6 cm of mesosalpinx under its proximal and middle parts where there was up to 2.35 cm, in every case; its fimbriated end lies on the ovary as before. The **pedunculated fibroid's stalk** is 4.5 mm long, from 8, and does not stretch. The mesosalpinx's mark moved nearer the tube. Checks added to `adnexa.mjs` (the leaf's attachment, the height of the mesosalpinx, the sigmoid), to `drape.mjs` (the cardinal ligament) and to `fib.mjs` (the stalk). Build 1.7's page kept under `/v1.7/` | From the pelvis: the stretched leaf carried on in its own plane to the wall, which took it off the external iliac vessels and up past the brim; the cardinal ligament's web beginning a third of the way out from the uterus, and its mark at the sidewall; the left infundibulopelvic ligament running through the sigmoid when the uterus was held to the right; the tube's middle held 2.3 cm above the utero-ovarian ligament, and a stiff end set beyond the ovary's lateral pole; the fibroid's 8 mm stalk, whose length was out by up to 1.7 cm while the fibroid followed the uterus. In the code: the marching of each row of the leaf out to the wall (`axOff`); the fixed 82% of the mesosalpinx's height at which the hysterectomy took its bites (now 4 mm from the tube, whatever the height); the hanging fibroid's own measure of how deep it lies in the uterus (it now uses the cysts') | https://phillintheblank.github.io/TLH/ |
+| 1.9 | **The total hysterectomy in the pelvic anatomy case's pelvis,** asked for by a surgeon after he looked at 1.8: the hysterectomy to look the same as the anatomy case, without the pathology, and the review site left as it is. The pelvis that the anatomy case draws (sidewalls with the iliac vessels, the ureters and the nerves under their peritoneum, the folds of the front wall, the uterosacral folds and the pouch behind the cervix, the sigmoid over the left brim on its mesocolon, the promontory, the bowel above the brim, and the leaves of the broad ligament attached to the sidewall in one place) is now a file every page shares, `04b-retro.js`, and a case asks for it with one word, `dressed`. The anatomy case and the hysterectomy do. In the operation there is one ureter on each side, under the peritoneum, and it is the one that is identified, marked, measured from and injured; energy on the peritoneum over a great vessel is a vascular injury; the lift that shows the left ureter draws the sigmoid aside with the ovary; the sheet below the posterior leaf's foot is opened by the leaf's last bite; and the peritoneum on the back of the vagina stays and closes with the cuff. Leaving the tour at a stop where a sidewall is open no longer leaves it open in the next case. The dressed pelvis has twice as much to point at, so a line of sight is now tried against a large mesh a run of triangles at a time, in every case: the same hits in about a sixth of the time, and the hysterectomy's update is quicker in the dressed pelvis than it was in the plain one. Checks added to `tlh.mjs` (the pelvis at the start, the left ureter under the sigmoid, the posterior leaf's foot, the back of the vagina through the cuff's closure), `drape.mjs` (the hysterectomy's cords and ridges, a click on its ureter), `hazards.mjs` (energy over the external iliac artery) and `anat.mjs` (leaving the tour for either kind of pelvis). The other five operations, the lab and the review site are as they were. Build 1.8's page kept under `/v1.8/` | From the hysterectomy: the plain pelvis (bare sidewalls with one ridge for the iliac vessels and one for the ureter, a rectosigmoid in the midline, no folds behind the cervix), which the other five operations keep. From the anatomy case's file: all that draws the pelvis, moved to the shared file, and with the move what the two had twice: the anatomy case's own formula for the ureter's peristalsis, its own name for a pick on a ureter (`ur`; on either pelvis it is now `ureter`), its own drawing of the lateral roof of the broad ligament laid over the shared one (the shared leaf now asks where it is attached as it is drawn), its own names for nine structures the operations name too, a view option that lifted an ovary, which no view used, and the fibroids' and cysts' meshes on the pelvis's own list of what can be pointed at (they are on a list of their own, which only the anatomy case shows). From the hysterectomy: the places to mark a ureter as fractions of the plain ureter's length (they are now distances along the pelvis, which hold for either course). From the tests: the check that the ovary's lift shows twice as much of the ureter (in this pelvis more of the ureter is seen before the lift; the check is now that the lift uncovers more), the anatomy test's check that choosing the hysterectomy leaves nothing of the anatomy case's pelvis (it now checks that an operation on the plain pelvis does, and that the hysterectomy shows it whole), the sacrocolpopexy test's return to the total hysterectomy to see the sigmoid put back (it now returns to the supracervical hysterectomy, on the same plain pelvis), and the two-camera test's search along a curve of the tube that has not been filled since Build 1.7 | https://phillintheblank.github.io/TLH/ |
+| 1.8 | **Five corrections by a surgeon after he looked at 1.7.** The **cardinal ligament** is drawn from the side of the cervix to the sidewall and marked in its cervical part, between the cervix and the ureter, after the literature was read (PubMed; the sources are under *Cases*). A **broad ligament stays attached to the sidewall** in one place however the uterus is held: stretched by a uterus held to the other side it runs straight to that attachment, and it no longer comes off the wall toward the brim. The **sigmoid gives way** toward the midline when the left ovary is carried there, so the left infundibulopelvic ligament no longer runs through it; with the uterus in the middle it lies where it did. The **tube is carried lower**, on 1.1 to 1.6 cm of mesosalpinx under its proximal and middle parts where there was up to 2.35 cm, in every case; its fimbriated end lies on the ovary as before. The **pedunculated fibroid's stalk** is 4.5 mm long, from 8, and does not stretch. The mesosalpinx's mark moved nearer the tube. Checks added to `adnexa.mjs` (the leaf's attachment, the height of the mesosalpinx, the sigmoid), to `drape.mjs` (the cardinal ligament) and to `fib.mjs` (the stalk). Build 1.7's page kept under `/v1.7/` | From the pelvis: the stretched leaf carried on in its own plane to the wall, which took it off the external iliac vessels and up past the brim; the cardinal ligament's web beginning a third of the way out from the uterus, and its mark at the sidewall; the left infundibulopelvic ligament running through the sigmoid when the uterus was held to the right; the tube's middle held 2.3 cm above the utero-ovarian ligament, and a stiff end set beyond the ovary's lateral pole; the fibroid's 8 mm stalk, whose length was out by up to 1.7 cm while the fibroid followed the uterus. In the code: the marching of each row of the leaf out to the wall (`axOff`); the fixed 82% of the mesosalpinx's height at which the hysterectomy took its bites (now 4 mm from the tube, whatever the height); the hanging fibroid's own measure of how deep it lies in the uterus (it now uses the cysts') | https://phillintheblank.github.io/TLH/v1.8/ |
 | 1.7 | **Five corrections by a surgeon after he looked at 1.6.** The anterior and posterior **leaves of the broad ligament** and its roof carry a net of fine vessels. The **genitofemoral nerve** lies a little deeper than the rest that shows through the peritoneum and raises it less (0.7 mm, from 1.1). The **superior hypogastric plexus** is an open web of eight fine strands (two trunks, four cross-branches, two twigs) that rests on the left common iliac vein. In the anatomy case a **broad ligament stretched** by a uterus held to the other side is a flat sheet that runs straight to the wall. **The tube's end rests on the ovary:** the tube is stiff to halfway and gradually limp beyond, lies on the ovary (or on its cyst) wherever the uterus is held, trails what carries it and settles, is lifted by a grasper, and falls back when let go; this is in every case. The marks of the sidewall triangle and of the left common iliac vein moved clear of the tube's end and of the plexus; the nerve's mark put on the crest of its ridge. A test of the leaves and the tube's end (`adnexa.mjs`), and three more checks of the nerve and the plexus in `drape.mjs`. Build 1.6's page kept under `/v1.6/` | From the pelvis: the plexus's band 9 mm wide and the two strands woven across it, with the ridges two of them raised in the peritoneum, and the faint ridge over the left common iliac vein in the anatomy case; the dome a stretched leaf rose into beside the sidewall; the tube's end held 2 cm clear of the ovary in every position, and a released tube snapping back to its place in one frame. In the code: the anatomy case's rule that drew the lateral roof onto the wall whatever the uterus's position (it now gives way as the leaf is stretched); the second copy of a tube's radius and of an ovary's turn (each is one function or one value in the shared pelvis, which the cyst code reads too); the freed tube's own blend of control points (it now leaves from wherever the tube lies) | https://phillintheblank.github.io/TLH/v1.7/ |
 | 1.6 | **The peritoneum drawn over what lies under it,** and the dermoid's teeth: two corrections by a surgeon after he looked at 1.5. The ureters and the iliac vessels no longer lie on top of the peritoneum. Each is seen as the ridge of peritoneum it raises, with the peritoneum's own vessels crossing it, less fat over its crest and a little of its colour showing through; the ureter's peristalsis moves its ridge. This is so in every operation (the shared pelvis: both ureters and the external iliac artery and vein), in the anatomy case (the 30 of its 44 cords that stand out of the wall; the other 14 lie wholly under it and show only through a window) and over the promontory in the sacrocolpopexy (the left common iliac vein, and the middle sacral vessels until the incision uncovers them). A window opened in the peritoneum opens the ridge with it and shows the structure bare, as before. A click or an instrument on a ridge is on the structure under it, and on the slope beside it is on the wall. The **dermoid's nodule** redrawn: on the scan a brighter mound on the near wall with two teeth and a plate of bone in it as bright, irregular echoes, each casting a shadow of its own; in the section a small molar, a single-rooted tooth and a curved plate of bone; its card and caption say so, from six papers found through PubMed. Heat on a ureter now blanches it where the heat was. A test of the peritoneum over the cords (`drape.mjs`). Build 1.5's page kept under `/v1.5/` | From the simulator's page: the iliac vessels as cords lying on the wall, and the sacrocolpopexy's left common iliac vein as one (each is now its peritoneum alone; the lab's page keeps the cords, since its wall lies under the lab's own peritoneum); the paler colour that stood for *seen through peritoneum* on the anatomy case's cords and on the sacrocolpopexy's middle sacral vessels; the urachus as a bare cord on the front wall; the dermoid's bright ball on the scan, and the single tooth and fleck of bone in its section. In the code: the anatomy case's own copy of how far round the wall a point lies, and the wall's colour written out inside its builder (each is now one function in the shared pelvis, which the drapes use too); a ureter's tube registered with no way to say where along it a pick fell | https://phillintheblank.github.io/TLH/v1.6/ |
 | 1.5 | **Benign ovarian cysts in the pelvic anatomy tour,** and the pelvis corrected by a surgeon after he looked at 1.4. The start sheet's *Pathology* row has a second box, *Ovarian cysts*, which brings three: a **simple cyst**, a **dermoid** and an **endometrioma**, any number at once, with or without fibroids. Each puts a cyst in an ovary (3.8 and 4.4 cm in the right, 3.5 cm in the left) and a stop at the head of the tour, with the cortex stretched over it coloured as that kind looks through the scope. **Two drawings under the picture** at a cyst's stop, where a fibroid's stop has its section: the cyst **cut open**, and the cyst **on ultrasound**, drawn by the page (no echoes and brighter tissue behind; a bright ball with a shadow, and lines and dots; ground glass). **A cyst that rests on what is round it:** it turns its ovary, and lifts it with its ligaments where it must, and stays out of the uterus, a fibroid, the pelvic wall and the rectosigmoid through the manipulator's whole range. Text for each kind, from thirteen papers. **Corrections to the pelvis:** the posterior leaf of the broad ligament joined to the side of the uterus, so that no gap shows the uterine vessels; a fold of peritoneum over each uterosacral ligament that reaches the floor beside the rectosigmoid with no gap, and does not cross the bowel when the uterus is anteverted and pushed cephalad; serosa over the back of the cervix and vagina between the folds; the fat on the colon kept to its two sides, with the front bare; the mesosalpinx's mark moved off the tube onto the mesosalpinx. A test of the cysts (`ovcyst.mjs`). Build 1.4's page kept under `/v1.4/` | From the pelvis: the single curtain of peritoneum that hung under each uterosacral ligament, the fat pads that crossed the front of the colon, and the gap between the posterior leaf and the uterus. Nothing from the operations, and nothing from the normal tour but those corrections. In the code: one of the two copies of where a place on the posterior leaf lies (its drawing and the hysterectomy's bites now share one); the fibroid cover's own surface-building (one function now makes a fibroid's cover and a cyst's); and the ovary's shape as numbers inside its mesh's builder (now a function, which the cysts read too) | https://phillintheblank.github.io/TLH/v1.5/ |
@@ -662,7 +690,7 @@ Each build's source is kept on a `checkpoint/…` branch (`checkpoint/v0.1-hands
 `checkpoint/v0.3a-depth`, `checkpoint/v0.3b-handdepth`, `checkpoint/v0.3c-assist`, `checkpoint/v0.4-twocam`,
 `checkpoint/v0.5-myomectomy`, `checkpoint/v0.6-ectopic`, `checkpoint/v0.7-cystectomy`,
 `checkpoint/v0.8-sacrocolpopexy`, `checkpoint/v0.9-tlh-order`, `checkpoint/v0.10-tlh-corrections`, `checkpoint/v1.0-tlh-review`,
-`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/v1.3-surface-and-bowel`, `checkpoint/v1.4-fibroids`, `checkpoint/v1.5-ovarian-cysts`, `checkpoint/v1.6-draped-peritoneum`, `checkpoint/v1.7-leaves-and-tube`, `checkpoint/v1.8-attachments-and-sigmoid`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
+`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/v1.3-surface-and-bowel`, `checkpoint/v1.4-fibroids`, `checkpoint/v1.5-ovarian-cysts`, `checkpoint/v1.6-draped-peritoneum`, `checkpoint/v1.7-leaves-and-tube`, `checkpoint/v1.8-attachments-and-sigmoid`, `checkpoint/v1.9-hysterectomy-in-the-anatomy-pelvis`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
 (the lab's under `docs/lab/`).
 
 Each build removes what it replaces. Size is tracked, with no target. Builds 0.5 to 0.7 each grew by a whole case
@@ -708,8 +736,29 @@ length, the tube's stiff end being found from where its limp end rests in the li
 grew by 59 lines: 32 in the test of the leaves and the tube (the attachment, the mesosalpinx, the sigmoid), 16 for
 the cardinal ligament, 5 for the stalk, 2 for the frozen build, and 4 in two older tests that the lower tube and a
 different run of the scripted hands had upset (see *Working on it*). The anatomy case's update takes about 0.2 ms a frame
-longer than in 1.7 on the test machine, which is about what one run differs from the next. (The review site, added between builds 1.0 and 1.1, is
+longer than in 1.7 on the test machine, which is about what one run differs from the next. Build 1.9 added
+86 lines and no case. The anatomy case's pelvis moved into a shared file of its own (`04b-retro.js`, 389 lines),
+which left the anatomy case at 550 lines, from 894. The two together are 45 lines longer than the anatomy case was,
+for what an operation asks of that pelvis and the tour did not: the peritoneum behind the cervix in two parts, of
+which the lower stays and closes with the cuff; the sheet below the posterior leaf's foot, which opens with the leaf;
+the sigmoid drawn aside with the ovary; and a pelvis that any case can put on and take off. 33 lines are the sight
+lines taken a run of triangles at a time (next paragraph), 8 are in the shared pelvis (the ureter's peristalsis, its
+colour and its place along the pelvis as functions, and its course handed over), 4 in the names, 3 in the
+instruments, the pathology and what the tests are given, and the hysterectomy and the sacrocolpopexy are 7 lines
+shorter between them. Its tests grew by 44
+lines: 10 in the hysterectomy's test, 16 in the test of the drapes, 7 for the vessel injury, 6 for leaving the tour,
+3 in the two-camera test and 2 for the frozen build. (The review site, added between builds 1.0 and 1.1, is
 111 of the source lines and 55 of the test lines.)
+
+The dressed pelvis has twice the plain one's things to point at (193 meshes against 96, some 140,000 triangles), and
+in free depth each instrument's shaft is tried against all of them every frame. With three.js's own test, which
+tries every triangle, the hysterectomy's update took a little over twice as long in the dressed pelvis as it had in
+the plain one. So since Build 1.9 a line is tried against a large mesh a run of 48 triangles at a time, and a run is
+passed over when the line misses the ball round it (`00-util.js`). What is hit is the same: 12,000 lines through
+five cases, each at six stages, gave the same hits in the same order as three.js's test, in about a sixth of the
+time. On the test machine the hysterectomy's update now takes 8.3 ms a frame, against 11.3 in Build 1.8; an
+operation on the plain pelvis takes 3.2 ms, against 11.4; and the anatomy case, which has no instruments, takes 4.0
+as before.
 
 | Build | Source (`src/`) | Tests (`test/`) | Built page |
 |---|---|---|---|
@@ -730,6 +779,7 @@ longer than in 1.7 on the test machine, which is about what one run differs from
 | 1.6 | 7,638 lines | 2,672 lines | 667 KB |
 | 1.7 | 7,702 lines | 2,839 lines | 674 KB |
 | 1.8 | 7,715 lines | 2,898 lines | 677 KB |
+| 1.9 | 7,801 lines | 2,942 lines | 686 KB |
 
 The lab is counted apart, since it adds a page and takes nothing from the simulator's. Lab 0.2 took out the fat and
 put in the web, and is the longer for it; Lab 0.3 added anatomy, spaces and names:
@@ -1091,9 +1141,40 @@ settings under its own names in the browser's storage, so it and the simulator d
   are still that build's choices. The plexus is one pattern of eight strands: a real one varies from a single nerve
   to a wide mesh, and often lies more to the left. It no longer raises the peritoneum at all, so with the peritoneum
   whole there is nothing of it to see.
-- The five corrections of Build 1.8 are drawn to his words and have not yet been seen by him. Where in its cervical
-  part the cardinal ligament is marked, where a leaf's attachment is, how readily and how far the sigmoid gives way,
-  how high the mesosalpinx is and how long the stalk is are this build's choices.
+- Build 1.9 has not yet been seen by him. He asked that the hysterectomy look the same as the anatomy case. What the
+  operation then needed, and the tour never did, is this build's choice: how far the sigmoid is drawn aside with the
+  left ovary (six tenths of the tour's sweep), that the sheet below the posterior leaf's foot goes with the leaf's
+  last bite, that the deep uterine vein and the superior vesical artery are not shown in the operation, and how the
+  uterosacral folds and the peritoneum on the back of the vagina are left when the uterus is out.
+- Only the total hysterectomy has the anatomy case's pelvis. The supracervical hysterectomy, the sacrocolpopexy, the
+  myomectomy, the salpingectomy and the cystectomy are still done in the plain one, so the two hysterectomies no
+  longer look alike. The hysterectomy has no pathology: the fibroids and the cysts are still the tour's alone.
+- The review site still carries Review 1.0, the hysterectomy in the plain pelvis. Its page as the build now writes
+  it has the dressed pelvis and passes the hysterectomy's tests; it goes out only when a new review round is asked for.
+- With the uterus held to one side, that side's tube and round ligament lie against the sidewall, and from that
+  side's port the ridge of the external iliac artery stands in front of them: by hand, in depth, the instrument on
+  that side meets the ridge first. On the plain pelvis the round ligament could be taken there. The operation does
+  not ask for it: each side is worked on with the uterus held away from it.
+- With the uterus out, each uterosacral fold is a sheet from its ligament down to the floor, and the blood that
+  collects in the cul-de-sac lies partly under the folds: less of it is in view than on the plain pelvis. The mark
+  for the suction goes, as before, to the deepest of its fourteen deepest places that the scope sees; if a fold
+  hides all fourteen the mark is on a place out of sight until the view of it is cleared. The pool is still one
+  level sheet hidden by whatever stands above it, fitted to the plain floor and the bowel as it lies when the blood
+  first runs.
+- The anatomy case is drawn as it was, with one hairline's difference. Of the 110 stops of its tour on the two sides,
+  100 are the same to the pixel as in Build 1.8. Ten, the same five on each side (the uterosacral ligaments, the
+  cul-de-sac, the rectum, the posterior leaf and the rectovaginal space), differ by 1 to 33 pixels of 740,000, along
+  the line where the peritoneum behind the cervix is now two pieces: at four times magnification it is a line one
+  pixel wide, a little lighter, at the rectovaginal stop.
+- The lateral remnant of each posterior leaf still ends in the air where the uterus was, as it did on the plain
+  pelvis: it is not laid back on the sidewall after the specimen is out.
+- Where none of the seven places at which a ureter is marked is in view, the mark is put at the first of them,
+  whichever pelvis it is; before Build 1.9 it was put at the second, 2 cm further up. On the dressed left side that
+  is where the ureter first shows when the ovary is lifted, so the mark does not move as the lift uncovers it.
+- Build 1.8's five corrections have been seen by the surgeon: he found the anatomy case's pelvis excellent as it
+  stood, and asked that the hysterectomy look the same (Build 1.9). He did not go through them one by one, so where
+  in its cervical part the cardinal ligament is marked, where a leaf's attachment is, how readily and how far the
+  sigmoid gives way, how high the mesosalpinx is and how long the stalk is are still that build's choices.
 - A leaf's attachment to the sidewall is its lateral fifth, where that lies with the uterus in the middle, and it is
   fixed: however hard the leaf is pulled it does not slide or peel, and the wall's peritoneum is not lifted with it
   as a real one is, so a stretched leaf leaves the wall at a crease. That crease is a curved line, because this
@@ -1289,10 +1370,10 @@ the files in `src/lab/`, with what is between `<!--@lab-->` markers in the templ
 built page under `docs/lab/` (`docs/lab/v0.1/`, `docs/lab/v0.2/`), which the build does not touch.
 `test/check.mjs` checks all three pages' scripts, that the review page and the lab page have every element their
 scripts look up and no hand-control code, that the simulator's page and the review site's page come out of the
-build exactly as they did at Build 1.8 (so that work on the lab, or on one of them, is seen to leave the other
-alone), and that Builds 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6 and 1.7 and Labs 0.1 and 0.2 are kept as they were published.
+build exactly as they did at Build 1.9 (so that work on the lab, or on one of them, is seen to leave the other
+alone), and that Builds 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7 and 1.8 and Labs 0.1 and 0.2 are kept as they were published.
 
-Builds 1.1 to 1.8 changed files that all three pages share (1.1: the wall's material, picking, the step card and
+Builds 1.1 to 1.9 changed files that all three pages share (1.1: the wall's material, picking, the step card and
 the results; 1.2: the tissue's textures and colours, the ovaries, the sigmoid, and small bowel and omentum above the brim;
 1.3: the surface vessels, the bladder's and the sigmoid's materials, the ovary's seat on its ligaments, the bowel above the
 brim, a scope that holds still, and how a click is aimed; 1.4: one line of the start sheet and its comment, so that a row of choices
@@ -1311,12 +1392,23 @@ ball a case puts in an ovary's place or on it), an ovary's turn kept as `ovQ`, a
 `03-materials.js` the finer vessel net on a tissue laid by its own coordinates (`UV_VES`); 1.8: in `04-anatomy.js`
 the tube's lower course and its stiff end, which is now found from where the limp end rests (`onOv`), in
 `06-steps.js` the place of the hysterectomy's two bites of mesosalpinx, 4 mm from the tube, and in `09-main.js`
-the bowel's radius given to the tests. The review site's page and the lab's get the tube's end on the ovary, the
-leaves' vessels and the lower tube with their next builds).
-So the review site's page as it now comes out of the build is no longer Review 1.0 byte for byte: laparoscape.com
+the bowel's radius given to the tests; 1.9: a new shared file, `04b-retro.js`, which holds the pelvis under its
+peritoneum and is in all three pages, because the shared pelvis asks it where a leaf is attached, whose course a
+ureter follows and which vessels are great vessels (a page none of whose cases is `dressed` builds and draws none
+of it); in `00-util.js` the sight line taken a run of triangles at a time, which every pick on every page now goes
+through; in `04-anatomy.js` the ureter's peristalsis, colour and place along the pelvis as functions (`ureterR`,
+`ureterCol`, `ureterAt`), the plain cords switched off and the ureter's course handed over when a pelvis is dressed
+(`wallCords`), the lateral stumps' geometry as one function (`latG`) and the place where the lateral roof asks for
+its attachment; in `05-instruments.js` the great vessels' rule and an injury's text given what was hit; in
+`07-ui.js` thirteen names and the dressing of the pelvis when a case is chosen; in `09-main.js` what the tests are
+given. The review site's page and the lab's get the tube's end on the ovary, the leaves' vessels and the lower tube
+with their next builds; the review site's page gets the dressed pelvis with its next build, and the lab's carries
+that file without using it).
+So the review site's page as it now comes out of the build is no longer Review 1.0 byte for byte, and since Build
+1.9 it does not look like it either: it shows the hysterectomy in the dressed pelvis. laparoscape.com
 still carries Review 1.0 as published, the hysterectomy's tests pass on the new page, and it goes out only with the
 next review round. The lab's page in `docs/lab/` is likewise Lab 0.3 as it was published, built before those
-changes, and the next lab build will carry them. On a lab page built with the changes up to 1.8 the lab's
+changes, and the next lab build will carry them. On a lab page built with the changes up to 1.9 the lab's
 play-through scores 100 and all 57 of its checks pass. With the changes of 1.5 and 1.6 one failed, the traction
 check (`lab.mjs`, *peritoneum pulled too far comes out of the jaws*): the tube's end was then held 2 cm off the
 ovary, and the right tube crossed the line from the left port to the spot on the sidewall that the check grasps
@@ -1340,7 +1432,12 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   looks does not move the tip, no creep at rest, the clutch, each camera losing a hand and finding it again, the
   grip read from the clearer view, hold-near identification, pressing on tissue (the stop, no walking, no slack on
   the way back), sealing and cutting, traction in depth, and an organ across the shaft behind the tip. With
-  `RIG=shallow` it checks that a second camera placed too low is flagged.
+  `RIG=shallow` it checks that a second camera placed too low is flagged. Since Build 1.9 the traction check is made
+  with the uterus brought back to the middle, looks for its spot along the tube as it is drawn (it had looked along a
+  curve that has not been filled since Build 1.7, and so only ever took the round ligament), and passes over a spot
+  the hand cannot be brought to. With the uterus held to the left, as that test has it for the right round ligament,
+  the left tube and round ligament lie against the left sidewall, and in the dressed pelvis the ridge of the
+  external iliac artery stands between them and the left port.
 - `test/steps/limits.mjs` checks the working space: each instrument pushed out in every direction and drawn back to
   the lens stays in the cavity and in view, and reversing answers at once; also with the real mouse and wheel.
 - `test/steps/handdriver.mjs` is the scripted pair of hands and the simulated cameras those tests use. It steers the
@@ -1361,9 +1458,17 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   three burns on the uterine vessels and the cut through the middle one, the colpotomy as the hook's one step, the
   cuff in two layers with the second in single bites, how the needle is held, and the low-pressure check: the
   pedicle's ooze, blood collecting in the cul-de-sac while it bleeds and no longer, and suction clearing it only
-  from there.
+  from there. Since Build 1.9, of the pelvis it is done in: that the anatomy case's pelvis is drawn and the plain
+  one's ureters and iliac vessels are not, with nothing of what lies under the leaves that is the tour's to show;
+  that on the left, where the sigmoid and the ovary hide nearly all of the ureter, an instrument lifts the ovary,
+  the sigmoid is drawn aside and the ureter shows as on the right; that the sheet below the posterior leaf's foot is
+  gone on the side whose leaf has been opened and whole on the other; and that with the uterus out the peritoneum of
+  the back of the cervix has gone, that of the back of the vagina stands open at the cuff's edge and is closed by
+  the first layer. The measure of how much of a ureter the scope sees is now taken at 29 places half a centimetre
+  apart down the pelvis, from the brim to the base of the broad ligament, so that it means the same on either pelvis.
 - `test/steps/hazards.mjs` checks the hysterectomy's complication paths: traction on the tube, bleeding from a round
-  ligament cut unsealed and its control, the hook on the bladder, and the bipolar on a ureter.
+  ligament cut unsealed and its control, the hook on the bladder, the bipolar on a ureter, and (Build 1.9) the
+  bipolar on the peritoneum over the right external iliac artery, which is a major vascular injury by name.
 - `test/steps/myo.mjs` checks the case chooser and the myomectomy's rules: energy held off during the survey,
   vasopressin before the warning, what the grasper and tenaculum will hold, no dissection without traction, blunt
   dissection, the pedicle (not divided bluntly; bleeding when divided unsealed, and its control), a fibroid let go
@@ -1395,7 +1500,10 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   picture, that the scope sees it there, that a click on the mark falls on the structure itself, and that it stands
   clear of the other marks in the view. Then the window in the peritoneum (and that what lies under it cannot be
   pointed at when it is shut), the umbilical artery hidden until the sidewall is opened, names under the pointer,
-  the probe changing sides, the map, getting about the tour, and that leaving the case leaves nothing of it behind.
+  the probe changing sides, the map, getting about the tour, and leaving the case. Since Build 1.9 that is two
+  checks: that an operation on the plain pelvis (the supracervical hysterectomy) is left with nothing of the anatomy
+  case's pelvis, and that the total hysterectomy, chosen straight from a stop of the tour where a sidewall is open,
+  has that pelvis whole, with no window open, as when the page opened.
 - `test/steps/anatquiz.mjs` plays *Find it* through with real clicks (a miss, the wrong side, three misses, *Show
   me*, and every other structure found first time) and *Name it* through by click and by number key (every item
   with four different names and one right one, a wrong name, the eight questions), and checks the results of each.
@@ -1430,7 +1538,11 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
   or nerve shows anywhere in the picture (a grid of sight lines), and the ureter, the iliac arteries, the nerve and
   the folds of the front wall are each seen as a ridge; that a click on the ureter's ridge is the ureter at that
   place along it and a click on the ridge's skirt is the wall; that a window opens the drape with the peritoneum;
-  and that peristalsis moves the ridge. In the hysterectomy: that the iliac vessels are drapes alone and each ureter
+  and that peristalsis moves the ridge. In the total hysterectomy (Build 1.9): that the same cords lie on its wall
+  with the same peritoneum over each as in the anatomy case, drawn and able to be picked, and the plain pelvis's
+  ureters and iliac vessels are not drawn; that each drape stands over its cord there too and no bare cord shows in
+  the opening view; and that a click on the right ureter's ridge is the right ureter at that place along it. On the
+  plain pelvis, in the supracervical hysterectomy: that the iliac vessels are drapes alone and each ureter
   a cord under one, that no bare ureter shows on the wall, and that a click on the ridge is that side's ureter. In
   the sacrocolpopexy: that the left common iliac vein is a drape alone and that the peritoneum over the middle sacral
   vessels opens with the incision and closes with it. Since Build 1.7, of what lies deeper in the anatomy case: that

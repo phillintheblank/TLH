@@ -1,5 +1,6 @@
 // The complication paths of the hysterectomy, in its present order, with real mouse input: traction on the tube,
-// a pedicle cut before it is sealed and the bleeding controlled, the hook on the bladder, the bipolar on a ureter.
+// a pedicle cut before it is sealed and the bleeding controlled, the hook on the bladder, the bipolar on a ureter, and
+// the bipolar on the peritoneum over an external iliac artery.
 const OUT = new URL('../out/', import.meta.url).pathname;
 export default async function (page) {
   const ev = (fn, a) => page.evaluate(fn, a);
@@ -49,5 +50,11 @@ export default async function (page) {
   await page.mouse.down(); await T(1.0); await page.mouse.up(); await T(0.3);
   s = await st();
   ok('the bipolar activated on the ureter injures it, and both injuries are in the record', /ureter/.test(pickU) && s.inj.some(x => /ureter/.test(x)) && s.ev.filter(e => /^injury/.test(e)).length >= 2, { pick: pickU, inj: s.inj, events: s.ev.length });
+  // E: the bipolar on the peritoneum over the right external iliac artery, which lies on the sidewall as in the anatomy case
+  p = await ev(([w, h]) => { const s = window.__sim, a = s.AX.c.R.eia.A, v = []; for (let i = 4; i < a.length - 4; i++) { const q = s.proj(a[i].toArray()); if (s.visibleAt(a[i], 0.7) && q.x > 40 && q.x < w - 40 && q.y > 40 && q.y < h - 40) v.push(q); } return v[v.length >> 1]; }, [box.width, box.height]);
+  await mv(p.x, p.y); const pickV = (await st()).pick, b0 = (await st()).bleeders;
+  await page.mouse.down(); await T(0.8); await page.mouse.up(); await T(0.3);
+  s = await st();
+  ok('the bipolar activated on the peritoneum over the right external iliac artery is a major vascular injury, which bleeds and is in the record by name', pickV === 'eia' && s.inj.includes('iliacR') && s.bleeders === b0 + 1 && s.ev.some(e => /^injury: Major vascular injury: right external iliac artery$/.test(e)), { pick: pickV, inj: s.inj, bleeders: [b0, s.bleeders] });
   await shot('h-end');
 }

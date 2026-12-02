@@ -167,15 +167,18 @@ export default async function (page) {
   });
   ok(d.seals >= 1 && d.cut && d.bleed === 0 && d.nonTarget === 0, 'a pinch seals in contact and a second pinch divides, with no bleeding ' + JSON.stringify(d));
 
-  // --- traction in depth: the left grasper takes the tube or round ligament and moves it
+  // --- traction in depth: the left grasper takes the tube or round ligament and moves it. With the uterus in the
+  // middle: held to the left, as it is for the right round ligament, the left tube and round ligament lie against the
+  // left sidewall, and from the left port the ridge of the external iliac artery stands in front of them.
+  await ev(() => { window.__sim.setPoseGoal({ yaw: 0, pitch: 0.17, push: 0 }); window.__drv.step(50); });
   r = await ev(() => { // a spot that the left port has a clear line to
-    const s = window.__sim, T3 = s.THREE, G = s.AN.side.L.cur, R = new T3.Raycaster(), port = s.HAND.L.port, v = new T3.Vector3();
-    for (const a of [G.tube, G.round]) for (const t of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+    const s = window.__sim, T3 = s.THREE, G = s.AN.side.L.cur, R = new T3.Raycaster(), port = s.HAND.L.port, v = new T3.Vector3(); let last = null;
+    for (const a of [G.tubeCur, G.round]) for (const t of [0.5, 0.4, 0.6, 0.3, 0.7]) {
       const p = a[Math.floor(a.length * t)]; R.set(port, v.copy(p).sub(port).normalize());
       const f = R.intersectObjects(s.PICKS, false).filter(x => s.shown(x.object))[0], ud = f && f.object.userData;
-      if (ud && (ud.ent === 'tube' || ud.ent === 'round') && ud.side === 'L' && f.point.distanceTo(p) < 0.6) { window.__tgt = { p: p.toArray(), want: { ents: [ud.ent], side: 'L' } }; let r; for (let t = 0; t < 4; t++) { r = window.__drv.reach('L', window.__tgt.p, t, window.__tgt.want); if (r.good) break; } return r; }
+      if (ud && (ud.ent === 'tube' || ud.ent === 'round') && ud.side === 'L' && f.point.distanceTo(p) < 0.6) { window.__tgt = { p: p.toArray(), want: { ents: [ud.ent], side: 'L' } }; let r; for (let t = 0; t < 4; t++) { r = window.__drv.reach('L', window.__tgt.p, t, window.__tgt.want); if (r.good) break; } if (r.good) return r; last = r; } // a place the hand cannot be brought to (against the wall) is passed over for the next
     }
-    return { good: false, ent: 'nothing in reach' };
+    return last || { good: false, ent: 'nothing in reach' };
   });
   ok(r.good, 'left hand brings the grasper onto the ' + r.ent);
   d = await ev(() => {

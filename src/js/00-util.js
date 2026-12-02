@@ -85,6 +85,39 @@ function nearestUOnArr(A, p) {
 }
 const BIG_SPHERE = () => new THREE.Sphere(new V3(), 1e4);
 
+// ---------- sight lines ----------
+// three.js tries a line against every triangle of a mesh, and the pelvis is some 140,000 triangles that can be pointed
+// at, each instrument's shaft being tried against all of them every frame. Here a large mesh's triangles are taken in
+// runs, in the order they are drawn (row by row, for every surface here), with a ball round each run that is found
+// again when the mesh's points change. A run whose ball the line misses is passed over. What a line hits, and where,
+// is exactly what three.js finds: its own tests of the whole mesh come first and its own test of each triangle last.
+const RUN = 144, _runRay = new THREE.Ray(), _runInv = new THREE.Matrix4(), _runBall = new THREE.Sphere(), _runAt = new V3(); // RUN: 48 triangles
+const meshRaycast = THREE.Mesh.prototype.raycast;
+THREE.Mesh.prototype.raycast = function (rc, out) {
+  const g = this.geometry, idx = g.index, P = g.attributes.position, dr = g.drawRange;
+  if (!idx || idx.count < 4 * RUN || dr.start !== 0 || dr.count !== Infinity || !P.array || P.isInterleavedBufferAttribute || P.itemSize !== 3 || this.material === undefined || Array.isArray(this.material)) return meshRaycast.call(this, rc, out);
+  if (g.boundingSphere === null) g.computeBoundingSphere();
+  _runBall.copy(g.boundingSphere).applyMatrix4(this.matrixWorld); _runRay.copy(rc.ray).recast(rc.near);
+  if (!_runBall.containsPoint(_runRay.origin)) { if (_runRay.intersectSphere(_runBall, _runAt) === null) return; if (_runRay.origin.distanceToSquared(_runAt) > (rc.far - rc.near) ** 2) return; }
+  _runInv.copy(this.matrixWorld).invert(); _runRay.copy(rc.ray).applyMatrix4(_runInv);
+  if (g.boundingBox !== null && !_runRay.intersectsBox(g.boundingBox)) return;
+  let B = g._runs; const n = Math.ceil(idx.count / RUN);
+  if (!B || B.P !== P || B.pv !== P.version || B.iv !== idx.version || B.n !== idx.count) { // the balls, each [x, y, z, r]
+    const a = P.array, ix = idx.array, b = B && B.b.length === 4 * n ? B.b : new Float32Array(4 * n);
+    for (let r = 0; r < n; r++) {
+      const j0 = r * RUN, j1 = Math.min(idx.count, j0 + RUN); let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9, d2 = 0;
+      for (let j = j0; j < j1; j++) { const k = ix[j] * 3, x = a[k], y = a[k + 1], z = a[k + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
+      for (let j = j0; j < j1; j++) { const k = ix[j] * 3, dx = a[k] - cx, dy = a[k + 1] - cy, dz = a[k + 2] - cz, d = dx * dx + dy * dy + dz * dz; if (d > d2) d2 = d; }
+      b[4 * r] = cx; b[4 * r + 1] = cy; b[4 * r + 2] = cz; b[4 * r + 3] = Math.sqrt(d2) * 1.001 + 1e-4;
+    }
+    B = g._runs = { P, pv: P.version, iv: idx.version, n: idx.count, b };
+  }
+  const b = B.b; dr.count = RUN;
+  for (let r = 0; r < n; r++) { _runBall.center.set(b[4 * r], b[4 * r + 1], b[4 * r + 2]); _runBall.radius = b[4 * r + 3]; if (_runRay.intersectsSphere(_runBall)) { dr.start = r * RUN; this._computeIntersections(rc, out, _runRay); } }
+  dr.start = 0; dr.count = Infinity;
+};
+
 class Tube {
   constructor(n, m, mat, uvU, uvV) {
     this.n = n; this.m = m; const cols = m + 1, count = n * cols;

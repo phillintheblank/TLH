@@ -14,6 +14,7 @@
 // picture.
 const FIB = { on: false, g: 0, K: 0.24, by: {}, skin: [UT.mesh], cavity: null, glass: wet({ map: TEX.uterus, tri: { k: 0.2, n: 0.3, m: 1 }, bs: 0.6, transparent: true, side: THREE.DoubleSide }) }; // g: how far the uterus is seen through; K: the width of the fillet where a cover meets the uterus; skin: what turns translucent
 const _f1 = new V3(), _f2 = new V3(), _f3 = new V3(), _f4 = new V3(), _f5 = new V3();
+const PX_PICKS = []; // what of the findings can be pointed at: theirs, not the pelvis's, so that a case which has the pelvis without them has none of it
 const ballPts = n => { const o = []; for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996; o.push(V(r * Math.cos(a), y, r * Math.sin(a))); } return o; }; // n ways out from a centre, spread evenly
 
 // ---------- the uterus as a solid ----------
@@ -99,7 +100,7 @@ const fibCover = f => pathCover(f.C, f.N, () => f.R + f.e, utFar, (p, c, far) =>
 const fibBall = (R, seed) => paramSurface(30, 20, (u, v, p) => { const th = v * Math.PI, ph = u * TAU, x = Math.sin(th) * Math.cos(ph), y = Math.cos(th), z = Math.sin(th) * Math.sin(ph), r = R * (1 + 0.05 * (fbm3(x * 1.7 + seed, y * 1.7, z * 1.7, 2) - 0.5)); p.set(r * x, r * y, r * z); }, { closedU: true, su: 2, sv: 1 });
 function fibMesh(f, geo, mat, pick) { // pick: the scope can point at it
   const m = new THREE.Mesh(geo, mat);
-  if (pick) { axReg(m, 'figo', null, { figo: f.t }); FIB.skin.push(m); f.out.push(m); } else { m.visible = false; f.inn.push(m); }
+  if (pick) { axReg(m, 'figo', null, { figo: f.t }, PX_PICKS); FIB.skin.push(m); f.out.push(m); } else { m.visible = false; f.inn.push(m); }
   UT.g.add(m); return m;
 }
 (function () {
@@ -114,7 +115,7 @@ function fibMesh(f, geo, mat, pick) { // pick: the scope can point at it
     if (f.stalk) { // a stalk: from the fundal wall down to a type 0, from the serosa out to a type 7
       const a = f.N ? f.S.clone().addScaledVector(f.N, -0.12) : V(f.C.x, f.C.y + f.R + f.stalk[0] + 0.05, f.C.z), b = f.N ? f.C.clone().addScaledVector(f.N, -0.85 * (f.R + f.e)) : V(f.C.x, f.C.y + 0.85 * f.R, f.C.z), r = f.stalk[1];
       const t = f.cord = new Tube(9, 10, f.N ? MAT.uterus : MAT.fibroid, 1, 1); f.ends = [a, b]; f.girth = u => r * (1 + 2.2 * Math.pow(1 - sstep(0, 0.42, u), 2) + 2.2 * Math.pow(sstep(0.58, 1, u), 2)); t.set(f.ends, 0, 1, f.girth, null); // it widens into what it joins at each end
-      if (f.N) { axReg(t.mesh, 'figo', null, { figo: f.t }); FIB.skin.push(t.mesh); f.out.push(t.mesh); } else { t.mesh.visible = false; f.inn.push(t.mesh); }
+      if (f.N) { axReg(t.mesh, 'figo', null, { figo: f.t }, PX_PICKS); FIB.skin.push(t.mesh); f.out.push(t.mesh); } else { t.mesh.visible = false; f.inn.push(t.mesh); }
       UT.g.add(t.mesh);
     }
     if (f.N) { f.lid = fibMesh(f, f.stalk ? fibBall(f.R + f.e, 7) : fibCover(f), MAT.uterus, true); if (f.stalk) { f.lid.position.copy(f.C); f.hang = ball; f.at = new V3(); } }
@@ -236,7 +237,7 @@ function ovOut(sd, p) { const x = p.x / OV_R[0], y = p.y / OV_R[1], z = p.z / OV
     cy.Cw = G.ovC.clone().add(w); // where it is in the pelvis: kept up as the ovary moves
     cy.L = w.applyQuaternion(G.ovQ.clone().invert()); cy.A = cy.L.clone().normalize(); // and in the ovary's own frame, with the way its free pole points
     const Rs = d => cy.R * (1 + cy.lob * (fbm3(d.x * 1.7 + 5, d.y * 1.7, d.z * 1.7 + cy.R, 2) - 0.5));
-    cy.mesh = axReg(new THREE.Mesh(pathCover(cy.L, cy.A, Rs, p => ovOut(sd, p), (p, c, far) => cy.tint(p, c, sstep(0.05, 0.35, far)), 56, 30), MAT.ovary), 'ovary', cy.k, { cyst: cy.id }); sd.ovary.add(cy.mesh);
+    cy.mesh = axReg(new THREE.Mesh(pathCover(cy.L, cy.A, Rs, p => ovOut(sd, p), (p, c, far) => cy.tint(p, c, sstep(0.05, 0.35, far)), 56, 30), MAT.ovary), 'ovary', cy.k, { cyst: cy.id }, PX_PICKS); sd.ovary.add(cy.mesh);
     cy.lift = { curve: 'ridge', s: sd.s, u: 0.4, off: new V3(), nat: new V3() }; // its pull on the adnexa, at the ovary's place on the ridge
     cy.lump = { C: new V3(), R: 0 }; // the ball the tube's end lies on while the cyst is there (SIDEK lumps)
     cy.ring = ballPts(26).map(d => ({ l: d.multiplyScalar(cy.R), w: new V3() })); // points on it, from its centre, for its outline in the picture
@@ -421,7 +422,7 @@ AX.px = {
     .concat(AX.path.includes('fib') ? [Object.assign({ label: 'FIGO types', opts: FIGO.map(f => [f.t, f.t.replace('-', '–'), 'Type ' + f.t.replace('-', '–') + '. ' + f.tip]) }, axOpt('figo', true))] : [])
     .concat(AX.path.includes('cyst') ? [Object.assign({ label: 'Cysts', opts: CYSTS.map(c => [c.id, c.t, c.tip]) }, axOpt('cyst', true))] : []),
   items: () => fibOn().map(f => f.q).concat(cystOn().map(c => c.q)),
-  show(on) { fibShow(on); cystShow(on); }, update(dt) { fibUpdate(dt); cystUpdate(dt); },
+  show(on) { axShown(PX_PICKS, on); fibShow(on); cystShow(on); }, update(dt) { fibUpdate(dt); cystUpdate(dt); },
   what: P => { const f = fibAt(P) || cystAt(P); return f ? f.n : null; }
 };
 axBuild();
