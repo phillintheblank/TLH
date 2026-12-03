@@ -35,15 +35,27 @@ export default async function (page) {
         }
         return out;
       },
+      // The cords that raise no ridge of their own (they lie wholly under the wall, or under a leaf) and the uterine vessels:
+      // which of them the scope sees. Each is asked at every other point of its own surface, so that a few millimetres of
+      // one showing below a leaf's edge is found, which the grid of the picture can miss.
+      hidden() {
+        const P = new T3.Vector3(), out = [], ask = (id, mesh) => { if (!s.shown(mesh)) return; const A = mesh.geometry.attributes.position; let n = 0;
+          for (let i = 0; i < A.count; i += 2) { P.fromBufferAttribute(A, i).applyMatrix4(mesh.matrixWorld).project(s.camera); if (Math.abs(P.x) > 0.98 || Math.abs(P.y) > 0.98 || P.z > 1) continue; const h = D.first(P.x, P.y); if (h && h.object === mesh) n++; }
+          if (n) out.push(id + ' x' + n); };
+        for (const k of ['R', 'L']) { for (const id in s.AX.c[k]) { const c = s.AX.c[k][id]; if (!c.drape && !c.bare) ask(k + id, c.t.mesh); } for (const id of ['uaA', 'uaB', 'uvA', 'uvB']) ask(k + id, s.AN.side[k].t[id].mesh); }
+        return out;
+      },
       // one drape against its cord's tube, as they are drawn now: over every stretch of it that stands whole, how far the
       // tube's middle lies to one side of the drape's (side), how far any point of the tube stands out of the drape, or
       // out of the wall beside it where the tube is wider than what the drape covers (out), and how far the drape's two
-      // edges lie under the wall (edge: both should be about -0.04)
+      // edges lie under the wall (edge: both should be about -0.04). The row at each end of a stretch is not asked: it is
+      // where the ridge runs out, and as the ureter's wave passes it stands whole for a moment before its edges are down
+      // (by up to 0.8 mm, in Build 2.0 as now), so that what was measured depended on the moment it was measured at.
       fit(d, tube) {
         const n = d.n, P = d.st.geo.attributes.position, NT = P.count / n, m = (NT - 1) / 2, TP = tube.mesh.geometry.attributes.position, tn = TP.count / n, a = V(), b = V(), F = V(), N = V(), B = V(), c = V();
-        let side = 0, out = -9, eLo = 9, eHi = -9, rows = 0;
+        let side = 0, out = -9, eLo = 9, eHi = -9, rows = 0; const whole = i => d.up[i] >= 0.999 && d.off[i] + d.rad[i] >= 0.02;
         for (let i = 1; i < n - 1; i++) {
-          if (d.up[i] < 0.999 || d.off[i] + d.rad[i] < 0.02) continue; rows++;
+          if (!whole(i - 1) || !whole(i) || !whole(i + 1)) continue; rows++;
           F.set(d.foot[(m * n + i) * 3], d.foot[(m * n + i) * 3 + 1], d.foot[(m * n + i) * 3 + 2]); N.set(d.nrm[i * 3], d.nrm[i * 3 + 1], d.nrm[i * 3 + 2]);
           B.copy(a.fromBufferAttribute(P, (NT - 1) * n + i)).sub(b.fromBufferAttribute(P, i)); B.addScaledVector(N, -B.dot(N)).normalize();
           const row = []; for (let j = 0; j < NT; j++) { a.fromBufferAttribute(P, j * n + i).sub(F); row.push([a.dot(B), a.dot(N)]); }
@@ -128,6 +140,11 @@ export default async function (page) {
     ok('the tour on the ' + (k === 'R' ? 'right' : 'left') + ', eleven views of the surface with the peritoneum whole: nowhere in the picture does a bare ureter, vessel or nerve show through it; the ureter, the iliac arteries, the genitofemoral nerve and the folds of the front wall are each seen as a ridge of peritoneum',
       !miss && vs.every(v => v.open === 0) && !bare.length && ['ur', 'cia', 'eia', 'gfn', 'umb', 'ura'].every(id => sum(id) > 3), { bare, ridges: Object.fromEntries(['ur', 'cia', 'eia', 'eiv', 'gfn', 'ovv', 'umb', 'ura'].map(id => [id, sum(id)])) });
   }
+  const under = await ev(() => { const s = window.__sim, out = { seen: [], open: 0 };
+    for (const id of ['isthmus', 'usl', 'cds', 'rectum', 'postleaf']) { s.axGo(s.STEPS.findIndex(x => x.id === id)); for (let t = 0; t < 110; t++) s.tick(0.033); s.render(0.5); out.open += Object.values(s.AX.win).filter(w => w.g > 0.02).length; for (const h of window.__dr.hidden()) out.seen.push(id + ': ' + h); }
+    return out; });
+  ok('looking behind the uterus and into the cul-de-sac with the peritoneum whole (five stops of the tour), nothing that lies under a leaf or wholly under the wall is seen at all: not the deep uterine vein below the posterior leaf\'s foot, nor the hypogastric nerve beside a fold, nor the uterine vessels',
+    under.open === 0 && !under.seen.length, under);
   // a click on the ridge, a click on its skirt, and the same place with the window open
   await ev(() => { const s = window.__sim; s.AX.tourSide = 'R'; s.setCase('anat'); s.startCase(false); }); await page.mouse.move(5, 5); await T(0.5);
   const click = await ev(() => {
@@ -173,14 +190,14 @@ export default async function (page) {
 
   // ---- the uterosacral ligaments: under the peritoneum too ----
   const us = await ev(() => {
-    const s = window.__sim, T3 = s.THREE, V = new T3.Vector3(), C = new T3.Vector3(), D = window.__dr, st = s.STEPS[s.S.step], out = { on: [], lat: [], med: [], over: [], clear: [], feet: 0, pale: [], bare: 0, cord: [] };
+    const s = window.__sim, T3 = s.THREE, V = new T3.Vector3(), C = new T3.Vector3(), D = window.__dr, st = s.STEPS[s.S.step], out = { on: [], lat: [], med: [], over: [], clear: [], feet: 0, pale: [], bare: 0, cord: [], mat: [], ends: [], end: [], hid: [] };
     s.setPoseGoal({ yaw: 0, pitch: 0.6, push: 0.3 }); st.focus = o => o.set(0, -4.2, -3.2); st.dist = 10; for (let t = 0; t < 150; t++) s.tick(0.033); s.render(0.5); // look into the cul-de-sac, the uterus anteverted
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, rc = new T3.Raycaster();
     for (const k of ['R', 'L']) {
       const f = s.AX.fold[k], P = f.pos, ns = f.ns, nt = f.nt, mid = (nt - 1) / 2, A = s.AN.side[k].uslArr, cord = s.AN.side[k].t.usl.mesh, at = (i, j) => V.set(P[(j * ns + i) * 3], P[(j * ns + i) * 3 + 1], P[(j * ns + i) * 3 + 2]);
       let lo = 9, hi = -9, clear = 9;
       for (let i = 2; i < ns - 4; i++) { // along the ligament, where it is a cord of some thickness
-        const u = i / (ns - 1), x = u * (A.length - 1), a = Math.min(A.length - 2, Math.floor(x)); C.lerpVectors(A[a], A[a + 1], x - a); const rad = (0.2 + 0.12 * u) * (1 - sm(0.8, 1, u));
+        const u = i / (ns - 1), x = u * (A.length - 1), a = Math.min(A.length - 2, Math.floor(x)); C.lerpVectors(A[a], A[a + 1], x - a); const rad = (0.27 - 0.09 * u) * (1 - sm(0.8, 1, u));
         const top = at(i, mid).distanceTo(C) - rad; lo = Math.min(lo, top); hi = Math.max(hi, top);
         for (let j = 0; j < nt; j++) clear = Math.min(clear, at(i, j).distanceTo(C) - rad);
         for (const j of [0, nt - 1]) { at(i, j); rc.set(new T3.Vector3(V.x, V.y + 1.5, V.z), new T3.Vector3(0, -1, 0)); const h = rc.intersectObjects(s.PICKS, false).filter(x => s.shown(x.object))[0]; if (h && h.object === f.mesh && h.point.y < V.y + 0.03) out.feet++; } // a foot that lies in the open, on top of everything
@@ -189,13 +206,30 @@ export default async function (page) {
       const what = (i, j) => { const p = s.axPickAt(at(i, j)); return p.hit ? p.ent + (p.mesh === f.mesh ? ':fold' : p.mesh === cord ? ':cord' : '') : 'none'; };
       // the lateral face is turned away from the scope here, behind the ridge: asked of the fold itself, along a line onto that face
       const face = (i, j) => { at(i, j); const n = new T3.Vector3().fromArray(f.geo.attributes.normal.array, (j * ns + i) * 3); for (const e of [1, -1]) { rc.set(V.clone().addScaledVector(n, 0.3 * e), n.clone().multiplyScalar(-e)); const h = rc.intersectObject(f.mesh, false)[0]; if (h) return f.mesh.userData.entAt(h.face); } return 'none'; };
-      out.on.push(what(8, mid)); out.med.push(what(8, nt - 3)); out.lat.push(face(14, 2));
+      out.on.push(what(8, mid)); out.med.push(what(8, mid + 4)); out.lat.push(face(14, 2)); // the medial face is asked high on it: lower down it has passed under the flank of the bowel
+      out.mat.push(f.mesh.material === s.MAT.fold && s.AX.skirt[k].mesh.material === s.MAT.fold && s.MAT.fold.map === s.MAT.bowl.map); out.ends.push([+A[0].x.toFixed(1), +A[A.length - 1].x.toFixed(1)]);
+      let top = -9; for (let j = 0; j < nt; j++) { at(ns - 1, j); rc.set(new T3.Vector3(V.x, V.y + 3, V.z), new T3.Vector3(0, -1, 0)); const h = rc.intersectObjects(s.PICKS, false).filter(x => s.shown(x.object) && x.object !== f.mesh && x.object !== s.AX.skirt[k].mesh)[0]; if (h) top = Math.max(top, V.y - h.point.y); } out.end.push(+top.toFixed(2)); // how high the fold's far end stands over what lies there
       const col = f.geo.attributes.color.array, g = (i, j) => col[(j * ns + i) * 3 + 1]; out.pale.push([+g(8, mid).toFixed(2), +g(8, nt - 2).toFixed(2)]);
     }
     for (let iy = 0; iy < 26; iy++) for (let ix = 0; ix < 40; ix++) { const h = D.first(-0.97 + (1.94 * ix) / 39, -0.95 + (1.9 * iy) / 25); if (h && (h.object === s.AN.side.R.t.usl.mesh || h.object === s.AN.side.L.t.usl.mesh)) out.bare++; }
+    // A fold's medial face against the rectosigmoid, with the uterus anteverted in the midline and deviated each way: how many
+    // points of it lie out across the top of the bowel (nearer the bowel's axis than three quarters of its radius, above its
+    // middle, and more than 8 mm out from the crest). In Build 2.0 there were 42, 33 and 26.
+    const R = s.AN.rectumArr, rectR = u => 1.3 * (1 + 0.13 * Math.pow(Math.abs(Math.sin(u * 27 + Math.sin(u * 9))), 0.55) + 0.05 * Math.sin(u * 13 + 1)); out.across = [];
+    for (const p of [{ yaw: 0, pitch: 0.95, push: 0.7 }, { yaw: -0.55, pitch: 0.9, push: 0.6 }, { yaw: 0.55, pitch: 0.9, push: 0.6 }]) {
+      s.setPoseGoal(p); for (let t = 0; t < 150; t++) s.tick(0.033); s.render(0.5); for (const h of D.hidden()) out.hid.push(h); let n = 0;
+      for (const k of ['R', 'L']) { const f = s.AX.fold[k], P = f.pos, ns = f.ns, nt = f.nt, mid = (nt - 1) / 2;
+        for (let i = 0; i < ns; i++) for (let j = mid + 3; j < nt; j++) { const q = (j * ns + i) * 3, c = (mid * ns + i) * 3; let b = 0, bd = 9; for (let m = 0; m < 36; m++) { const d = Math.hypot(R[m].x - P[q], R[m].z - P[q + 2]); if (d < bd) { bd = d; b = m; } }
+          const r = rectR(b / (R.length - 1)); if (bd < 0.75 * r && Math.hypot(P[q] - P[c], P[q + 2] - P[c + 2]) > 0.8 && P[q + 1] > R[b].y + 0.3 * r) n++; } }
+      out.across.push(n); }
     return out; });
   ok('each uterosacral ligament lies under peritoneum, as the ureter does: all along it the peritoneum\'s crest stands between half a millimetre and 3 mm clear of the ligament, no part of the fold comes nearer to it than that, and looking into the cul-de-sac no bare ligament is seen anywhere',
     us.over.every(o => o[0] > 0.05 && o[1] < 0.3) && us.clear.every(c => c > 0.04) && us.bare === 0 && us.cord.every(Boolean), { crestClear: us.over, least: us.clear, bare: us.bare });
+  ok('the ridge and the sheet beside it are the wall\'s own peritoneum, drawn with its texture; the two ligaments diverge from the cervix, 2 cm apart there and over 7 cm apart where they have sunk into the wall, and each ridge runs out to nothing there, its far end within half a millimetre of the wall\'s surface',
+    us.mat.every(Boolean) && us.ends[0][0] - us.ends[1][0] < 2.6 && us.ends[0][1] - us.ends[1][1] > 7 && us.end.every(e => e < 0.05), { material: us.mat, ends: us.ends, farEndOverTheWall: us.end });
+  ok('no fold lies across the rectosigmoid: with the uterus anteverted in the midline and deviated to each side, no point of a fold\'s medial face lies out over the top of the bowel (in Build 2.0, 42, 33 and 26 did)',
+    us.across.join() === '0,0,0', { across: us.across });
+  ok('and in those three positions nothing that lies under a leaf or under the wall shows below a leaf\'s edge or beside a fold', !us.hid.length, { seen: us.hid });
   ok('a click on the ridge is the uterosacral ligament, and falls on peritoneum, not on a cord; the peritoneum is paler over the ligament than on the faces of the fold, the ligament showing through it',
     us.on.join() === 'usl:fold,usl:fold' && us.pale.every(c => c[0] > c[1] + 0.15), { ridge: us.on, pale: us.pale });
   ok('on each side of the ridge the peritoneum goes on without a break: the medial face is the peritoneum of the cul-de-sac, the lateral face is the foot of the posterior leaf, and neither ends in the open, each foot lying under the floor, the rectum or the vagina, or under the leaf\'s own foot',

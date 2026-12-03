@@ -14,6 +14,8 @@ const lumpGeo = (seed, r) => paramSurface(22, 14, (u, v, p) => {
   p.set(-cv * r[0] * k, sv * Math.sin(th) * r[1] * k, sv * Math.cos(th) * r[2] * k);
 }, { closedU: true, su: 2, sv: 1, flip: true });
 // A place where the blood pool lies in view, for a prompt to aspirate it: the surface, where nothing stands in front of it.
+// In the cul-de-sac it is also a place an instrument can be brought to in a straight line from a port, if there is one:
+// the uterosacral folds stand between the ports and much of the floor behind them.
 const POOLSPOT = { p: new V3(), t: -9 };
 // where a bagged specimen is drawn to: up beside the scope and out of the top of the picture, on its way to the port
 const BAGX = new V3();
@@ -25,8 +27,10 @@ function poolSpot() {
     const c = PF.cols, L = POOL.position.y, deep = [];
     for (let i = 0; i < c.length; i += 4) if (L - c[i + 2] > 0.02) deep.push(i);
     deep.sort((a, b) => c[a + 3] - c[b + 3] || c[a + 2] - c[b + 2]); // clear of the rectum first, then the deepest
-    for (let n = 0; n < Math.min(14, deep.length); n++) { const i = deep[n]; if (visibleAt(p.set(c[i], poolTop(c[i + 1]) + 0.05, c[i + 1]), 0.3)) return p; }
-    return deep.length ? p.set(c[deep[0]], poolTop(c[deep[0] + 1]) + 0.05, c[deep[0] + 1]) : p.set(1, poolTop(-4) + 0.05, -4);
+    let seen = -1;
+    for (let n = 0; n < Math.min(40, deep.length); n++) { const i = deep[n]; if (!visibleAt(p.set(c[i], poolTop(c[i + 1]) + 0.05, c[i + 1]), 0.3)) continue; if (reachFrom(HAND.R, p) || reachFrom(HAND.L, p)) return p; if (seen < 0) seen = i; }
+    if (seen < 0 && deep.length) seen = deep[0]; // none that an instrument reaches: the first the scope sees, or else the deepest
+    return seen < 0 ? p.set(1, poolTop(-4) + 0.05, -4) : p.set(c[seen], poolTop(c[seen + 1]) + 0.05, c[seen + 1]);
   }
   for (const z of [4, 3, 5, 2, 1, 6, 0, -1.5]) for (const x of [0, 1.2, -1.2, 2.4, -2.4]) if (visibleAt(p.set(x, poolTop(z) + 0.1, z), 0.3)) return p;
   return p.set(0, poolTop(3) + 0.1, 3);
@@ -55,7 +59,8 @@ const tubeHold = (k, u, o) => Object.assign({
   ent: 'tube', side: k, chip: 'Tube held up with the grasper', ask: 'Grasp the tube here', carry: 'Lift it',
   first: 'Hold the tube up with the grasper in your other hand first: lifted, its mesosalpinx stands up for the bipolar',
   hand: () => OPPH[k], has: () => heldBy('tube', k),
-  at: out => { sampleArr(curG(k).tubeCur, u, out); out.y += 0.1; return out; }, to: (h, out) => out.copy(h.grab.pull.nat).add(_w.set(-0.3 * AN.side[k].s, 1.3, 0.2))
+  at: out => { sampleArr(curG(k).tubeCur, u, out); out.y += 0.1; return out; }, // to: anteriorly, off the ovary; and with each bite that has freed more of it, further that way and back toward the holding hand's own port, which draws the freed tube off the bites still to come
+  to: (h, out) => { const b = Math.min(MESO_N - 1, S.mesoBite[k]), n = h.grab.pull.nat; return out.copy(h.port).sub(n).normalize().multiplyScalar(0.55 * b).add(n).add(_w.set(-0.3 * AN.side[k].s, 1.3 + 0.25 * b, 0.2)); }
 }, o);
 
 function sealStep(o) {
@@ -81,27 +86,35 @@ function sealStep(o) {
     focus(out) { return pointAt(o.uT, out); }
   }, o);
 }
-// Divide a mesosalpinx just under its tube, in MESO_N bites from the fimbrial end to the cornu, each sealed and then cut.
-// The first is the most distal part of it, between the fimbriae and the ovary. The tube has to be held up by the other
-// hand (hold): that is what shows each bite and keeps the jaws off the ovary.
+// Divide a mesosalpinx in MESO_N bites from the fimbrial end to the cornu, each sealed and then cut. The first is the most
+// distal part of it, the web between the fimbriae and the ovary, and is taken in the middle of that web; the others are
+// taken just under the tube. The tube has to be held up by the other hand (hold): that is what shows each bite and keeps
+// the jaws off the ovary. Each bite frees its length of tube, and the hand that holds it keeps its traction: the freed
+// tube rises with the grasper, away from the ovary and out of the way of the next bite.
+const MESO_WEB = 0.9; // where along a mesosalpinx its first bite is asked for: the web between the fimbriae and the ovary
 const MESO_BITE = ['first bite, between the fimbriae and the ovary', 'second bite, under the tube', 'third bite, under the tube', 'last bite, at the cornu'];
 function mesoStep(o) {
   const k = o.side, N = MESO_N, at = b => 1 - (b + 0.5) / N; // at: where along the mesosalpinx bite b is taken (1: its fimbrial end)
-  const pt = (w, out) => { const G = curG(k); sampleArr(G.ridge, 0.6 * w, out); sampleArr(G.tubeAtt, w, _w); return out.lerp(_w, clamp(1 - 0.4 / out.distanceTo(_w), 0.5, 0.9)); }; // on the mesosalpinx, 4 mm from the tube's middle
+  const pt = (w, out, mid) => { const G = curG(k); sampleArr(G.ridge, 0.6 * w, out); sampleArr(G.tubeAtt, w, _w); return out.lerp(_w, mid ? 0.5 : clamp(1 - 0.4 / out.distanceTo(_w), 0.5, 0.9)); }; // on the mesosalpinx, 4 mm from the tube's middle, or (mid) halfway between the tube and the ovary
+  const mark = (b, out) => (b ? pt(at(b), out) : pt(MESO_WEB, out, true)); // where bite b is asked for
   return Object.assign({
-    kind: 'meso', tool: 'bipolar', seal: { ent: 'meso', side: k }, hold: tubeHold(k, o.grip || 0.84, { wanted: () => S.mesoBite[k] < N }),
+    kind: 'meso', tool: 'bipolar', seal: { ent: 'meso', side: k }, hold: tubeHold(k, o.grip || 0.9, { wanted: () => S.mesoBite[k] < N }),
     sealU(P) { const c = at(Math.min(N - 1, S.mesoBite[k])); return Math.abs(P.u - c) <= 0.5 / N + (freeDepth() ? 0.1 : 0.05) ? c : P.u; }, // jaws within reach of the bite that is asked for are on it
     bipolar(h) { const tg = sealTarget(h); return !!tg && !tg.wrong && (holdMissing(this) || !mesoInOrder(k, tg.u)); }, // no seal without the hold, or anywhere but on the bite that is next
-    onCut() { if (o.swing && S.mesoBite[k] >= N) { const h = this.hold.has(); if (h) releaseGrab(h); S.side[k].tubeGoal = 1; } }, // swing: the tube, still on the uterus, is let go and falls back behind it
+    onCut() {
+      const h = this.hold.has();
+      if (o.swing && S.mesoBite[k] >= N) { if (h) releaseGrab(h); S.side[k].tubeGoal = 1; } // swing: the tube, still on the uterus, is let go and falls back behind it
+      else if (h) h.grab.pull.keep = this.hold.to(h, new V3()).sub(h.grab.pull.nat); // the holding hand keeps its traction, and the freed tube rises with it
+    },
     next() {
       const b = S.mesoBite[k]; if (b >= N) return null;
       const e = S.side[k].meso;
-      if (e.seals.length) return { p: pt(e.seals[e.seals.length - 1].u, new V3()), act: 'cut', label: cutLabel() };
-      return { p: pt(e.act ? e.act.u : at(b), new V3()), act: 'seal', label: 'Seal: ' + MESO_BITE[b], prog: e.act ? e.act.p : 0 };
+      if (e.seals.length) return { p: mark(b, new V3()), act: 'cut', label: cutLabel() };
+      return { p: mark(b, new V3()), act: 'seal', label: 'Seal: ' + MESO_BITE[b], prog: e.act ? e.act.p : 0 };
     },
     done() { return S.mesoBite[k] >= N; },
     progress() { return 'Bite ' + Math.min(N, S.mesoBite[k] + 1) + ' of ' + N + (S.side[k].meso.seals.length ? ': sealed, now cut' : ''); },
     frac() { const e = S.side[k].meso; return Math.min(1, (S.mesoBite[k] + (e.seals.length ? 0.66 : e.act ? e.act.p * 0.6 : 0)) / N); },
-    focus(out) { return pt(0.6, out); }
+    focus(out) { const G = curG(k); return sampleArr(G.ridge, 0.36, out).lerp(sampleArr(G.rest, 0.6, _w), 0.75); } // on the mesosalpinx as it lies: the view does not follow the tube as it is lifted
   }, o);
 }

@@ -358,6 +358,7 @@ const MAT = {
   uterus: wet({ map: TEX.uterus, tri: { k: 0.2, n: 0.3, m: 1 }, bs: 0.6 }),
   perit: wet({ map: TEX.perit, tri: { k: 0.1, n: 0.3, m: 1 }, bs: 0.8, fat: TEX.peritFat, ves: TEX.net }),
   bowl: wet({ map: TEX.perit, tri: { k: 0.1, n: 0.3, m: 1 }, bs: 0.8, peel: true, fat: TEX.peritFat, ves: TEX.net }), // the pelvic wall's peritoneum, which a case may open as a window
+  fold: wet({ map: TEX.perit, tri: { k: 0.1, n: 0.3, m: 1 }, bs: 0.8, fat: TEX.peritFat, ves: TEX.net, side: THREE.DoubleSide }), // the same peritoneum where it is raised off the wall as a fold, and may be seen from behind
   leaf: wet({ map: TEX.leaf, side: THREE.DoubleSide, mr: [4, 4], bs: 0.4, roughness: 0.5, transmission: 0.45, transmissionMap: TEX.leaf.userData.trans, thickness: 0, ior: 1.4, ves: TEX.net }), // a strip of it shows the finer net as thickly as its `ves` value says
   bladder: wet({ map: TEX.leaf, tri: { k: 0.15, n: 0.3, m: 1 }, bs: 0.5 }), // the bladder is a bulge under the same peritoneum as the vesicouterine fold
   bowel: wet({ map: TEX.bowel, mr: [8, 5], br: [2, 2], bs: 0.8, fat: TEX.bowelFat }),

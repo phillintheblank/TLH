@@ -222,7 +222,7 @@ const ECT = {
   id: 'ect', name: 'Laparoscopic salpingectomy', tag: ', ruptured right tubal ectopic', blurb: 'Ruptured tubal ectopic with haemoperitoneum. 7 steps.',
   sub: 'Ruptured right tubal ectopic pregnancy. Moderate haemoperitoneum.',
   brief: ['29-year-old, 7 weeks from her last period, with sudden lower abdominal pain and shoulder-tip pain. Positive pregnancy test. Ultrasound: empty uterus, a 3 cm right adnexal mass, free fluid in the pelvis. Heart rate 104 and blood pressure 102/64 after a litre of crystalloid, haemoglobin 10.4 g/dL, blood cross-matched. No previous pelvic infection or tubal surgery.',
-    'She is in lithotomy with a uterine manipulator in place. 10 mm umbilical scope, two 5 mm lateral ports, pneumoperitoneum at 15 mmHg. You are looking toward the pelvis: her right is on the right of the screen. About 500 mL of blood and clot lies in the pelvis, and the right tube is still bleeding.'],
+    'She is in lithotomy with a uterine manipulator in place. 5 mm umbilical scope, two 5 mm lateral ports, pneumoperitoneum at 15 mmHg. You are looking toward the pelvis: her right is on the right of the screen. About 500 mL of blood and clot lies in the pelvis, and the right tube is still bleeding.'],
   steps: ECT_STEPS, insts: ['grasper', 'bipolar', 'suction'], warp: [0, 0], tipZ: 4.6, ureters: false, ebl0: EC.BLOOD, eblWarn: 150, needleHint: '', // ebl0: blood already lost on entry, counted in the estimate; eblWarn is on what is lost after that
   spare: { tube: EC.O }, // the other tube is staying: energy on it is an injury
   labels: [['Ectopic pregnancy', () => ectPt(EC.U, 0.7, _w), () => !S.ect.clots[0] && !S.side[EC.K].spec]],

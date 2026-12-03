@@ -312,7 +312,7 @@ const CYS = {
   id: 'cyst', name: 'Laparoscopic ovarian cystectomy', tag: ', right ovarian dermoid', blurb: 'Dermoid cyst of the right ovary, fertility-sparing. 7 steps.',
   sub: '4 cm dermoid cyst of the right ovary. The ovary is to be kept.',
   brief: ['24-year-old with intermittent right-sided pelvic pain. Ultrasound: a 4 cm right ovarian cyst with an echogenic nodule and acoustic shadowing, typical of a dermoid (mature cystic teratoma). No free fluid, normal tumour markers, normal left ovary. She has no children yet and wants the ovary kept.',
-    'She is in lithotomy with a uterine manipulator in place. 10 mm umbilical scope, two 5 mm lateral ports, pneumoperitoneum at 15 mmHg. You are looking toward the pelvis: her right is on the right of the screen. The aim is to take the cyst out whole and leave as much working ovary as possible.'],
+    'She is in lithotomy with a uterine manipulator in place. 5 mm umbilical scope, two 5 mm lateral ports, pneumoperitoneum at 15 mmHg. You are looking toward the pelvis: her right is on the right of the screen. The aim is to take the cyst out whole and leave as much working ovary as possible.'],
   steps: CYS_STEPS, insts: ['grasper', 'hook', 'bipolar', 'suction'], warp: [0, 0], tipZ: 4.6, ureters: false, eblWarn: 100, needleHint: '',
   spare: { tube: 1 }, // both tubes are staying: energy on either is an injury. So is energy on the other ovary, as in every case.
   labels: [['Dermoid cyst', () => (S.cyst.open > 0.5 ? cyTop(0.5, _w) : cySurf(0.2, 0, 0.6, _w)), () => !S.cyst.out]],

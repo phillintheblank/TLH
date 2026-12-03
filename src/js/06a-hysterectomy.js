@@ -467,7 +467,7 @@ const TLH = {
   id: 'tlh', dressed: true, name: 'Total laparoscopic hysterectomy', tag: ', bilateral salpingectomy', blurb: 'With both tubes; ovaries conserved. 21 steps.',
   sub: 'With bilateral salpingectomy. Ovaries conserved.',
   brief: ['46-year-old with heavy menstrual bleeding and fibroids after failed medical management. Mobile 10-week uterus, no previous abdominal surgery.',
-    'She is in lithotomy and Trendelenburg with a uterine manipulator and colpotomy cup in place. 10 mm umbilical scope, two 5 mm lateral ports, pneumoperitoneum at 15 mmHg. You are looking toward the pelvis: her right is on the right of the screen.'],
+    'She is in lithotomy and Trendelenburg with a uterine manipulator and colpotomy cup in place. 5 mm umbilical scope, two 5 mm lateral ports, pneumoperitoneum at 15 mmHg. You are looking toward the pelvis: her right is on the right of the screen.'],
   steps: TLH_STEPS, insts: ['grasper', 'bipolar', 'hook', 'suction', 'needle'], warp: [0, 0], tipZ: 4.6, ureters: true, eblWarn: 100,
   needleHint: 'The needle driver is for closing the vaginal cuff',
   poolTilt: 0.46, poolDry: 1, // blood runs back into the posterior cul-de-sac, and a millilitre left there is still to be aspirated

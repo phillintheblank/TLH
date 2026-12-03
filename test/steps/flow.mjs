@@ -47,7 +47,12 @@ export default async function (page) {
             if (!fixed && !o.grab && ((dA < -0.65 && dO > dA + 0.3) || (want && want.cuff && tryNo === 5))) { const tool = h.inst; s.setActive(o.key); if (o.inst !== tool) s.setInst(o.key, tool); h = o; d.step(30); }
             if (h.grab && h.grab.pull) { d.park(h.key); const q = d.tipTo(h.key, P, 0.3, false, 260); return { ok: q.ok, carried: true, good: true, hand: h.key, short: +h.tip.distanceTo(P).toFixed(2), clutches: q.clutches }; } // carrying something: take the tip there in space
             if (dip) { d.park(h.key); const q = d.tipTo(h.key, P, 0.35, false, 260), short = h.tip.distanceTo(P); if (short < 1) return { ok: q.ok, dip: true, good: true, hand: h.key, short: +short.toFixed(2) }; } // into a pool: there is nothing to feel for
-            return d.reach(h.key, p, tryNo, want);
+            const r = d.reach(h.key, p, tryNo, want);
+            // A mark on a thin edge with nothing behind it to feel for (the front of the cup rim): the tip slides past it. After three such
+            // tries a person brings the tip back to the mark by eye, in space. Before Build 2.1 the tip that slid past was stopped a little
+            // way on by the uterosacral fold behind, and the next try began from there.
+            if (!r.good && !want && tryNo >= 3 && !h.touch && h.tip.distanceTo(P) > 0.6) { const q = d.tipTo(h.key, P, 0.3, false, 260), short = h.tip.distanceTo(P); return { ok: q.ok, byHand: true, good: short < 0.6, hand: h.key, short: +short.toFixed(2), clutches: q.clutches }; }
+            return r;
           }, [n.p, n.tryNo || 0, n.want || null, !!n.hand, n.act === 'suction']);
           if (VERBOSE || !r.ok) say('   reach ' + JSON.stringify(r));
           if (process.env.MISS && !r.good) { say('   miss: ' + JSON.stringify(await ev(() => { const s = window.__sim; return ['L', 'R'].map(k => { const h = s.HAND[k]; return { k, inst: h.inst, tip: h.tip.toArray().map(v => +v.toFixed(2)), ins: +h.ins.toFixed(2), touch: h.touch, ent: h.pick.ent, side: h.pick.side, hit: h.pick.hit, cross: h.cross, lim: h.lim, ahead: +h.ahead.dist.toFixed(2) }; }); })) + ' target ' + JSON.stringify(n.p.map(v => +v.toFixed(2)))); await shot('miss-' + (missN++)); }

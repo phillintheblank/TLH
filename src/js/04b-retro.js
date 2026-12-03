@@ -257,9 +257,10 @@ const axCornerAt = y => lerp(32, 49, sstep(-0.2, 1.6, y)) * DEG; // how far roun
 function axCorner(k, y, o) { const ph = axCornerAt(y) * axS(k), r = (y >= 0 ? utR(y) : 1.87) + 0.07; return o.set(r * Math.sin(ph), y, r * Math.cos(ph) * 0.94).applyMatrix4(VG.M); }
 function axMakeBehind() {
   for (const k of ['R', 'L']) {
-    const f = AX.fold[k] = new Strip(20, FOLD.NT, MAT.leaf, 1.4, 1.6, k === 'R'), on = FOLD.CAP * (FOLD.NT - 1) / 2 + 1; // on: how many rows from the crest still lie on the ligament
+    const f = AX.fold[k] = new Strip(20, FOLD.NT, MAT.fold, 1, 1, k === 'R'), on = FOLD.CAP * (FOLD.NT - 1) / 2 + 1; // on: how many rows from the crest still lie on the ligament
     axReg(f.mesh, 'usl', k, { strip: f, entAt: face => { const j = Math.floor(Math.min(face.a, face.b, face.c) / f.ns) + 0.5 - (FOLD.NT - 1) / 2; return Math.abs(j) < on ? 'usl' : j < 0 ? 'post' : 'wall'; } }); // over the ligament it is the ligament; its lateral face is the foot of the posterior leaf, its medial face the peritoneum of the cul-de-sac
-    AX.skirt[k] = new Strip(22, 6, MAT.leaf, 1.6, 1, k === 'R'); axReg(AX.skirt[k].mesh, 'post', k, { strip: AX.skirt[k] }); AX.land[k] = vecArr(22);
+    AX.skirt[k] = new Strip(22, 6, MAT.fold, 1, 1, k === 'R'); axReg(AX.skirt[k].mesh, 'post', k, { strip: AX.skirt[k] }); AX.land[k] = vecArr(22);
+    for (const st of [f, AX.skirt[k]]) for (const n of ['fat', 'ves']) st.geo.setAttribute(n, new THREE.BufferAttribute(new Float32Array(st.ns * st.nt), 1)); // both are the wall's own peritoneum, raised off it: they take its colour, fat and vessels where they stand (axSkin)
   }
   // The pouch is one surface, the serosa of the cervix carried on down the back of the vagina, drawn as two meshes that
   // meet along one of its rows just under a colpotomy's line: the part above goes with the uterus; the part below stays
@@ -281,8 +282,8 @@ function axPouchFit() { // the vaginal part of the pouch as the cuff is closed: 
 }
 // What a sheet hanging from p comes down onto: the floor of the pelvis straight under it, or the rectosigmoid or the
 // back of the vagina where either lies under it. A fold of peritoneum ends on an organ; it does not pass through it.
-function axDrop(p, o) {
-  const cs = clamp(p.x / bowlR(p.z, 0)[0], -0.97, 0.97), R = AN.rectumArr, py = p.y; bowlPoint(cs, -Math.sqrt(1 - cs * cs), p.z, -0.08, o);
+function axDrop(p, o) { // a millimetre under the wall's surface: a sheet that comes down to it passes into it there
+  const cs = clamp(p.x / bowlR(p.z, 0)[0], -0.97, 0.97), R = AN.rectumArr, py = p.y; bowlPoint(cs, -Math.sqrt(1 - cs * cs), p.z, -0.1, o);
   let b = 0, bd = 1e9; for (let i = 0; i < 36; i++) { const d = Math.hypot(R[i].x - o.x, R[i].z - o.z); if (d < bd) { bd = d; b = i; } }
   const r = rectR(b / (R.length - 1)) - 0.1; if (bd < r) o.y = Math.max(o.y, R[b].y + Math.sqrt(r * r - bd * bd));
   // the vagina is a slanting tube: where the line straight down from p meets it, worked out in the vagina's own frame
@@ -294,14 +295,25 @@ function axDrop(p, o) {
 // peritoneum is a little way off the ligament's surface, all round its top. Beyond that each face is a sheet from the line
 // where it leaves the ligament to its foot. A sheet on stretch leaves a rod along the line where the straight line from
 // its far edge touches the rod, so that is where each face leaves, and where the skirt above comes down onto it.
-const FOLD = { CAP: 0.32, NT: 15, P: 1.5 }, FS = { C: new V3(), U: new V3(), N: new V3(), F: new V3(), R: 0, phi: 0 }, _fda = new V3(), _fdb = new V3(); // NT: points across the fold; P: how much steeper than its chord a face leaves the ligament (it flattens toward its foot)
+const FOLD = { CAP: 0.26, NT: 15, P: 2.3, TUCK: 0.8, GAP: 0.7 }, FS = { C: new V3(), U: new V3(), N: new V3(), F: new V3(), R: 0, phi: 0 }, _fda = new V3(), _fdb = new V3(); // NT: points across the fold; P: how much steeper than its chord a face leaves the ligament (it flattens toward its foot)
 // The ligament at sx along it: its middle (FS.C), the way square to it that leads away from the floor (FS.U), the way
 // square to both that leads to the sidewall (FS.N), and how far from its middle the peritoneum over it lies (FS.R).
+// How far toward (ux, uz) from C a face may reach, of w cm asked for, before it would lie over the rectosigmoid: no
+// further than a little way under the bowel's near flank (FOLD.TUCK of its radius from its axis), where the peritoneum
+// passes onto the bowel, and never across the top of it. Not less than lo.
+function axOffBowel(C, ux, uz, w, lo) {
+  const R = AN.rectumArr, n = Math.ceil(w / 0.3);
+  for (let q = 1; q <= n; q++) { // out from the ligament a step at a time: it stops where it first comes under the bowel's flank
+    const t = (w * q) / n, x = C.x + ux * t, z = C.z + uz * t; let b = 0, bd = 1e9; for (let i = 0; i < 36; i++) { const d = Math.hypot(R[i].x - x, R[i].z - z); if (d < bd) { bd = d; b = i; } }
+    const r = FOLD.TUCK * rectR(b / (R.length - 1)); if (bd < r) return Math.max(lo, t - (r - bd));
+  }
+  return w;
+}
 function axFoldAt(k, sx) {
   const A = AN.side[k].uslArr; sampleArr(A, sx, FS.C);
   _fda.subVectors(sampleArr(A, Math.min(1, sx + 0.04), _fda), sampleArr(A, Math.max(0, sx - 0.04), _fdb)).normalize();
   FS.U.set(0, 1, 0).addScaledVector(_fda, -_fda.y).normalize(); FS.N.crossVectors(_fda, FS.U); if (FS.N.x * axS(k) < 0) FS.N.negate();
-  FS.R = drapeOver(uslR(sx)) + 0.07 * sstep(0, 0.1, uslR(sx)); return _fda; // the way along it. Under peritoneum the ligament is a band with loose tissue round it: the ridge it raises is rounder than the cord the other cases draw
+  FS.R = drapeOver(uslR(sx)) + 0.04 * sstep(0, 0.1, uslR(sx)); return _fda; // the way along it. Under peritoneum the ligament is a band with loose tissue round it: the ridge it raises is rounder than the cord the other cases draw
 }
 const axFoldCap = (e, phi, o) => o.copy(FS.C).addScaledVector(FS.N, e * FS.R * Math.sin(phi)).addScaledVector(FS.U, FS.R * Math.cos(phi)); // a place on the peritoneum over the ligament: phi round it from its top, toward the sidewall (e = 1) or toward the midline (-1)
 function axFoldTan(P, e, drop) { // how far round the ligament from its top the straight line from P touches it, on side e. drop: P is a face's foot, and the face leaves steeper than its chord
@@ -313,24 +325,31 @@ function axFoldTan(P, e, drop) { // how far round the ligament from its top the 
 // stands, the medial one further, and the two are never laid on one another. Beside the cervix the medial face comes
 // down onto the back of the vagina, and the lateral face closes onto the line down the vagina's side. c, if given,
 // takes its colour: over the ligament the peritoneum is paler, the ligament showing through it.
-function axFoldPt(k, sx, v, o, c) {
+function axFoldPt(k, sx, v, o) {
   const d = (v - 0.5) * 2, t = Math.abs(d), e = d < 0 ? 1 : -1, T = axFoldAt(k, sx), L = Math.hypot(T.x, T.z) || 1, nx = -T.z / L, nz = T.x / L, C = FS.C, y0 = C.y; // (nx, nz): across the ligament, in plan
-  if (c) { const m = (t < FOLD.CAP ? 0.5 + 0.5 * Math.cos((Math.PI * t) / FOLD.CAP) : 0) * sstep(0.03, 0.1, FS.R); c[0] = 1 + 0.1 * m; c[1] = 1 + 0.28 * m; c[2] = 1 + 0.26 * m; }
   if (!t) return axFoldCap(1, 0, o);
-  const w = clamp((d < 0 ? 0.5 : 0.8) * (y0 - axDrop(C, _x3).y), lerp(d < 0 ? 0.3 : 0.5, 0.75, sstep(0.7, 0.95, sx)), d < 0 ? 2 : 2.4) * lerp(0.35, 1, sstep(0, 0.35, sx)) * Math.sign(d) * axS(k); // toward its far end the ligament comes down to the wall, and the fold is low and wide there
-  const F = axDrop(_x2.set(C.x + nx * w, y0, C.z + nz * w), FS.F); FS.phi = axFoldTan(F, e, FOLD.P); // the face's foot, and where the face leaves the ligament
+  const dir = Math.sign(d) * axS(k), lo = lerp(d < 0 ? 0.3 : 0.5, 0.75, sstep(0.7, 0.95, sx)); // toward its far end the ligament comes down to the wall, and the fold is low and wide there
+  let w = clamp((d < 0 ? 0.9 : 1) * (y0 - axDrop(C, _x3).y), lo, 2.8) * lerp(0.35, 1, sstep(0, 0.35, sx)); // a face on stretch sweeps out about as far as the ligament stands high
+  if (d > 0) w = axOffBowel(C, nx * dir, nz * dir, w, Math.min(lo, w));
+  const F = axDrop(_x2.set(C.x + nx * dir * w, y0, C.z + nz * dir * w), FS.F); FS.phi = axFoldTan(F, e, FOLD.P); // the face's foot, where it has passed into the wall's own peritoneum, and where the face leaves the ligament
   if (t <= FOLD.CAP) axFoldCap(e, (FS.phi * t) / FOLD.CAP, o);
   else {
     const q = (t - FOLD.CAP) / (1 - FOLD.CAP), E = axFoldCap(e, FS.phi, _x2); // q: 0 where the face leaves the ligament, 1 at its foot
-    o.lerpVectors(E, F, q); o.y = lerp(E.y, F.y, 1 - Math.pow(1 - q, FOLD.P)); // it comes down steeply at first and then flattens onto what it meets
-    if (q < 1) o.y = Math.max(o.y, axDrop(o, _x3).y);
+    o.lerpVectors(E, F, q); o.y = lerp(E.y, F.y, 1 - Math.pow(1 - q, FOLD.P)); // on stretch it is hollow: it comes down steeply at first and then flattens onto what it meets
+    if (q < 1) o.y = Math.max(o.y, axDrop(o, _x3).y); // over the bowel and the vagina, where either lies under it
   }
   const near = d < 0 ? 1 - sstep(0, 0.16, sx) : 0; return near > 0 ? o.lerp(axCorner(k, -0.2 - 6 * t, _x2), near) : o;
 }
 // Where a sheet that comes down from P meets the lateral side of the fold at sx: on the ligament, where its straight line
-// touches it, or (t: 0 to 1) further down the fold's lateral face. Never nearer the crest than halfway down that side of
-// the ligament: the crest stays the ridge's own, to be seen and to be clicked.
-function axFoldLand(k, sx, P, t, o) { axFoldPt(k, sx, 0, _x1); const on = FS.phi > 0 ? (FOLD.CAP * Math.min(FS.phi, axFoldTan(P, 1))) / FS.phi : 0; return axFoldPt(k, sx, 0.5 - 0.5 * Math.max(t, on, 0.5 * FOLD.CAP), o); }
+// touches it, or (t: 0 to 1) further down the fold's lateral face. Beside the cervix, where the leaf's foot stands over
+// the ligament, that is on the ligament, never nearer the crest than halfway down its side: the crest stays the ridge's
+// own, to be seen and to be clicked. Further out it is in the wall, FOLD.GAP cm beyond the face's foot: the hollow
+// between the ridge and the sidewall is then a trough with the wall for its floor, and not a crease along the ligament.
+function axFoldLand(k, sx, P, t, o) {
+  axFoldPt(k, sx, 0, _x1); const on = FS.phi > 0 ? (FOLD.CAP * Math.min(FS.phi, axFoldTan(P, 1))) / FS.phi : 0, far = sstep(0.04, 0.3, sx), m = Math.max(t, on, lerp(0.5 * FOLD.CAP, 1, far));
+  axFoldPt(k, sx, 0.5 - 0.5 * m, o); if (m < 1) return o;
+  _fdb.subVectors(FS.F, FS.C).setY(0).normalize(); return axDrop(o.copy(FS.F).addScaledVector(_fdb, FOLD.GAP * far), o);
+}
 // How high the folds of peritoneum behind the cervix stand over each column of the floor that the blood pool is fitted to
 // (PF): the uterosacral folds, and the skirts while they are whole. Blood lies on them.
 function axOver() {
@@ -354,13 +373,30 @@ function axNearUsl(k, p) { // the place on a uterosacral ligament nearest to p i
   for (let i = 0; i < A.length - 1; i++) { const ax = A[i].x, az = A[i].z, ex = A[i + 1].x - ax, ez = A[i + 1].z - az, t = clamp(((p.x - ax) * ex + (p.z - az) * ez) / (ex * ex + ez * ez || 1), 0, 1), d = Math.hypot(p.x - ax - t * ex, p.z - az - t * ez); if (d < bd) { bd = d; bs = (i + t) / (A.length - 1); } }
   _near[0] = bs; _near[1] = bd; return _near;
 }
+// A strip of the wall's peritoneum that stands off the wall takes, at each of its points, the wall's colour there and
+// the fat and vessels under it. over(j), if given, says how nearly row j of it lies over a ligament (0 to 1): there it
+// is on stretch, paler, the ligament showing through it, and with less fat under it.
+function axSkin(st, k, over) {
+  const P = st.pos, C = st.geo.attributes.color, F = st.geo.attributes.fat, V = st.geo.attributes.ves, s = axS(k), c = [1, 1, 1], n = P.length, at = P[1] + 3 * P[(n >> 1) + 1] + 7 * P[n - 2] + 11 * P[n >> 2];
+  if (st.skinAt === at) { C.array.set(st.skin); C.needsUpdate = true; return; } st.skinAt = at; // only when it has moved: the strip's own update has written its colour over, so that is put back
+  for (let i = 0; i < F.count; i++) {
+    const p = _x1.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), th = wallTh(p, s), m = over ? over((i / st.ns) | 0) : 0; AXW.col(th, p.z, s, c);
+    C.array[i * 3] = c[0] * (1 + 0.06 * m); C.array[i * 3 + 1] = c[1] * (1 + 0.2 * m); C.array[i * 3 + 2] = c[2] * (1 + 0.18 * m); F.array[i] = AXW.fat(p, th, p.z) * (1 - 0.7 * m); V.array[i] = vesAt(p);
+  }
+  C.needsUpdate = true; F.needsUpdate = true; V.needsUpdate = true; st.skin = Float32Array.from(C.array);
+}
 function axBehind() {
   for (const k of ['R', 'L']) {
     const G = latG(k), open = AX.win[k].g > 0.35, cut = sstep(0.8, 1, S.side[k].postP), bare = sstep(0.05, 0.6, AX.win[k].g), vm = 0.5 + 0.5 * FOLD.CAP;
     // Where the sidewall's peritoneum is opened the ridge opens with it, as a ureter's does: its lateral slope and its
     // crest draw back to the ligament's medial side, the ligament is seen bare, and the cul-de-sac's peritoneum still
     // comes up to it.
-    AX.fold[k].update((sx, v, o, c) => axFoldPt(k, sx, bare ? lerp(v, Math.max(v, vm), bare) : v, o, c));
+    const f = AX.fold[k], mid = (FOLD.NT - 1) / 2, A = AN.side[k].uslArr, R = AN.rectumArr;
+    const lies = 1.1 * A[0].x + 2.3 * A[0].y + 3.7 * A[0].z + 5.1 * A[8].x + 7.3 * A[8].y + 11.9 * A[16].y + 13.1 * R[12].x + 17.3 * R[12].y + 19.7 * R[20].x + R[20].y + 29 * bare;
+    if (f.lies !== lies) { // laid again only when the ligament, the bowel or the window has moved
+      f.lies = lies; f.update((sx, v, o) => axFoldPt(k, sx, bare ? lerp(v, Math.max(v, vm), bare) : v, o));
+      axSkin(f, k, j => { const t = Math.abs(j - mid) / mid; return t < FOLD.CAP ? 0.5 + 0.5 * Math.cos((Math.PI * t) / FOLD.CAP) : 0; });
+    }
     // With the sidewall opened it is out of the way, as the leaf is. And it is the foot of the posterior leaf: an incision
     // that opens the leaf down to the ligament opens it too, and it draws back to the sidewall with the leaf's cut edge.
     AX.skirt[k].mesh.visible = !open && cut < 0.99; if (!AX.skirt[k].mesh.visible) continue;
@@ -373,9 +409,11 @@ function axBehind() {
       if (v < 0.21) { // the first row below the foot: where this column comes down, kept for the rows below it
         const N = axNearUsl(k, o), sx = N[0] * sstep(0, 0.08, u), off = N[1], t = sstep(0.5, 1.4, off);
         axFoldLand(k, sx, o, t, to); if (t >= 1) axDrop(to.lerp(o, sstep(1.4, 3, off)), to);
+        to.lerp(axDrop(o, _xs), sstep(0.8, 1, a)); // at its outer end, where the leaf's foot has come to the wall, it comes straight down to the wall under the foot: nothing that lies under the leaf shows below its edge
       }
-      o.lerp(to, v);
+      const y = lerp(o.y, to.y, 1 - Math.pow(1 - v, 1.7)); o.lerp(to, v); o.y = Math.min(o.y, y); // hollow, as the fold's own faces are: it flattens into the trough
     });
+    axSkin(AX.skirt[k], k);
   }
 }
 
@@ -420,11 +458,13 @@ function axPelvis(dt, time) {
     if (open || S.flap > 0.05) sd.st.areolar.mesh.visible = false;
     AX.shell[k].visible = AX.win[k].g > 0.001 || pre;
     sd.t.ip.mesh.visible = !open; C.ovl.t.on = open; if (open) for (let i = 0; i < 17; i++) sampleArr(sd.cur.ridge, lerp(0.57, 1, i / 16), C.ovl.A[i]);
-    const hg = C.hgn; for (let i = 0; i < 3; i++) { const p = sampleArr(sd.uslArr, 0.96 - 0.23 * i, hg.cp[5 + i]); p.x += (0.3 - 0.02 * i) * s; p.y -= 0.14 * i; } spline(hg.cp, hg.A); // the nerve's lower end lies on the lateral side of the uterosacral ligament
+    const hg = C.hgn; for (let i = 0; i < 3; i++) { const p = sampleArr(sd.uslArr, 0.96 - 0.23 * i, hg.cp[5 + i]); p.x += (0.3 - 0.02 * i) * s; p.y -= 0.42 + 0.06 * i; } spline(hg.cp, hg.A); // the nerve's lower end lies on the lateral side of the uterosacral ligament, deep to it: under the ridge's lateral slope, and in the wall where the ligament has sunk into it
     // The deep uterine vein, under the uterine artery in the cardinal ligament, and the superior vesical artery, under the
     // anterior leaf, are the tour's to show: a case that only points at things has them. An operation, which opens the
-    // leaves they lie under, shows its own uterine vessels and cardinal ligament there and does not draw these.
-    const dv = C.duv, cp = dv.cp || (dv.cp = vecArr(4)); dv.t.on = C.sva.t.on = !!CASE.pointer; // its medial end goes with the uterus
+    // leaves they lie under, shows its own uterine vessels and cardinal ligament there and does not draw these. The vein
+    // lies between the posterior leaf's foot and the wall, where the trough beside the uterosacral fold would leave a few
+    // millimetres of it in view below the leaf's edge: like the ovarian vessels it is drawn once its sidewall is opened.
+    const dv = C.duv, cp = dv.cp || (dv.cp = vecArr(4)); C.sva.t.on = !!CASE.pointer; dv.t.on = C.sva.t.on && open; // its medial end goes with the uterus
     cp[0].copy(dv.pts[0]).applyMatrix4(UT.M); cp[1].copy(dv.pts[1]); axPt(dv.pts[2], dv.s, cp[2]); axPt(dv.pts[3], dv.s, cp[3]); spline(cp, dv.A);
     const wb = AX.web[k], G = sd.cur; wb.mesh.visible = open; // the ureter passes through it, under the artery and over the vein
     if (open) wb.update((sx, v, o, c) => { sampleArr(G.ua, lerp(0.03, 1, sx), o); o.y -= 0.1; o.lerp(sampleArr(dv.A, lerp(0.02, 1, sx), _x1), v); const e = 1 - 0.2 * Math.sin(Math.PI * v); c[0] = e; c[1] = 0.92 * e; c[2] = 0.9 * e; });

@@ -354,7 +354,8 @@ function updateHands(dt) {
     const h = HANDS[i], act = h.ptr.on && S.running && !S.ended, P = h.pick;
     if (h.grab && h.grab.pull) {
       const pl = h.grab.pull;
-      if (act) {
+      if (!act) { if (pl.keep) pl.off.lerp(_g.copy(pl.keep).clampLength(0, pl.max), 1 - Math.exp(-3 * dt)); } // a hand that holds and is not being driven keeps its traction: what it holds rises to `keep` as it is let go
+      else { pl.keep = null;
         if (free) { // the held tissue follows the tip, up to its stretch; past that the instrument is held back
           _g.copy(h.port).addScaledVector(h.dir, h.ins).sub(pl.nat);
           if (_g.length() > pl.max) { _g.setLength(pl.max); poseFromPoint(h, _ft.copy(pl.nat).add(_g)); }

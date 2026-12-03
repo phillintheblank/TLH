@@ -72,14 +72,14 @@ for (const s of [1, -1]) {
     uaX, uaO, uaM2: V().lerpVectors(uaX, uaO, 0.5).add(V(0, 0.1, -0.3)),
     cl1: V(3.0 * s, -2.9, -5.6), cl2: wallPt(-35, -5.6, 0.2, s),
     ft1: V(4.1 * s, -0.3, -0.8), ft2: wallPt(4, -0.6, 0.3, s),
-    uslSac: wallPt(s > 0 ? -62 : -54, -2.0, -0.12, s) // the uterosacral ligament's far end, where it sinks into the wall: on the left the rectosigmoid lies between it and the midline, so it reaches the sacrum further out
+    uslSac: wallPt(s > 0 ? -55 : -48, 0.2, -0.3, s) // the uterosacral ligament's far end, where it has sunk into the wall on its way to the sacrum: the two diverge round the rectum, and on the left the rectosigmoid lies between it and the midline, so it runs further out
   };
 }
-const NS = 33, TUBE_I0 = 16, tubeLimp = i => (i - TUBE_I0) / (NS - 1 - TUBE_I0), VC = 0.35, OV_R = [1.3, 0.85, 0.7], OVLIFT = V(0.2, 2.3, -0.3); // TUBE_I0: the sample halfway along a tube, where it stops being stiff; tubeLimp: how limp it is from there on (0) to the fimbriae (1); OV_R: an ovary's half-axes (along it, toward its free surface, through it); OVLIFT: how far an ovary is lifted off the sidewall by an instrument under the adnexa: almost straight anteriorly (toward the midline, anteriorly, cephalad)
+const NS = 33, TENT = 1.2, TUBE_I0 = 16, tubeLimp = i => (i - TUBE_I0) / (NS - 1 - TUBE_I0), VC = 0.35, OV_R = [1.3, 0.85, 0.7], OVLIFT = V(0.2, 2.3, -0.3); // TUBE_I0: the sample halfway along a tube, where it stops being stiff; tubeLimp: how limp it is from there on (0) to the fimbriae (1); OV_R: an ovary's half-axes (along it, toward its free surface, through it); OVLIFT: how far an ovary is lifted off the sidewall by an instrument under the adnexa: almost straight anteriorly (toward the midline, anteriorly, cephalad)
 class SideGeom {
   constructor(s) {
     this.s = s; this.M = new THREE.Matrix4();
-    for (const k of ['round', 'ridge', 'tube', 'tubeAtt', 'floorA', 'floorP', 'att', 'ua', 'uv', 'cardLow', 'fatTop']) this[k] = vecArr(NS);
+    for (const k of ['round', 'ridge', 'tube', 'tubeAtt', 'rest', 'floorA', 'floorP', 'att', 'ua', 'uv', 'cardLow', 'fatTop']) this[k] = vecArr(NS); // rest: the tube where it lies with nothing holding it
     this.tubeCur = this.tubeAtt; this.ovC = new V3(); this.ovA = new V3(); this.ovQ = new THREE.Quaternion(); this.limp = vecArr(NS - TUBE_I0); this.held = new Float32Array(NS - TUBE_I0); // limp: where the limp end of the tube comes to rest, or is held, sample by sample; held: how firmly each is held (0 to 1)
     this.c = {}; for (const k of ['cR', 'cT', 'cU', 'r1', 'r2', 'ax', 'ovR', 'ovMed', 'ovLat', 'ovTop', 'ipMid', 'fim', 't1', 't2', 'f1', 'f2', 'f3', 'a0', 'a1', 'a2', 'a3', 'm1']) this.c[k] = new V3();
   }
@@ -123,6 +123,7 @@ class SideGeom {
     const t2 = c.t2.lerpVectors(cT, fim, 0.72); t2.x += 0.5 * s; t2.y += 0.22; t2.z += 0.2;
     spline([cT, t1, t2, fim], this.tubeAtt);
     for (let i = TUBE_I0; i < NS; i++) { const f = tubeLimp(i); this.limp[i - TUBE_I0].copy(this.tubeAtt[i].lerp(onOv(i, _ty), f * f)); }
+    for (let i = 0; i < NS; i++) this.rest[i].copy(this.tubeAtt[i]);
     if (st && st.spec) { for (let i = 0; i < NS; i++) this.tube[i].copy(st.spec.pts[i]).add(st.spec.off); this.tubeCur = this.tube; }
     else if (st && st.tubeFree > 0) { // freed of its mesosalpinx it falls back behind the uterus, on its cornu
       const k = easeIO(st.tubeFree); spline([cT, this.L(c.f1, 2.6 * s, 7.3, 0.7), this.L(c.f2, 2.2 * s, 6.4, 1.25), this.L(c.f3, 1.6 * s, 5.3, 1.45)], this.tube);
@@ -150,14 +151,22 @@ class SideGeom {
   }
   pull(p, st) {
     const tube = p.curve === 'tube', arr = tube ? this.tubeCur : this[p.curve], rigid = tube && st && st.spec, e = st && (p.curve === 'round' ? st.round : p.curve === 'ridge' ? st.uo : null), cut = e && e.cut ? e.uc : -1; // cut: where the ligament that is held has been divided. It is then two stumps, and only the one in the jaws goes with them
-    const wt = ui => (rigid ? 1 : cut >= 0 && (ui < cut) !== (p.u < cut) ? 0 : Math.exp(-Math.pow((ui - p.u) / 0.2, 2)) * sstep(0, 0.1, ui) * (tube ? 1 : sstep(1, 0.9, ui))); // a tube cut free comes along whole
+    // A tube is free of its mesosalpinx from its fimbrial end back to uh. Held on that length it comes away like a cord hung
+    // from uh: all of it beyond the jaws goes with them, and between uh and the jaws in proportion (cord: how far that
+    // holds, 0 to 1). It can then be carried as far as the freed length reaches, and the tube that is still attached is
+    // tented where the cord pulls on it, by TENT cm at most.
+    const uh = tube && !rigid && st ? 1 - st.meso.p : 1, cord = tube && !rigid ? sstep(0, 0.06, p.u - uh) : 0, tent = cord ? Math.min(1, TENT / (p.off.length() || 1)) : 1;
+    if (tube && !rigid) { let len = 0; for (let i = 1; i < NS; i++) len += arr[i].distanceTo(arr[i - 1]); p.max = 1.6 + len * Math.max(0, p.u - uh); }
+    const bump = (ui, c) => Math.exp(-Math.pow((ui - c) / 0.2, 2)), hung = ui => (ui >= p.u ? 1 : ui > uh ? lerp(tent, 1, (ui - uh) / (p.u - uh)) : tent * bump(ui, uh));
+    const wt = ui => (rigid ? 1 : cut >= 0 && (ui < cut) !== (p.u < cut) ? 0 : (cord ? lerp(bump(ui, p.u), hung(ui), cord) : bump(ui, p.u)) * sstep(0, 0.1, ui) * (tube ? 1 : sstep(1, 0.9, ui))); // a tube cut free comes along whole
     sampleArr(arr, p.u, p.nat); if (p.gp) p.nat.add(p.gp); // gp: where the jaws are, when that is off the curve (an ovary is held by its surface)
     for (let i = 0; i < NS; i++) arr[i].addScaledVector(p.off, wt(i / (NS - 1)));
+    if (cord) { const G = sampleArr(arr, p.u, _tz); for (let i = Math.ceil(p.u * (NS - 1)); i < NS; i++) arr[i].lerp(_tx.copy(G).addScaledVector(HANG, arr[i].distanceTo(G)), 0.6 * cord); } // beyond the jaws the freed end hangs from them
     if (p.curve === 'ridge') this.ovC.addScaledVector(p.off, wt(0.4)); // the ovary, 0.4 of the way along it
     if (tube) for (let j = 0; j < this.held.length; j++) { const w = wt((TUBE_I0 + j) / (NS - 1)); this.limp[j].addScaledVector(p.off, w); this.held[j] = Math.max(this.held[j], w); }
   }
 }
-const _tx = new V3(), _ty = new V3(), _tz = new V3(), _tq = new THREE.Quaternion();
+const _tx = new V3(), _ty = new V3(), _tz = new V3(), _mr = new V3(), _tq = new THREE.Quaternion(), HANG = V(0, -0.92, 0.4); // HANG: the way a thing hangs in the pelvis, the table head down
 // A tube's radius along it: narrow at the isthmus, wider through the ampulla, flared at the fimbriae; a case can add to it (CASE.tube).
 function tubeRad(name, u) { const look = name && CASE.tube && CASE.tube(name); return lerp(0.15, 0.27, sstep(0.15, 0.8, u)) + 0.2 * sstep(0.9, 1, u) + (look ? look.rad(u) : 0); }
 const tubeLie = (name, i) => 0.8 * tubeRad(name, i / (NS - 1)); // how far the tube's middle is from what it lies on
@@ -586,7 +595,7 @@ function poolDepthAt(x, z) {
 const BAG = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0xc6dcf0, roughness: 0.3, transparent: true, opacity: 0.62, side: THREE.DoubleSide }));
 BAG.visible = false; scene.add(BAG);
 
-const uslR = u => (0.2 + 0.12 * u) * (1 - sstep(0.8, 1, u)); // a uterosacral ligament's radius along it, from the cervix to where it sinks into the wall
+const uslR = u => (0.27 - 0.09 * u) * (1 - sstep(0.8, 1, u)); // a uterosacral ligament's radius along it, from the cervix to where it sinks into the wall
 const IDENT = new THREE.Matrix4();
 const _tp = {}, _tp2 = {}, _a = new V3(), _b = new V3(), _lf = new V3(), _lg = new V3(), _m4 = new THREE.Matrix4();
 function setM(mesh, M) { mesh.matrix.copy(M); mesh.matrixWorldNeedsUpdate = true; }
@@ -711,7 +720,7 @@ function updateSide(sd, time, dt) {
   t.uvA.set(Am.uv, 0, uA - gA, u => 0.22 * taper(u, uA - gA, ua.gk, 0.03) * (1 - 0.35 * sealK(ua, u)), cordCol(ua, COL.vein, 0.045)); setM(t.uvA.mesh, AT);
   t.uvB.set(Al.uv, uA + gA, 1, u => 0.22 * taper(u, uA + gA, ua.gk, 0.03) * (1 - 0.35 * sealK(ua, u)), cordCol(ua, COL.vein, 0.045));
   // uterosacral ligament (stays with the vaginal cuff)
-  _a.set(1.0 * s, -0.2, 1.5).applyMatrix4(VG.M); _b.lerpVectors(_a, SIDEK[s].uslSac, 0.5); _b.y -= 0.35; _b.x += 0.3 * s;
+  _a.set(1.0 * s, -0.2, 1.5).applyMatrix4(VG.M); _b.lerpVectors(_a, SIDEK[s].uslSac, 0.5); _b.y -= 0.35; _b.x += 0.55 * s; // bowed out: the two arch round the rectum
   spline([_a, _b, SIDEK[s].uslSac], sd.uslArr);
   t.usl.set(sd.uslArr, 0, 1, uslR, (u, c) => { c[0] = COL.usl[0]; c[1] = COL.usl[1]; c[2] = COL.usl[2]; });
 
@@ -740,6 +749,7 @@ function updateSide(sd, time, dt) {
   const mesoMask = w => (me.p > 0 ? sstep(1 - me.p - 0.07, 1 - me.p + 0.02, w) : 0);
   const mesoFn = (G, w, v, o, c) => {
     const m = mesoMask(w), vv = v * (1 - 0.55 * m); stripPt(G.ridge, 0.6 * w, G.tubeAtt, w, vv, 0, o); edgeCol(c, m, v);
+    if (m > 0) o.lerp(stripPt(G.ridge, 0.6 * w, G.rest, w, vv, 0, _mr), m); // what is left of a divided part, on the ovary's side, lies where it lay, wherever the freed tube is taken
     for (const z of me.seals) sheetSeal(c, Math.abs(w - z.u) / (z.w * 0.55), 1);
     if (me.act) sheetSeal(c, Math.abs(w - me.act.u) / (me.act.w * 0.55), me.act.p);
   };

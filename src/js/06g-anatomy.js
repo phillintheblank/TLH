@@ -179,7 +179,7 @@ const AXS = [
   { id: 'isthmus', n: 'Uterine isthmus', g: 'Posterior compartment', t: 1, v: 'post', at: axU(0, 3.0, 1.26), hit: P => { if (P.ent !== 'uterus') return false; const y = axLoc(P).y; return y > 2.2 && y < 3.9; },
     f: ['The narrow waist of the uterus between the body and the cervix, at the level of the internal os.', 'Behind, it lies just above where the uterosacral ligaments reach the cervix; in front, at the vesicouterine fold.'],
     w: 'The uterine vessels reach the uterus at this level, and the ureter passes under them 1.5 to 2 cm to the side.' },
-  { id: 'usl', n: 'Uterosacral ligament', g: 'Posterior compartment', t: 1, v: 'post', bi: 1, at: (k, o) => axFoldPt(k || 'R', 0.45, 0.5, o), line: k => [AN.side[k || 'R'].uslArr, 0.05, 0.95], hit: axIs('usl'),
+  { id: 'usl', n: 'Uterosacral ligament', g: 'Posterior compartment', t: 1, v: 'post', bi: 1, at: (k, o) => axFoldPt(k || 'R', 0.3, 0.5, o), line: k => [AN.side[k || 'R'].uslArr, 0.05, 0.95], hit: axIs('usl'),
     f: ['A ridge from the back of the cervix round the side of the rectum toward the sacrum.', 'Antevert the uterus to stretch it: the two ligaments are the sides of the cul-de-sac.'],
     w: 'The ureter runs lateral to it, nearest at the cervix, and the hypogastric nerve lies along its lateral side. It is a common site of deep endometriosis.' },
   { id: 'cds', n: 'Posterior cul-de-sac', g: 'Posterior compartment', t: 1, v: 'post', at: (k, o) => scWall(0, -2.3, 0.04, o), hit: P => (P.ent === 'wall' || P.ent === 'vagina' || (P.ent === 'rectum' && P.point.z < -5.4)) && P.point.z < -4.2 && Math.abs(P.point.x) < 2.5 && P.point.y < -2.4,

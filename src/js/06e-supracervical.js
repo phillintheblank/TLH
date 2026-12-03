@@ -144,7 +144,7 @@ const LSH = {
   id: 'lsh', name: 'Laparoscopic supracervical hysterectomy', tag: ', bilateral salpingectomy', blurb: 'Cervix kept, ahead of a sacrocolpopexy. 19 steps.',
   sub: 'With bilateral salpingectomy. Cervix and ovaries conserved.',
   brief: ['48-year-old, three vaginal births, with a bulge at the introitus and a feeling of incomplete emptying. Stage III uterovaginal prolapse, apical and anterior. A pessary would not stay in. Regular periods, normal cervical screening, normal ultrasound. She has chosen a sacrocolpopexy, with a supracervical hysterectomy first: mesh fixed to a cervix that has been kept is less likely to be exposed later than mesh fixed to a fresh vaginal cuff.',
-    'She is in lithotomy and steep Trendelenburg with a uterine manipulator in place. 10 mm umbilical scope, two 5 mm lateral ports, pneumoperitoneum at 15 mmHg. You are looking toward the pelvis: her right is on the right of the screen. This case ends with the uterus out and the stump dry. The sacrocolpopexy is the next case.'],
+    'She is in lithotomy and steep Trendelenburg with a uterine manipulator in place. 5 mm umbilical scope, two 5 mm lateral ports, pneumoperitoneum at 15 mmHg. You are looking toward the pelvis: her right is on the right of the screen. This case ends with the uterus out and the stump dry. The sacrocolpopexy is the next case.'],
   steps: LSH_STEPS, insts: ['grasper', 'bipolar', 'hook', 'suction'], warp: [0, 0], tipZ: 4.6, ureters: true, eblWarn: 100, needleHint: '',
   cervix: true, // the cervix stays: there is no cup, no colpotomy and no cuff
   labels: [['Uterus', () => _w.set(0, 7.6, 0).applyMatrix4(UT.M), () => S.specimen !== 'out'], ['Cervical stump', () => _w.set(0, LS.YA, 0).applyMatrix4(VG.M), () => S.lsh.off]],

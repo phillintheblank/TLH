@@ -49,8 +49,11 @@ export default async function (page) {
   ok(Math.max(right, up, fwd) / Math.min(right, up, fwd) < 1.36, 'the same hand travel gives about the same tip travel in every direction (' + f2([right, up, fwd]).join(', ') + ' cm)');
   d = await ev(() => window.__mv('R', 0, 0, -0.06, 12));
   ok(Math.abs(d[2] + fwd) < 0.2, 'drawing the hand back the same distance brings the tip back (' + d[2].toFixed(2) + ' cm): no slack on reversing');
-  d = await ev(() => { const dr = window.__drv, a = window.__cf('L'), b = window.__cf('R'); for (let i = 0; i < 12; i++) { dr.move('L', 0, 0, 0.005); dr.move('R', 0, 0, -0.005); dr.step(1); } dr.step(14); const p = window.__cf('L'), q = window.__cf('R'); return [p[2] - a[2], q[2] - b[2]]; });
-  ok(d[0] > 0.8 && d[1] < -0.8, 'both hands at once: left in ' + d[0].toFixed(2) + ' cm, right out ' + d[1].toFixed(2) + ' cm');
+  d = await ev(() => { const dr = window.__drv, a = window.__cf('L'), b = window.__cf('R'); for (let i = 0; i < 12; i++) { dr.move('L', 0, 0, -0.005); dr.move('R', 0, 0, 0.005); dr.step(1); } dr.step(14); const p = window.__cf('L'), q = window.__cf('R'); return [p[2] - a[2], q[2] - b[2]]; });
+  // The left tip comes out and the right goes in, where neither meets tissue. Until Build 2.1 the left was pushed in a second
+  // time, which ends against the left utero-ovarian ligament: with the tracker's jitter it could stop short of the limit.
+  ok(d[0] < -0.8 && d[1] > 0.8, 'both hands at once: left out ' + d[0].toFixed(2) + ' cm, right in ' + d[1].toFixed(2) + ' cm');
+  await ev(() => window.__mv('R', 0, 0, -0.12, 24)); // the right tip back out to where the checks below have always had it, 1.5 cm short of where it began
 
   // --- what used to make the instrument jump
   d = await ev(() => { const dr = window.__drv; window.__sim.HAND.L.ins = 10.5; dr.step(10); const a = window.__av('L'); dr.hands.L.ap = 0.14; dr.step(12); const b = window.__av('L'); dr.hands.L.ap = 0.62; dr.step(10); return window.__gap(a, b); });
