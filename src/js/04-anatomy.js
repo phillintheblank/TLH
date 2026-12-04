@@ -596,6 +596,8 @@ const BAG = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshPh
 BAG.visible = false; scene.add(BAG);
 
 const uslR = u => (0.27 - 0.09 * u) * (1 - sstep(0.8, 1, u)); // a uterosacral ligament's radius along it, from the cervix to where it sinks into the wall
+// Its course on side s with the vagina at M, written into A: from the back of the cervix to where it has sunk into the wall, bowed out, since the two arch round the rectum.
+function uslCourse(s, M, A) { _a.set(1.0 * s, -0.2, 1.5).applyMatrix4(M); _b.lerpVectors(_a, SIDEK[s].uslSac, 0.5); _b.y -= 0.35; _b.x += 0.55 * s; return spline([_a, _b, SIDEK[s].uslSac], A); }
 const IDENT = new THREE.Matrix4();
 const _tp = {}, _tp2 = {}, _a = new V3(), _b = new V3(), _lf = new V3(), _lg = new V3(), _m4 = new THREE.Matrix4();
 function setM(mesh, M) { mesh.matrix.copy(M); mesh.matrixWorldNeedsUpdate = true; }
@@ -720,9 +722,7 @@ function updateSide(sd, time, dt) {
   t.uvA.set(Am.uv, 0, uA - gA, u => 0.22 * taper(u, uA - gA, ua.gk, 0.03) * (1 - 0.35 * sealK(ua, u)), cordCol(ua, COL.vein, 0.045)); setM(t.uvA.mesh, AT);
   t.uvB.set(Al.uv, uA + gA, 1, u => 0.22 * taper(u, uA + gA, ua.gk, 0.03) * (1 - 0.35 * sealK(ua, u)), cordCol(ua, COL.vein, 0.045));
   // uterosacral ligament (stays with the vaginal cuff)
-  _a.set(1.0 * s, -0.2, 1.5).applyMatrix4(VG.M); _b.lerpVectors(_a, SIDEK[s].uslSac, 0.5); _b.y -= 0.35; _b.x += 0.55 * s; // bowed out: the two arch round the rectum
-  spline([_a, _b, SIDEK[s].uslSac], sd.uslArr);
-  t.usl.set(sd.uslArr, 0, 1, uslR, (u, c) => { c[0] = COL.usl[0]; c[1] = COL.usl[1]; c[2] = COL.usl[2]; });
+  t.usl.set(uslCourse(s, VG.M, sd.uslArr), 0, 1, uslR, (u, c) => { c[0] = COL.usl[0]; c[1] = COL.usl[1]; c[2] = COL.usl[2]; });
 
   // anterior leaf
   const antMask = v => Math.max(rd.gk * sstep(0.72, 1, v), st.antP > 0 ? sstep(1 - st.antP - 0.12, 1 - st.antP + 0.02, v) : 0);

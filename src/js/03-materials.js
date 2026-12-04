@@ -231,12 +231,12 @@ vec3 triNormal( sampler2D t, float k, vec2 sc, float k2, vec2 sc2, vec3 on, vec3
 	a = vec3( a.xy + on.zy, abs( a.z ) * on.x ); b = vec3( b.xy + on.xz, abs( b.z ) * on.y ); c = vec3( c.xy + on.xy, abs( c.z ) * on.z );
 	return normalize( normalMatrix * normalize( a.zyx * tw.x + b.xzy * tw.y + c.xyz * tw.z ) );
 }`;
-const TRI_MAP = `
+const TRI_MAP = rest => `
 	vec3 triON = normalize( vON );
 	#ifdef DOUBLE_SIDED
 		if ( ! gl_FrontFacing ) triON = - triON;
 	#endif
-	vec3 triW = pow( abs( triON ), vec3( 4.0 ) ); triW /= triW.x + triW.y + triW.z;
+	vec3 triW = pow( abs( ${rest ? 'normalize( vRN )' : 'triON'} ), vec3( 4.0 ) ); triW /= triW.x + triW.y + triW.z;
 	vec4 triC = texture2D( map, vOP.zy * triK.x ) * triW.x + texture2D( map, vOP.xz * triK.x + 0.37 ) * triW.y + texture2D( map, vOP.xy * triK.x + 0.71 ) * triW.z;`;
 // 5. Fat under thin peritoneum. A material made with a second colour map (fat) shows it where the mesh's per-vertex
 //    `fat` value is high, with the edge of each patch following the fat's own lobules. A mesh without the value shows none.
@@ -260,6 +260,10 @@ const UV_VES = `
 	diffuseColor *= texture2D( map, vMapUv );
 	diffuseColor.rgb *= mix( vec3( 1.0 ), texture2D( vesMap, vMapUv * 0.9 + 0.29 ).rgb, vVes );
 #endif`;
+// 9. A sheet of tissue that moves and stretches carries its pattern with it. A material made with tri.rest is textured
+//    by where each vertex lies with nothing moved (its `rest` value) and which way it faces there (`restN`), not by where
+//    it is now: the pattern is the one the surface has in that place, and it stretches with the sheet instead of the
+//    sheet sliding through it. It is lit by where it is now.
 // 3. Tissue dents under a pressing instrument tip: vertices near the contact are pushed along the shaft and their
 //    normals lean into the pit. One dent per hand: xyz = contact point, w = depth in cm (0 = none).
 const DENT = { pos: { value: [new THREE.Vector4(), new THREE.Vector4()] }, dir: { value: [new V3(0, 0, -1), new V3(0, 0, -1)] } };
@@ -320,17 +324,17 @@ function dentDepth(peel) {
 function tissueHook(tri, peel, fat, ves) {
   return sh => {
     sh.uniforms.dent = DENT.pos; sh.uniforms.dentDir = DENT.dir;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float dry;\nvarying float vDry;' + DENT_PARS + (tri ? '\nvarying vec3 vOP;\nvarying vec3 vON;' : '') + (peel ? '\nvarying vec3 vWP;' : '') + (fat ? '\nattribute float fat;\nvarying float vFat;' : '') + (ves ? '\nattribute float ves;\nvarying float vVes;' : ''))
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float dry;\nvarying float vDry;' + DENT_PARS + (tri ? '\nvarying vec3 vOP;\nvarying vec3 vON;' + (tri.rest ? '\nattribute vec3 rest;\nattribute vec3 restN;\nvarying vec3 vRN;' : '') : '') + (peel ? '\nvarying vec3 vWP;' : '') + (fat ? '\nattribute float fat;\nvarying float vFat;' : '') + (ves ? '\nattribute float ves;\nvarying float vVes;' : ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n\tvec3 dentOff = vec3( 0.0 );\n\tdentApply( position, dentOff, objectNormal );')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += dentOff;\n\tvDry = dry;' + (tri ? '\n\tvOP = position; vON = normal;' : '') + (peel ? PEEL_VERT : '') + (fat ? '\n\tvFat = fat;' : '') + (ves ? '\n\tvVes = ves;' : ''));
-    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDry;' + (tri ? TRI_PARS : '') + (peel ? PEEL_PARS : '') + (fat ? '\nuniform sampler2D fatMap; varying float vFat;' : '') + (ves ? '\nuniform sampler2D vesMap; varying float vVes;' : ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += dentOff;\n\tvDry = dry;' + (tri ? (tri.rest ? '\n\tvOP = rest; vON = normal; vRN = restN;' : '\n\tvOP = position; vON = normal;') : '') + (peel ? PEEL_VERT : '') + (fat ? '\n\tvFat = fat;' : '') + (ves ? '\n\tvVes = ves;' : ''));
+    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDry;' + (tri ? TRI_PARS + (tri.rest ? '\nvarying vec3 vRN;' : '') : '') + (peel ? PEEL_PARS : '') + (fat ? '\nuniform sampler2D fatMap; varying float vFat;' : '') + (ves ? '\nuniform sampler2D vesMap; varying float vVes;' : ''))
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n\tmaterial.roughness = mix( material.roughness, 0.93, vDry );\n\t#ifdef USE_CLEARCOAT\n\t\tmaterial.clearcoat *= 1.0 - vDry;\n\t#endif');
     if (fat) sh.uniforms.fatMap = { value: fat }; if (ves) sh.uniforms.vesMap = { value: ves };
     if (!tri && fat) f = f.replace('#include <map_fragment>', UV_FAT);
     if (!tri && ves) f = f.replace('#include <map_fragment>', UV_VES);
     if (tri) {
       sh.uniforms.triK = { value: new V3(tri.k, tri.n, tri.m) };
-      f = f.replace('#include <map_fragment>', TRI_MAP + (fat ? TRI_FAT : '') + (ves ? TRI_VES : '') + '\n\tdiffuseColor *= triC;')
+      f = f.replace('#include <map_fragment>', TRI_MAP(tri.rest) + (fat ? TRI_FAT : '') + (ves ? TRI_VES : '') + '\n\tdiffuseColor *= triC;')
         .replace('#include <normal_fragment_maps>', '\tnormal = triNormal( normalMap, triK.y, normalScale, 0.0, vec2( 0.0 ), triON, triW );')
         .replace('#include <clearcoat_normal_fragment_maps>', '\tclearcoatNormal = triNormal( clearcoatNormalMap, triK.z, clearcoatNormalScale, triK.z * 0.21, clearcoatNormalScale * 1.7, triON, triW );');
     }
@@ -350,7 +354,7 @@ function wet(o) {
   delete p.mr; delete p.ms; delete p.relief; delete p.bs; delete p.br; delete p.tri; delete p.peel; delete p.fat; delete p.ves;
   if (o.peel) { p.alphaTest = 0.5; p.alphaToCoverage = true; }
   const m = new THREE.MeshPhysicalMaterial(p);
-  m.onBeforeCompile = tissueHook(o.tri, o.peel, o.fat, o.ves); m.customProgramCacheKey = () => (o.tri ? 'tissue-tri' : 'tissue') + (o.peel ? '-peel' : '') + (o.fat ? '-fat' : '') + (o.ves ? '-ves' : '');
+  m.onBeforeCompile = tissueHook(o.tri, o.peel, o.fat, o.ves); m.customProgramCacheKey = () => (o.tri ? 'tissue-tri' + (o.tri.rest ? '-rest' : '') : 'tissue') + (o.peel ? '-peel' : '') + (o.fat ? '-fat' : '') + (o.ves ? '-ves' : '');
   m.userData.depth = dentDepth(o.peel);
   return m;
 }
@@ -358,7 +362,7 @@ const MAT = {
   uterus: wet({ map: TEX.uterus, tri: { k: 0.2, n: 0.3, m: 1 }, bs: 0.6 }),
   perit: wet({ map: TEX.perit, tri: { k: 0.1, n: 0.3, m: 1 }, bs: 0.8, fat: TEX.peritFat, ves: TEX.net }),
   bowl: wet({ map: TEX.perit, tri: { k: 0.1, n: 0.3, m: 1 }, bs: 0.8, peel: true, fat: TEX.peritFat, ves: TEX.net }), // the pelvic wall's peritoneum, which a case may open as a window
-  fold: wet({ map: TEX.perit, tri: { k: 0.1, n: 0.3, m: 1 }, bs: 0.8, fat: TEX.peritFat, ves: TEX.net, side: THREE.DoubleSide }), // the same peritoneum where it is raised off the wall as a fold, and may be seen from behind
+  fold: wet({ map: TEX.perit, tri: { k: 0.1, n: 0.3, m: 1, rest: true }, bs: 0.8, fat: TEX.peritFat, ves: TEX.net, side: THREE.DoubleSide }), // the same peritoneum where it is raised off the wall as a sheet, and may be seen from behind: it carries the wall's pattern with it from where it lies at rest
   leaf: wet({ map: TEX.leaf, side: THREE.DoubleSide, mr: [4, 4], bs: 0.4, roughness: 0.5, transmission: 0.45, transmissionMap: TEX.leaf.userData.trans, thickness: 0, ior: 1.4, ves: TEX.net }), // a strip of it shows the finer net as thickly as its `ves` value says
   bladder: wet({ map: TEX.leaf, tri: { k: 0.15, n: 0.3, m: 1 }, bs: 0.5 }), // the bladder is a bulge under the same peritoneum as the vesicouterine fold
   bowel: wet({ map: TEX.bowel, mr: [8, 5], br: [2, 2], bs: 0.8, fat: TEX.bowelFat }),

@@ -174,7 +174,7 @@ function fillPick(h, hit) {
   P.hit = !!hit;
   if (!hit) { P.mesh = null; P.ent = null; P.side = null; return; }
   const o = hit.object, ud = o.userData;
-  P.mesh = o; P.ent = ud.entAt ? ud.entAt(hit.face) : ud.ent; P.side = ud.side; P.piece = ud.piece || null; P.dist = hit.distance; // entAt: a mesh that is one thing in one part and another in another
+  P.mesh = o; P.ent = ud.entAt ? ud.entAt(hit.face) : ud.ent; P.side = ud.sideAt ? ud.sideAt(hit.face) : ud.side; P.piece = ud.piece || null; P.dist = hit.distance; // entAt, sideAt: a mesh that is one thing in one part and another in another, or lies on both sides
   P.point.copy(hit.point);
   P.normal.copy(hit.face.normal).transformDirection(o.matrixWorld);
   if (P.normal.dot(h.ray.direction) > 0) P.normal.negate();

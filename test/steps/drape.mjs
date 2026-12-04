@@ -6,8 +6,9 @@
 // peritoneum opens the drape with it. What lies deeper raises it less (the genitofemoral nerve) or not at all (the
 // superior hypogastric plexus, a web of fine strands that lies on the left common iliac vein).
 // Deeper still, the cardinal ligament: the web under the uterine artery, from the side of the cervix to the sidewall,
-// marked in its cervical part. And behind the cervix, in the dressed pelvis, the uterosacral ligaments: each under a
-// ridge of peritoneum that slopes away to the sidewall and into the cul-de-sac, with no bare cord to be seen.
+// marked in its cervical part. And behind the cervix, in the dressed pelvis, the peritoneum of the cul-de-sac: one sheet
+// from sidewall to sidewall, raised into a ridge over each uterosacral ligament, joined in the midline, fixed to the
+// cervix in front and passing into the rectosigmoid below, which stretches as the uterus is moved and does not slide.
 export default async function (page) {
   const ev = (fn, a) => page.evaluate(fn, a);
   const ok = (name, pass, info) => console.log((pass ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : ''));
@@ -155,7 +156,7 @@ export default async function (page) {
     const ridge = at(4), mark = what(s.axPickAt(s.AXS.find(q => q.id === 'urwall').at('R', V))), skirt = [at(1), at(7)], u = c.u0 + ((c.u1 - c.u0) * i) / (n - 1);
     go('iiaR'); const open = s.AX.win.R.g, bare = what(s.axPickAt(s.AXS.find(q => q.id === 'iia').at('R', V))), has = !!s.AX.c.R.iia.drape;
     // the uterosacral ligament's ridge opens with the sidewall too: seen from straight above, the ligament itself is the first thing met on that side, and still the ridge on the other
-    const rc = new s.THREE.Raycaster(), over = k => { const A = s.AN.side[k].uslArr, p = A[Math.round(0.5 * (A.length - 1))]; rc.set(new s.THREE.Vector3(p.x, p.y + 2, p.z), new s.THREE.Vector3(0, -1, 0)); const h = rc.intersectObjects([s.AN.side[k].t.usl.mesh, s.AX.fold[k].mesh], false)[0]; return h ? (h.object === s.AX.fold[k].mesh ? 'ridge' : 'ligament') : 'none'; };
+    const rc = new s.THREE.Raycaster(), over = k => { const A = s.AN.side[k].uslArr, p = A[Math.round(0.5 * (A.length - 1))]; rc.set(new s.THREE.Vector3(p.x, p.y + 2, p.z), new s.THREE.Vector3(0, -1, 0)); const h = rc.intersectObjects([s.AN.side[k].t.usl.mesh, s.AX.cds.mesh], false)[0]; return h ? (h.object === s.AX.cds.mesh ? 'ridge' : 'ligament') : 'none'; };
     const usl = [over('R'), over('L')];
     go('urwallR'); const shut = s.AX.win.R.g, uslShut = [over('R'), over('L')];
     return { ridge, mark, skirt, u: +u.toFixed(3), open, bare, has, shut, usl, uslShut };
@@ -188,52 +189,76 @@ export default async function (page) {
   ok('a click on the ridge over the right ureter is the right ureter, at that place along it, as it must be for the ureter to be identified and for heat on it to count; a click on the ridge\'s skirt is the wall',
     tp.ent === 'ureter' && tp.side === 'R' && tp.drape && Math.abs(tp.u - tp.want) < 0.03 && tp.skirt === 'wall', tp);
 
-  // ---- the uterosacral ligaments: under the peritoneum too ----
+  // ---- the peritoneum of the cul-de-sac: one sheet from sidewall to sidewall, over both uterosacral ligaments ----
   const us = await ev(() => {
-    const s = window.__sim, T3 = s.THREE, V = new T3.Vector3(), C = new T3.Vector3(), D = window.__dr, st = s.STEPS[s.S.step], out = { on: [], lat: [], med: [], over: [], clear: [], feet: 0, pale: [], bare: 0, cord: [], mat: [], ends: [], end: [], hid: [] };
-    s.setPoseGoal({ yaw: 0, pitch: 0.6, push: 0.3 }); st.focus = o => o.set(0, -4.2, -3.2); st.dist = 10; for (let t = 0; t < 150; t++) s.tick(0.033); s.render(0.5); // look into the cul-de-sac, the uterus anteverted
-    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, rc = new T3.Raycaster();
-    for (const k of ['R', 'L']) {
-      const f = s.AX.fold[k], P = f.pos, ns = f.ns, nt = f.nt, mid = (nt - 1) / 2, A = s.AN.side[k].uslArr, cord = s.AN.side[k].t.usl.mesh, at = (i, j) => V.set(P[(j * ns + i) * 3], P[(j * ns + i) * 3 + 1], P[(j * ns + i) * 3 + 2]);
-      let lo = 9, hi = -9, clear = 9;
-      for (let i = 2; i < ns - 4; i++) { // along the ligament, where it is a cord of some thickness
-        const u = i / (ns - 1), x = u * (A.length - 1), a = Math.min(A.length - 2, Math.floor(x)); C.lerpVectors(A[a], A[a + 1], x - a); const rad = (0.27 - 0.09 * u) * (1 - sm(0.8, 1, u));
-        const top = at(i, mid).distanceTo(C) - rad; lo = Math.min(lo, top); hi = Math.max(hi, top);
-        for (let j = 0; j < nt; j++) clear = Math.min(clear, at(i, j).distanceTo(C) - rad);
-        for (const j of [0, nt - 1]) { at(i, j); rc.set(new T3.Vector3(V.x, V.y + 1.5, V.z), new T3.Vector3(0, -1, 0)); const h = rc.intersectObjects(s.PICKS, false).filter(x => s.shown(x.object))[0]; if (h && h.object === f.mesh && h.point.y < V.y + 0.03) out.feet++; } // a foot that lies in the open, on top of everything
+    const s = window.__sim, T3 = s.THREE, V = new T3.Vector3(), C = new T3.Vector3(), D = window.__dr, st = s.STEPS[s.S.step], f = s.AX.cds, mesh = f.mesh, P = f.pos, ns = f.ns, nt = f.nt, NL = 7, crest = { R: NL, L: nt - 1 - NL };
+    const out = { on: [], lat: [], med: [], pale: [], cord: [], ends: [], hid: [], pos: [] };
+    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, rc = new T3.Raycaster(), DOWN = new T3.Vector3(0, -1, 0), at = (i, j) => V.set(P[(j * ns + i) * 3], P[(j * ns + i) * 3 + 1], P[(j * ns + i) * 3 + 2]);
+    const rad = u => (0.27 - 0.09 * u) * (1 - sm(0.8, 1, u)), lig = (k, u) => { const A = s.AN.side[k].uslArr, x = u * (A.length - 1), a = Math.min(A.length - 2, Math.floor(x)); return C.lerpVectors(A[a], A[a + 1], x - a); };
+    const rectR = u => 1.3 * (1 + 0.13 * Math.pow(Math.abs(Math.sin(u * 27 + Math.sin(u * 9))), 0.55) + 0.05 * Math.sin(u * 13 + 1)), rest = Float32Array.from(f.geo.attributes.rest.array), sum = a => { let t = 0; for (let i = 0; i < a.length; i++) t += a[i] * (1 + (i % 7)); return t; };
+    // The sheet as it lies now. over, clear: along each ligament where it is a cord of some thickness, how far the crest stands
+    // off it (least and most), and the least that any point of the sheet does. feet: lateral feet that lie in the open, on top
+    // of everything. front: points of its front edge, between the ligaments, that are not under the surface of the vagina.
+    // end: how high its far end stands over what lies there. open: places between the two crests where a line straight down
+    // does not pass through it. deep: points of it between the two crests that lie more than 2.5 mm inside the rectosigmoid
+    // (it is laid a millimetre under the bowel's surface; the bowel's haustra make that up to 2 mm as measured here); on:
+    // points just under the bowel's surface, where it has passed into the bowel. bare: places in the picture that show a ligament's cord. moved: how far a crest lies from where it lies at rest, at most.
+    const lies = () => {
+      const r = { over: [], clear: [], feet: 0, front: 0, end: -9, open: 0, deep: 0, on: 0, bare: 0, moved: 0, rest: sum(f.geo.attributes.rest.array) === sum(rest) }, R = s.AN.rectumArr, inv = s.VG.M.clone().invert();
+      for (const k of ['R', 'L']) {
+        let lo = 9, hi = -9, clear = 9;
+        for (let i = 2; i < ns - 4; i++) { const u = i / (ns - 1); lig(k, u); const top = at(i, crest[k]).distanceTo(C) - rad(u); lo = Math.min(lo, top); hi = Math.max(hi, top); for (let j = 0; j < nt; j++) clear = Math.min(clear, at(i, j).distanceTo(C) - rad(u)); }
+        r.over.push([+lo.toFixed(3), +hi.toFixed(3)]); r.clear.push(+clear.toFixed(3));
       }
-      out.over.push([+lo.toFixed(3), +hi.toFixed(3)]); out.clear.push(+clear.toFixed(3)); out.cord.push(s.shown(cord));
-      const what = (i, j) => { const p = s.axPickAt(at(i, j)); return p.hit ? p.ent + (p.mesh === f.mesh ? ':fold' : p.mesh === cord ? ':cord' : '') : 'none'; };
-      // the lateral face is turned away from the scope here, behind the ridge: asked of the fold itself, along a line onto that face
-      const face = (i, j) => { at(i, j); const n = new T3.Vector3().fromArray(f.geo.attributes.normal.array, (j * ns + i) * 3); for (const e of [1, -1]) { rc.set(V.clone().addScaledVector(n, 0.3 * e), n.clone().multiplyScalar(-e)); const h = rc.intersectObject(f.mesh, false)[0]; if (h) return f.mesh.userData.entAt(h.face); } return 'none'; };
-      out.on.push(what(8, mid)); out.med.push(what(8, mid + 4)); out.lat.push(face(14, 2)); // the medial face is asked high on it: lower down it has passed under the flank of the bowel
-      out.mat.push(f.mesh.material === s.MAT.fold && s.AX.skirt[k].mesh.material === s.MAT.fold && s.MAT.fold.map === s.MAT.bowl.map); out.ends.push([+A[0].x.toFixed(1), +A[A.length - 1].x.toFixed(1)]);
-      let top = -9; for (let j = 0; j < nt; j++) { at(ns - 1, j); rc.set(new T3.Vector3(V.x, V.y + 3, V.z), new T3.Vector3(0, -1, 0)); const h = rc.intersectObjects(s.PICKS, false).filter(x => s.shown(x.object) && x.object !== f.mesh && x.object !== s.AX.skirt[k].mesh)[0]; if (h) top = Math.max(top, V.y - h.point.y); } out.end.push(+top.toFixed(2)); // how high the fold's far end stands over what lies there
-      const col = f.geo.attributes.color.array, g = (i, j) => col[(j * ns + i) * 3 + 1]; out.pale.push([+g(8, mid).toFixed(2), +g(8, nt - 2).toFixed(2)]);
+      for (let i = 2; i < ns - 4; i++) for (const j of [0, nt - 1]) { at(i, j); rc.set(new T3.Vector3(V.x, V.y + 1.5, V.z), DOWN); const h = rc.intersectObjects(s.PICKS, false).filter(x => s.shown(x.object))[0]; if (h && h.object === mesh && h.point.y < V.y + 0.03) r.feet++; }
+      for (let j = NL + 3; j <= nt - NL - 4; j++) { at(0, j).applyMatrix4(inv); if (Math.hypot(V.x, V.z / 0.94) > 1.875) r.front++; }
+      for (let j = 0; j < nt; j++) { at(ns - 1, j); const y = V.y; rc.set(new T3.Vector3(V.x, V.y + 3, V.z), DOWN); const h = rc.intersectObjects(s.PICKS, false).filter(x => s.shown(x.object) && x.object !== mesh && x.object !== s.AX.skirt.R.mesh && x.object !== s.AX.skirt.L.mesh)[0]; if (h) r.end = Math.max(r.end, y - h.point.y); }
+      for (let i = 1; i < ns - 2; i++) for (let j = crest.R; j < crest.L; j++) { const a = at(i, j).clone(), b = at(i + 1, j).clone(), c = at(i, j + 1); rc.set(new T3.Vector3((a.x + b.x + c.x) / 3, 6, (a.z + b.z + c.z) / 3), DOWN); if (!rc.intersectObject(mesh, false).length) r.open++; } // under the middle of one triangle of each of its squares
+      for (let j = crest.R; j <= crest.L; j++) for (let i = 0; i < ns; i++) {
+        const n = (j * ns + i) * 3; let b = 0, bd = 9; for (let m = 0; m < 36; m++) { const d = Math.hypot(R[m].x - P[n], R[m].y - P[n + 1], R[m].z - P[n + 2]); if (d < bd) { bd = d; b = m; } }
+        const rr = rectR(b / (R.length - 1)); if (bd < rr - 0.25) r.deep++; else if (bd < rr) r.on++;
+      }
+      for (let i = 2; i < ns; i++) for (const k of ['R', 'L']) { const n = (crest[k] * ns + i) * 3; r.moved = Math.max(r.moved, Math.hypot(P[n] - rest[n], P[n + 1] - rest[n + 1], P[n + 2] - rest[n + 2])); }
+      for (let iy = 0; iy < 26; iy++) for (let ix = 0; ix < 40; ix++) { const h = D.first(-0.97 + (1.94 * ix) / 39, -0.95 + (1.9 * iy) / 25); if (h && (h.object === s.AN.side.R.t.usl.mesh || h.object === s.AN.side.L.t.usl.mesh)) r.bare++; }
+      r.moved = +r.moved.toFixed(2); r.end = +r.end.toFixed(2); return r;
+    };
+    s.setPoseGoal({ yaw: 0, pitch: 0.6, push: 0.3 }); st.focus = o => o.set(0, -4.2, -3.2); st.dist = 10; for (let t = 0; t < 150; t++) s.tick(0.033); s.render(0.5); // look into the cul-de-sac, the uterus anteverted
+    out.first = lies(); out.one = f.geo.index.count === (ns - 1) * (nt - 1) * 6 && !s.AX.fold;
+    out.mat = mesh.material === s.MAT.fold && s.AX.skirt.R.mesh.material === s.MAT.fold && s.AX.skirt.L.mesh.material === s.MAT.fold && s.MAT.fold.map === s.MAT.bowl.map;
+    for (const k of ['R', 'L']) {
+      const A = s.AN.side[k].uslArr, cord = s.AN.side[k].t.usl.mesh, e = k === 'R' ? 1 : -1; out.cord.push(s.shown(cord)); out.ends.push([+A[0].x.toFixed(1), +A[A.length - 1].x.toFixed(1)]);
+      const what = (i, j) => { const p = s.axPickAt(at(i, j)); return p.hit ? p.ent + (p.mesh === mesh ? ':sheet' : p.mesh === cord ? ':cord' : '') + ':' + p.side : 'none'; }; // the pick is one object: read at once
+      // the lateral side is turned away from the scope here, behind the ridge: asked of the sheet itself, along a line onto that side
+      const face = (i, j) => { at(i, j); const n = new T3.Vector3().fromArray(f.geo.attributes.normal.array, (j * ns + i) * 3); for (const d of [1, -1]) { rc.set(V.clone().addScaledVector(n, 0.3 * d), n.clone().multiplyScalar(-d)); const h = rc.intersectObject(mesh, false)[0]; if (h) return mesh.userData.entAt(h.face) + ':' + mesh.userData.sideAt(h.face); } return 'none'; };
+      out.on.push(what(8, crest[k])); out.med.push(what(8, crest[k] + 4 * e)); out.lat.push(face(14, crest[k] - 5 * e));
+      const col = f.geo.attributes.color.array, g = (i, j) => col[(j * ns + i) * 3 + 1]; out.pale.push([+g(8, crest[k]).toFixed(2), +g(8, crest[k] - 6 * e).toFixed(2)]);
     }
-    for (let iy = 0; iy < 26; iy++) for (let ix = 0; ix < 40; ix++) { const h = D.first(-0.97 + (1.94 * ix) / 39, -0.95 + (1.9 * iy) / 25); if (h && (h.object === s.AN.side.R.t.usl.mesh || h.object === s.AN.side.L.t.usl.mesh)) out.bare++; }
-    // A fold's medial face against the rectosigmoid, with the uterus anteverted in the midline and deviated each way: how many
-    // points of it lie out across the top of the bowel (nearer the bowel's axis than three quarters of its radius, above its
-    // middle, and more than 8 mm out from the crest). In Build 2.0 there were 42, 33 and 26.
-    const R = s.AN.rectumArr, rectR = u => 1.3 * (1 + 0.13 * Math.pow(Math.abs(Math.sin(u * 27 + Math.sin(u * 9))), 0.55) + 0.05 * Math.sin(u * 13 + 1)); out.across = [];
+    // The uterus anteverted in the midline and deviated to each side: the sheet again, and what was hidden. In the first two
+    // of these the bowel lies where it does at rest; what of the sheet between the ligaments lies further than FOLD.REACH from
+    // both is then where it lies at rest (fixed: how many of its points, and how far the furthest of them is from there).
+    const cr = j => { let d = 9; for (let i = 0; i < ns; i++) d = Math.min(d, Math.hypot(rest[(j * ns + i) * 3] - V.x, rest[(j * ns + i) * 3 + 2] - V.z)); return d; };
     for (const p of [{ yaw: 0, pitch: 0.95, push: 0.7 }, { yaw: -0.55, pitch: 0.9, push: 0.6 }, { yaw: 0.55, pitch: 0.9, push: 0.6 }]) {
-      s.setPoseGoal(p); for (let t = 0; t < 150; t++) s.tick(0.033); s.render(0.5); for (const h of D.hidden()) out.hid.push(h); let n = 0;
-      for (const k of ['R', 'L']) { const f = s.AX.fold[k], P = f.pos, ns = f.ns, nt = f.nt, mid = (nt - 1) / 2;
-        for (let i = 0; i < ns; i++) for (let j = mid + 3; j < nt; j++) { const q = (j * ns + i) * 3, c = (mid * ns + i) * 3; let b = 0, bd = 9; for (let m = 0; m < 36; m++) { const d = Math.hypot(R[m].x - P[q], R[m].z - P[q + 2]); if (d < bd) { bd = d; b = m; } }
-          const r = rectR(b / (R.length - 1)); if (bd < 0.75 * r && Math.hypot(P[q] - P[c], P[q + 2] - P[c + 2]) > 0.8 && P[q + 1] > R[b].y + 0.3 * r) n++; } }
-      out.across.push(n); }
+      s.setPoseGoal(p); for (let t = 0; t < 150; t++) s.tick(0.033); s.render(0.5); for (const h of D.hidden()) out.hid.push(h);
+      const r = lies(); r.fixed = [0, 0];
+      if (p.yaw <= 0) for (let j = crest.R + 2; j <= crest.L - 2; j++) for (let i = 1; i < ns; i++) { const n = (j * ns + i) * 3; V.set(rest[n], 0, rest[n + 2]); if (Math.min(cr(crest.R), cr(crest.L)) > 3.6) { r.fixed[0]++; r.fixed[1] = Math.max(r.fixed[1], +Math.hypot(P[n] - rest[n], P[n + 2] - rest[n + 2]).toFixed(4)); } }
+      out.pos.push(r);
+    }
     return out; });
-  ok('each uterosacral ligament lies under peritoneum, as the ureter does: all along it the peritoneum\'s crest stands between half a millimetre and 3 mm clear of the ligament, no part of the fold comes nearer to it than that, and looking into the cul-de-sac no bare ligament is seen anywhere',
-    us.over.every(o => o[0] > 0.05 && o[1] < 0.3) && us.clear.every(c => c > 0.04) && us.bare === 0 && us.cord.every(Boolean), { crestClear: us.over, least: us.clear, bare: us.bare });
-  ok('the ridge and the sheet beside it are the wall\'s own peritoneum, drawn with its texture; the two ligaments diverge from the cervix, 2 cm apart there and over 7 cm apart where they have sunk into the wall, and each ridge runs out to nothing there, its far end within half a millimetre of the wall\'s surface',
-    us.mat.every(Boolean) && us.ends[0][0] - us.ends[1][0] < 2.6 && us.ends[0][1] - us.ends[1][1] > 7 && us.end.every(e => e < 0.05), { material: us.mat, ends: us.ends, farEndOverTheWall: us.end });
-  ok('no fold lies across the rectosigmoid: with the uterus anteverted in the midline and deviated to each side, no point of a fold\'s medial face lies out over the top of the bowel (in Build 2.0, 42, 33 and 26 did)',
-    us.across.join() === '0,0,0', { across: us.across });
-  ok('and in those three positions nothing that lies under a leaf or under the wall shows below a leaf\'s edge or beside a fold', !us.hid.length, { seen: us.hid });
-  ok('a click on the ridge is the uterosacral ligament, and falls on peritoneum, not on a cord; the peritoneum is paler over the ligament than on the faces of the fold, the ligament showing through it',
-    us.on.join() === 'usl:fold,usl:fold' && us.pale.every(c => c[0] > c[1] + 0.15), { ridge: us.on, pale: us.pale });
-  ok('on each side of the ridge the peritoneum goes on without a break: the medial face is the peritoneum of the cul-de-sac, the lateral face is the foot of the posterior leaf, and neither ends in the open, each foot lying under the floor, the rectum or the vagina, or under the leaf\'s own foot',
-    us.med.every(e => e === 'wall:fold') && us.lat.every(e => e === 'post') && us.feet === 0, { medial: us.med, lateral: us.lat, feetInTheOpen: us.feet });
+  ok('each uterosacral ligament lies under peritoneum, as the ureter does: all along it the peritoneum\'s crest stands between half a millimetre and 3 mm clear of the ligament, no part of the sheet comes nearer to it than that, and looking into the cul-de-sac no bare ligament is seen anywhere',
+    us.first.over.every(o => o[0] > 0.05 && o[1] < 0.3) && us.first.clear.every(c => c > 0.04) && us.first.bare === 0 && us.cord.every(Boolean), { crestClear: us.first.over, least: us.first.clear, bare: us.first.bare });
+  ok('the sheet and the skirts beside it are the wall\'s own peritoneum, drawn with its texture; the two ligaments diverge from the cervix, 2 cm apart there and over 7 cm apart where they have sunk into the wall, and the sheet runs out to nothing there, its far end within half a millimetre of the wall\'s surface',
+    us.mat && us.ends[0][0] - us.ends[1][0] < 2.6 && us.ends[0][1] - us.ends[1][1] > 7 && us.first.end < 0.05, { material: us.mat, ends: us.ends, farEndOverTheWall: us.first.end });
+  ok('the peritoneum behind the cervix is one sheet, joined in the midline: one mesh from the right wall over both ligaments to the left wall, with no separate fold on either side, and between the two crests a line straight down passes through it everywhere, with the uterus anteverted in the midline and deviated to each side',
+    us.one && us.first.open === 0 && us.pos.every(r => r.open === 0), { one: us.one, open: [us.first.open].concat(us.pos.map(r => r.open)) });
+  ok('it has no edge in the open: in front it is fixed under the surface of the cervix and vagina, below it passes into the rectosigmoid (points of it lie just under the bowel\'s surface, and none more than 2.5 mm inside the bowel), and at the sides each foot lies under the floor, the wall or the vagina, or under the leaf\'s own foot, in all those positions',
+    [us.first].concat(us.pos).every(r => r.front === 0 && r.feet === 0 && r.deep === 0 && r.on > 10), { front: [us.first].concat(us.pos).map(r => r.front), feetInTheOpen: [us.first].concat(us.pos).map(r => r.feet), inTheBowel: [us.first].concat(us.pos).map(r => r.deep), justUnderItsSurface: [us.first].concat(us.pos).map(r => r.on) });
+  ok('it stretches and does not slide: as the uterus is moved the crest stays over each ligament (within the same half millimetre to 3 mm), no bare ligament comes into view, each place on the sheet keeps the place in the wall\'s pattern that it has at rest, and what lies between the ligaments and further than 3.6 cm from both does not move at all, while each crest is carried more than a centimetre',
+    us.pos.every(r => r.over.every(o => o[0] > 0.05 && o[1] < 0.3) && r.clear.every(c => c > 0.04) && r.bare === 0 && r.rest && r.moved > 1) && us.pos.slice(0, 2).every(r => r.fixed[0] > 5 && r.fixed[1] < 0.001), { crestClear: us.pos.map(r => r.over), least: us.pos.map(r => r.clear), bare: us.pos.map(r => r.bare), patternKept: us.pos.map(r => r.rest), carried: us.pos.map(r => r.moved), fixed: us.pos.map(r => r.fixed) });
+  ok('and in those three positions nothing that lies under a leaf or under the wall shows below a leaf\'s edge or beside a ridge', !us.hid.length, { seen: us.hid });
+  ok('a click on a ridge is that side\'s uterosacral ligament, and falls on peritoneum, not on a cord; the peritoneum is paler over the ligament than beside it, the ligament showing through it',
+    us.on.join() === 'usl:sheet:R,usl:sheet:L' && us.pale.every(c => c[0] > c[1] + 0.15), { ridge: us.on, pale: us.pale });
+  ok('on each side of a ridge the peritoneum goes on without a break: medial to it is the peritoneum of the cul-de-sac, which belongs to neither side, and lateral to it is the foot of that side\'s posterior leaf',
+    us.med.every(e => e === 'wall:sheet:null') && us.lat.join() === 'post:R,post:L', { medial: us.med, lateral: us.lat });
 
   // ---- the plain pelvis, which the other operations keep ----
   await ev(() => { const s = window.__sim; s.setCase('lsh'); s.startCase(false); }); await T(6); // long enough for the scope to come to the opening view from wherever the last check left it
@@ -245,7 +270,7 @@ export default async function (page) {
     const brim = D.grid(drapes);
     let i = Math.round(0.1 * (n - 1)); for (; i < 0.5 * n; i++) { const p = s.axPickAt(V.fromBufferAttribute(P, 4 * n + i)); if (p.hit && p.point.distanceTo(V) < 0.05) break; } // the first place along it whose crest the scope sees
     const p = s.axPickAt(V.fromBufferAttribute(P, 4 * n + i)), pick = { ent: p.ent, side: p.side, drape: !!(p.mesh && p.mesh.userData.drape), u: +p.u.toFixed(3), want: +(i / (n - 1)).toFixed(3) }, q = s.axPickAt(V.fromBufferAttribute(P, 1 * n + i));
-    return { usl: ['R', 'L'].map(k => [s.shown(s.AN.side[k].t.usl.mesh), s.shown(s.AX.fold[k].mesh)].join()).join(' '), iliac: il.length, iliacDrapes: il.filter(m => m.userData.drape && m.material === s.MAT.bowl && s.shown(m)).length, ureter: ur.map(m => (m.userData.drape ? 'drape' : m.userData.tube ? 'tube' : '?')).sort().join(), fit, bare: g.bare, ridge: g.ridge, brim,
+    return { usl: ['R', 'L'].map(k => [s.shown(s.AN.side[k].t.usl.mesh), s.shown(s.AX.cds.mesh)].join()).join(' '), iliac: il.length, iliacDrapes: il.filter(m => m.userData.drape && m.material === s.MAT.bowl && s.shown(m)).length, ureter: ur.map(m => (m.userData.drape ? 'drape' : m.userData.tube ? 'tube' : '?')).sort().join(), fit, bare: g.bare, ridge: g.ridge, brim,
       pick, skirt: q.ent, near: +q.point.distanceTo(V).toFixed(2) };
   });
   ok('in the supracervical hysterectomy, on the plain pelvis, the iliac vessels are drawn as the peritoneum over them and nothing else (an artery and a vein on each side), and each ureter is a cord with the peritoneum over it; the uterosacral ligaments there are still cords in the open, with no fold over them',
