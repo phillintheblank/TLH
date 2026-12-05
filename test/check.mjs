@@ -30,7 +30,7 @@ const sim = sum('../docs/index.html');
 console.log(sim === SIM_SHA ? 'docs: the simulator\'s page is Build 2.2 as published' : 'docs: the simulator\'s page differs from Build 2.2 as published (' + sim + ')'); if (sim !== SIM_SHA) bad = true;
 const sha = sum('../dist/laparoscape/index.html');
 console.log(sha === REVIEW_SHA ? 'review: the page is as it was built at Build 2.2' : 'review: the page differs from the one built at Build 2.2 (' + sha + ')'); if (sha !== REVIEW_SHA) bad = true;
-// Builds 1.0 to 2.1 stay as they were frozen, under docs/v1.0/, docs/v1.1/, docs/v1.2/, docs/v1.3/, docs/v1.4/, docs/v1.5/, docs/v1.6/, docs/v1.7/, docs/v1.8/, docs/v1.9/, docs/v2.0/ and docs/v2.1/.
+// Builds 1.0 to 2.2 stay as they were frozen, under docs/v1.0/, docs/v1.1/, docs/v1.2/, docs/v1.3/, docs/v1.4/, docs/v1.5/, docs/v1.6/, docs/v1.7/, docs/v1.8/, docs/v1.9/, docs/v2.0/, docs/v2.1/ and docs/v2.2/.
 const V10_SHA = '0df4e8902cccd2669f4ef33e3bdffca31ac9768d3ab127a2ab00d395858983a6', v10 = sum('../docs/v1.0/index.html');
 console.log(v10 === V10_SHA ? 'docs: Build 1.0 is kept as frozen in docs/v1.0/' : 'docs: docs/v1.0/ differs from Build 1.0 as frozen'); if (v10 !== V10_SHA) bad = true;
 const V11_SHA = '1abbd98a2c0abf445b9b29c12c5f99bd12b3a96524e42be73094606442bb3373', v11 = sum('../docs/v1.1/index.html');
@@ -55,6 +55,8 @@ const V20_SHA = 'feef0074fd92a1a842e98e367ca0176387310e4f000a45993bf6701f14cee05
 console.log(v20 === V20_SHA ? 'docs: Build 2.0 is kept as frozen in docs/v2.0/' : 'docs: docs/v2.0/ differs from Build 2.0 as frozen'); if (v20 !== V20_SHA) bad = true;
 const V21_SHA = '56d903582ed7252455e4c20eb37646dfd690e27472a746d3dcddc8b060058744', v21 = sum('../docs/v2.1/index.html');
 console.log(v21 === V21_SHA ? 'docs: Build 2.1 is kept as frozen in docs/v2.1/' : 'docs: docs/v2.1/ differs from Build 2.1 as frozen'); if (v21 !== V21_SHA) bad = true;
+const V22_SHA = 'd33fe78005c3e6be6176e434140177f18da38dac80a63a959d9df5485fe8a944', v22 = sum('../docs/v2.2/index.html');
+console.log(v22 === V22_SHA ? 'docs: Build 2.2 is kept as frozen in docs/v2.2/' : 'docs: docs/v2.2/ differs from Build 2.2 as frozen'); if (v22 !== V22_SHA) bad = true;
 // The lab's earlier builds stay as they were published, under docs/lab/: each page differs only in where it looks for the shared 3D library.
 const LAB01_SHA = '60cefca48cb615c55fb530ec1aaf7e277313bc69e5ea02576db1f22227b676d6';
 const l01 = createHash('sha256').update(rd('../docs/lab/v0.1/index.html').replace("'../../vendor/three.module.min.js'", "'../vendor/three.module.min.js'")).digest('hex');
