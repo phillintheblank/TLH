@@ -1,8 +1,8 @@
 // ---------- the cases ----------
 // A case is its steps (each with its own targets, checks and teaching text), the instruments on its tray, how its
 // pelvis differs from the model's, and how it is scored. Everything else is shared.
-const BUILD = 'Build 2.2';
-const CASES = SITE ? { tlh: TLH } : { tlh: TLH, myo: MYO, ect: ECT, cyst: CYS, lsh: LSH, scp: SCP, anat: ANAT }; // the review site carries the hysterectomy alone: the other cases' files are not in its page
+const BUILD = 'Build 2.3';
+const CASES = SITE ? { tlh: TLH } : { tlh: TLH, rtlh: RTLH, myo: MYO, ect: ECT, cyst: CYS, lsh: LSH, scp: SCP, anat: ANAT }; // the review site carries the hysterectomy alone: the other cases' files are not in its page
 
 // ---------- the positioning guide ----------
 // A step that wants the uterus held a particular way (rec) shows the way, until the uterus has once been brought there: a

@@ -31,8 +31,8 @@ function biteBlade(stp, hand, B) { // the blade: true if it divided this bite
 // The cut end of a round ligament that is still on the uterus, in the other hand's grasper and drawn toward the midline:
 // it opens the broad ligament between its leaves. Wanted until that side of the uterus comes free.
 const roundHold = k => ({
-  ent: 'round', side: k, chip: 'Round ligament retracted with the grasper', ask: 'Grasp the cut end of the round ligament, on the uterus', carry: 'Retract it toward the midline',
-  first: 'Retract the cut end of the round ligament with the grasper in your other hand first: it opens the broad ligament',
+  ent: 'round', side: k, chip: 'Round ligament retracted with the {grasper}', ask: 'Grasp the cut end of the round ligament, on the uterus', carry: 'Retract it toward the midline',
+  first: 'Retract the cut end of the round ligament with the {grasper} in your other hand first: it opens the broad ligament',
   hand: () => OPPH[k], wanted: () => !S.side[k].rel.upper, has: () => heldBy('round', k, g => g.pull.u < S.side[k].round.uc),
   at: out => sampleArr(curG(k).round, Math.max(0.1, S.side[k].round.uc - 0.13), out), to: (h, out) => out.copy(h.grab.pull.nat).add(_w.set(-0.9 * AN.side[k].s, 0.35, 0.5))
 });
@@ -185,8 +185,8 @@ const UPPER_STEPS = k => [
   mesoStep({
     id: 'meso' + k, side: k, swing: true, phase: CAP[k] + ' side', short: CAP[k] + ' mesosalpinx',
     title: 'Free the ' + WORD[k] + ' tube: mesosalpinx', dist: 10.5, rec: { yaw: yawFor(k), pitch: 0.5, push: 0.3 }, expo: [exSide(k)],
-    text: ['Deviate the uterus to the patient\'s ' + OPP[k] + '. This side starts with the tube.', 'With the grasper in your other hand, take the tube near its fimbrial end and lift it. Keep hold: the mesosalpinx then stands up as a sheet.',
-      'With the advanced bipolar, divide the mesosalpinx just under the tube in four bites. The first is its most distal part, between the fimbriae and the ovary. Then work toward the cornu. Seal, then cut, each bite.', 'The tube stays attached at the cornu. Freed, it is let go, falls back behind the uterus and comes out with it.'],
+    text: ['Deviate the uterus to the patient\'s ' + OPP[k] + '. This side starts with the tube.', 'With the {grasper} in your other hand, take the tube near its fimbrial end and lift it. Keep hold: the mesosalpinx then stands up as a sheet.',
+      'With the {bipolar}, divide the mesosalpinx just under the tube in four bites. The first is its most distal part, between the fimbriae and the ovary. Then work toward the cornu. Seal, then cut, each bite.', 'The tube stays attached at the cornu. Freed, it is let go, falls back behind the uterus and comes out with it.'],
     pearl: 'Hug the tube. The ovarian arcade runs in the mesovarium just below, and it is the conserved ovary\'s collateral supply. Lifting the tube is what shows you the first bite and keeps the jaws off the ovary.'
   }),
   burn3Step({
@@ -204,14 +204,14 @@ const UPPER_STEPS = k => [
   leafStep({
     id: 'post' + k, side: k, which: 'post', phase: CAP[k] + ' side', short: CAP[k] + ' posterior leaf',
     title: 'Open the ' + WORD[k] + ' posterior leaf and skeletonize the vessels', dist: 10, rec: { yaw: yawFor(k), pitch: 0.85, push: 0.4 }, expo: [exSide(k), exAnt],
-    text: ['Antevert the uterus and keep it deviated to the patient\'s ' + OPP[k] + '.', 'With the grasper in your other hand, take the cut end of the round ligament on the uterus and retract it toward the midline. Keep hold: it opens the broad ligament and puts the leaf on stretch.',
-      'With the advanced bipolar, open the posterior leaf in small bites from the divided pedicle down toward the uterosacral ligament. Seal each bite at its mark, then cut it.', 'The areolar tissue clears off the uterine vessels as you go. The ureter runs on the lateral side of this leaf: stay medial to it.'],
+    text: ['Antevert the uterus and keep it deviated to the patient\'s ' + OPP[k] + '.', 'With the {grasper} in your other hand, take the cut end of the round ligament on the uterus and retract it toward the midline. Keep hold: it opens the broad ligament and puts the leaf on stretch.',
+      'With the {bipolar}, open the posterior leaf in small bites from the divided pedicle down toward the uterosacral ligament. Seal each bite at its mark, then cut it.', 'The areolar tissue clears off the uterine vessels as you go. The ureter runs on the lateral side of this leaf: stay medial to it.'],
     pearl: 'Opening the posterior leaf lets the ureter fall laterally. Skeletonized vessels seal more reliably and with less thermal spread than a thick pedicle.'
   }),
   leafStep({
     id: 'ant' + k, side: k, which: 'ant', phase: CAP[k] + ' side', short: CAP[k] + ' anterior leaf',
     title: 'Open the ' + WORD[k] + ' anterior leaf to the vesicouterine fold', dist: 10.5, rec: { yaw: yawFor(k) * 0.8, pitch: -0.12, push: 0.6 }, expo: [exSide(k)],
-    text: ['Tip the uterus back, still deviated to the patient\'s ' + OPP[k] + '.', 'Keep the cut end of the round ligament retracted toward the midline with the grasper in your other hand.',
+    text: ['Tip the uterus back, still deviated to the patient\'s ' + OPP[k] + '.', 'Keep the cut end of the round ligament retracted toward the midline with the {grasper} in your other hand.',
       'Open the anterior leaf in small bites from the divided round ligament down toward the bladder, then carry on across this side\'s half of the vesicouterine fold, as far as the midline. Seal each bite, then cut it.', 'Stay on the thin, lifted peritoneum and keep the jaws off the bladder.'],
     pearl: 'CO₂ tracks into the opened leaf and separates the loose areolar plane for you. Take the fold where the peritoneum lifts freely off the lower segment: where it is densely adherent you are too high.'
   })
@@ -264,8 +264,8 @@ const flapStep = o => Object.assign({
 // The cut edge of the bladder's peritoneum on side k, in the other hand's grasper and lifted: the plane between the
 // bladder and the cervix is then on stretch for the instrument that sweeps it. Let go when that side's bladder is down.
 const flapHold = k => ({
-  ent: 'vuf', side: null, drop: true, chip: 'Bladder flap lifted with the grasper', ask: 'Grasp the cut edge of the bladder flap', carry: 'Lift it',
-  first: 'Lift the cut edge of the bladder flap with the grasper in your other hand first: it puts the plane on stretch',
+  ent: 'vuf', side: null, drop: true, chip: 'Bladder flap lifted with the {grasper}', ask: 'Grasp the cut edge of the bladder flap', carry: 'Lift it',
+  first: 'Lift the cut edge of the bladder flap with the {grasper} in your other hand first: it puts the plane on stretch',
   hand: () => OPPH[k], has: () => heldBy('vuf', k), at: out => { vufLo(k === 'R' ? 0.6 : 0.4, 0.3, out); return out; }, to: (h, out) => out.copy(h.grab.pull.nat).add(_w.set(0, 1.05, 0.25))
 });
 // The bladder, a side at a time: `from` to `full` on side k, from lateral, beside the bladder pillar, in to the midline,
@@ -273,8 +273,8 @@ const flapHold = k => ({
 const bladderStep = (k, from, full, o) => flapStep(Object.assign({
   id: 'blad' + k, side: k, from, full, us: k === 'R' ? [0.9, 0.76, 0.62] : [0.1, 0.24, 0.38], alt: 'suction', snap: ['bipolar', 'suction'], hold: flapHold(k), phase: CAP[k] + ' side', short: CAP[k] + ' bladder', title: 'Take the bladder down on the ' + WORD[k],
   rec: { yaw: yawFor(k) * 0.5, pitch: -0.18, push: 1 },
-  text: ['Push the cup cephalad: its rim marks the anterior fornix.', 'With the grasper in your other hand, take the cut edge of the bladder flap and lift it. Keep hold.',
-    'Hold the closed jaws of the bipolar under the lifted edge, at each mark in turn. No pinch or click is needed: held there, the instrument sweeps the bladder caudally off the cervix, away from the cup.', 'Work from lateral to medial: start beside the bladder pillar, where the leaf is already open, and carry the dissection in to the midline, until this side sits 1.5 to 2 cm below the cup rim.'],
+  text: ['Push the cup cephalad: its rim marks the anterior fornix.', 'With the {grasper} in your other hand, take the cut edge of the bladder flap and lift it. Keep hold.',
+    'Hold the closed jaws of the {bipolar} under the lifted edge, at each mark in turn. No pinch or click is needed: held there, the instrument sweeps the bladder caudally off the cervix, away from the cup.', 'Work from lateral to medial: start beside the bladder pillar, where the leaf is already open, and carry the dissection in to the midline, until this side sits 1.5 to 2 cm below the cup rim.'],
   pearl: 'The right plane is white, filmy and avascular, and lifting the cut edge puts it on stretch. Yellow fat belongs to the bladder. The bladder pillars laterally carry vessels: stay on the cervix, medial to them. A prior caesarean scar hides the midline plane, which is one more reason to enter laterally and work in toward it.'
 }, o));
 
@@ -295,7 +295,7 @@ const TLH_STEPS = [
   {
     id: 'colp', kind: 'colp', tool: 'hook', phase: 'Colpotomy and closure', short: 'Colpotomy', title: 'Circumferential colpotomy on the cup', dist: 9.5,
     rec: { yaw: 0, pitch: -0.1, push: 1 }, expo: [exPush],
-    text: ['Push the cup cephalad to stretch the fornices over its rim.', 'Take the monopolar hook: this is the one step that uses it. Cut down onto the rim, starting anteriorly and working around each side.', 'Antevert the uterus to finish the posterior fornix between the uterosacral ligaments.'],
+    text: ['Push the cup cephalad to stretch the fornices over its rim.', 'Take the {hook}, which this step alone uses. {hook.use}', 'Cut down onto the rim, starting anteriorly and working around each side.', 'Antevert the uterus to finish the posterior fornix between the uterosacral ligaments.'],
     pearl: 'Stay on the cup: the rim keeps the bladder, ureters and rectum off your cut. Use the least energy that does the job, because a devitalized vaginal edge is a risk factor for cuff dehiscence.',
     vis: [], visT: 0,
     refresh() { if (S.t < this.visT) return; this.visT = S.t + 0.18; for (let k = 0; k < 16; k++) this.vis[k] = S.colp[k] >= 1 ? false : visibleAt(colpPt(k, _w2), 0.7); },
@@ -383,7 +383,7 @@ const TLH_STEPS = [
   },
   {
     id: 'final', kind: 'final', tool: 'any', phase: 'Colpotomy and closure', short: 'Low-pressure inspection', title: 'Inspect at low pressure and confirm the ureters', dist: 12, rec: null, expo: [],
-    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the pedicles and cuff.', 'Control any ooze with short bipolar bursts, on the pedicle and away from the ureter lateral to it. Until it is controlled, blood runs down into the posterior cul-de-sac.', 'Aspirate the blood from the cul-de-sac, then hold a tip beside each ureter for a moment to confirm vermiculation.'],
+    text: ['Drop the pneumoperitoneum to 8 mmHg and inspect the pedicles and cuff.', 'Control any ooze with short bursts of the {bipolar}, on the pedicle and away from the ureter lateral to it. Until it is controlled, blood runs down into the posterior cul-de-sac.', 'Aspirate the blood from the cul-de-sac, then hold a tip beside each ureter for a moment to confirm vermiculation.'],
     pearl: 'Venous bleeding that the pneumoperitoneum was holding back may show itself once the pressure is lowered. Whether to perform cystoscopy is an individualized decision: it depends on the case and on the attending surgeon.',
     click: clickUreter, tick: ureterDwell,
     button: { label: 'Lower pressure to 8 mmHg', fn() { if (S.lowP) return; S.lowP = true; S.pressureGoal = 8; addBleeder(oozePt, OOZE, false, 'right uterine pedicle'); S.oozeDone = true; toast('Pressure down: the right uterine pedicle is oozing', 'bleed'); uiDirty(); }, hide: () => S.lowP },
@@ -434,7 +434,7 @@ function tlhDebrief(row) {
   const uad = k => (s['uaDist' + k] != null ? s['uaDist' + k].toFixed(1) + ' cm' : 'n/a'), minU = Math.min(s.minUreter.R, s.minUreter.L);
   return [
     row('Organ or vessel injuries', inj, inj ? 'crit' : 'ok') + row('Near misses at the ureter', s.nearMiss, s.nearMiss ? 'warn' : 'ok') + row('Pedicles cut without a full seal', s.unsealedCuts, s.unsealedCuts ? 'warn' : 'ok') + row('Seal to ureter, right uterine pedicle', uad('R')) + row('Seal to ureter, left uterine pedicle', uad('L')) + row('Closest energy to a ureter', minU < 90 ? minU.toFixed(1) + ' cm' : 'n/a'),
-    row('Cuff stitches, two layers', c.filter(b => b.layer !== 2).length + ' + ' + c.filter(b => b.layer === 2).length) + row('Mean bite depth', depths.length ? Math.round(mean * 10) + ' mm' : 'n/a') + row('Mean stitch spacing', gaps.length ? Math.round(gmean * 10) + ' mm' : 'n/a') + row('Steps started without exposure set', s.expoMiss, s.expoMiss ? 'warn' : 'ok') + row('Traction with the grasper', s.traction + ' time' + (s.traction === 1 ? '' : 's'))
+    row('Cuff stitches, two layers', c.filter(b => b.layer !== 2).length + ' + ' + c.filter(b => b.layer === 2).length) + row('Mean bite depth', depths.length ? Math.round(mean * 10) + ' mm' : 'n/a') + row('Mean stitch spacing', gaps.length ? Math.round(gmean * 10) + ' mm' : 'n/a') + row('Steps started without exposure set', s.expoMiss, s.expoMiss ? 'warn' : 'ok') + row('Traction with the {grasper}', s.traction + ' time' + (s.traction === 1 ? '' : 's'))
   ];
 }
 // the threads to draw: each stitch as [from, over, to], where the running suture leaves the tissue, and whether it is in use

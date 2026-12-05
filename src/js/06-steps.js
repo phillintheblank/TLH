@@ -56,8 +56,8 @@ const holdMissing = st => { if (!st.hold || holdOK(st.hold)) return false; hint(
 const sealNeedsHold = (st, h) => { const tg = sealTarget(h); return !!tg && !tg.wrong && holdMissing(st); }; // energy on the step's own pedicle, with nothing held
 // A tube held up by the grasper, taken at u along it: its mesosalpinx then stands up as a sheet for the other hand to work on.
 const tubeHold = (k, u, o) => Object.assign({
-  ent: 'tube', side: k, chip: 'Tube held up with the grasper', ask: 'Grasp the tube here', carry: 'Lift it',
-  first: 'Hold the tube up with the grasper in your other hand first: lifted, its mesosalpinx stands up for the bipolar',
+  ent: 'tube', side: k, chip: 'Tube held up with the {grasper}', ask: 'Grasp the tube here', carry: 'Lift it',
+  first: 'Hold the tube up with the {grasper} in your other hand first: lifted, its mesosalpinx stands up for the {bipolar}',
   hand: () => OPPH[k], has: () => heldBy('tube', k),
   at: out => { sampleArr(curG(k).tubeCur, u, out); out.y += 0.1; return out; }, // to: anteriorly, off the ovary; and with each bite that has freed more of it, further that way and back toward the holding hand's own port, which draws the freed tube off the bites still to come
   to: (h, out) => { const b = Math.min(MESO_N - 1, S.mesoBite[k]), n = h.grab.pull.nat; return out.copy(h.port).sub(n).normalize().multiplyScalar(0.55 * b).add(n).add(_w.set(-0.3 * AN.side[k].s, 1.3 + 0.25 * b, 0.2)); }

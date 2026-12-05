@@ -64,7 +64,7 @@ function drawOverlay(time) {
         project(b.pt(_w), _ps);
         c.strokeStyle = '#ef5a56'; c.lineWidth = 2.5; c.beginPath(); c.arc(_ps.x, _ps.y, 17 * pulseR, 0, TAU); c.stroke();
         if (b.seal > 0) { c.beginPath(); c.arc(_ps.x, _ps.y, 22, -Math.PI / 2, -Math.PI / 2 + TAU * b.seal); c.stroke(); }
-        pill(c, _ps.x + 22, _ps.y - 28, 'Bleeding: hold bipolar here', '#ffd9d7', 'rgba(90,10,10,0.85)');
+        pill(c, _ps.x + 22, _ps.y - 28, 'Bleeding: hold the ' + instOf('bipolar').short.toLowerCase() + ' here', '#ffd9d7', 'rgba(90,10,10,0.85)');
       }
       if (free) depthGuide(c, S.bleeders[0].pt(_w), 'bipolar');
     } else {
@@ -86,7 +86,7 @@ function drawOverlay(time) {
           c.strokeStyle = col; c.lineWidth = 2.5; if (n.hidden) c.setLineDash([4, 5]);
           c.beginPath(); c.arc(x, y, 16 * pulseR, 0, TAU); c.stroke(); c.setLineDash([]);
           if (n.prog > 0) { c.lineWidth = 4; c.beginPath(); c.arc(x, y, 23, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(n.prog, 0, 1)); c.stroke(); }
-          pill(c, x + 24, y - 30, n.label, n.hidden ? '#c5d0d6' : '#0b1014', n.hidden ? 'rgba(8,12,15,0.78)' : col);
+          pill(c, x + 24, y - 30, say(n.label), n.hidden ? '#c5d0d6' : '#0b1014', n.hidden ? 'rgba(8,12,15,0.78)' : col);
         }
       }
     }
@@ -208,8 +208,8 @@ const KEYS = 'tlh.case.v1';
 function buildCaseUI() {
   const tray = $('insts'); tray.innerHTML = '';
   CASE.insts.forEach((t, i) => {
-    const b = el('button', 'inst', '<kbd>' + (i + 1) + '</kbd><span>' + INST[t].short + '</span>');
-    b.type = 'button'; b.id = 'inst-' + t; b.title = INST[t].name + '. ' + INST[t].use; b.addEventListener('click', () => setInst(ACTIVE, t)); tray.appendChild(b);
+    const b = el('button', 'inst', '<kbd>' + (i + 1) + '</kbd><span>' + instOf(t).short + '</span>');
+    b.type = 'button'; b.id = 'inst-' + t; b.title = instOf(t).name + '. ' + instOf(t).use; b.addEventListener('click', () => setInst(ACTIVE, t)); tray.appendChild(b);
   });
   buildChecklist();
   const opts = $('caseOpts'); opts.innerHTML = ''; // what the case lets the trainee choose before starting: one of a row, or (multi) any number of it
@@ -219,6 +219,7 @@ function buildCaseUI() {
     opts.appendChild(r);
   }
   $('helpStd').hidden = !!CASE.help; $('helpCase').hidden = !CASE.help; // a case that is not an operation explains its own controls
+  for (const e of document.querySelectorAll('[data-say]')) e.textContent = say(e.dataset.say); // the lines of the standard help that name an instrument
   $('helpKeys').innerHTML = (CASE.help || []).map(h => '<li><b>' + h[0] + '</b><span>' + h[1] + '</span></li>').join('');
   $('pearlTag').textContent = CASE.pearlTag || 'Pearl';
   if (!SITE) { $('btnBeginHands').hidden = !!CASE.noHands; $('btnBegin').textContent = CASE.noHands ? 'Begin' : 'Begin with the mouse'; }
@@ -243,13 +244,13 @@ function buildChecklist() { // the list of the case's steps, under their phases;
 function renderStepCard() {
   const st = STEPS[S.step];
   $('stepNo').textContent = ((CASE.stepWord == null ? 'Step' : CASE.stepWord) + ' ' + (S.step + 1) + ' of ' + STEPS.length).trim(); $('stepPhase').textContent = st.phase;
-  $('stepTitle').textContent = st.title;
-  $('stepText').innerHTML = st.text.map(t => '<li>' + t + '</li>').join('');
-  $('stepPearl').textContent = st.pearl;
+  $('stepTitle').textContent = say(st.title);
+  $('stepText').innerHTML = st.text.map(t => '<li>' + say(t) + '</li>').join('');
+  $('stepPearl').textContent = say(st.pearl);
   STEPS.forEach((s, i) => { const li = $('cl-' + i); li.className = (i < S.step || S.ended ? 'done' : i === S.step ? 'cur' : '') + (s.miss ? ' miss' : ''); });
   $('side').scrollTop = 0;
 }
-const toolName = t => INST[t].name.split(',')[0];
+const toolName = t => instOf(t).name.split(',')[0];
 function renderUI(dt) {
   uiClock -= dt;
   if (UI_FULL) { renderStepCard(); UI_FULL = false; UI_DIRTY = true; }
@@ -265,7 +266,7 @@ function renderUI(dt) {
   }
   let allOk = true;
   for (const e of st.expo || []) { const ok = e.ok(); allOk = allOk && ok; chips += '<span class="chip ' + (ok ? 'ok' : 'no') + '">' + e.label + '</span>'; }
-  if (st.hold && !(st.hold.wanted && !st.hold.wanted())) chips += '<span class="chip ' + (holdOK(st.hold) ? 'ok' : 'no') + '">' + st.hold.chip + '</span>'; // what the other hand holds for this step
+  if (st.hold && !(st.hold.wanted && !st.hold.wanted())) chips += '<span class="chip ' + (holdOK(st.hold) ? 'ok' : 'no') + '">' + say(st.hold.chip) + '</span>'; // what the other hand holds for this step
   if (S.bleeders.length) chips += '<span class="chip crit">Active bleeding: control it first</span>';
   if ($('stepChips').innerHTML !== chips) $('stepChips').innerHTML = chips;
   $('btnExpo').hidden = !(S.guided && st.rec && (!allOk || poseWaits()) && S.running && !S.manipOut);
@@ -280,9 +281,9 @@ function renderUI(dt) {
   const ch = st.choices ? st.choices().map((o, j) => '<button type="button" class="mini ' + o.cls + '" data-i="' + j + '">' + o.label + '</button>').join('') : ''; // a step may offer choices
   if (renderUI.ch !== ch) $('stepChoices').innerHTML = renderUI.ch = ch;
   // tray
-  for (const k of ['L', 'R']) { const e = $('hand' + k); e.classList.toggle('on', ACTIVE === k); e.querySelector('b').textContent = INST[HAND[k].exchTo || HAND[k].inst].short + (HAND[k].grab && HAND[k].grab.pull ? ' (holding)' : ''); }
+  for (const k of ['L', 'R']) { const e = $('hand' + k); e.classList.toggle('on', ACTIVE === k); e.querySelector('b').textContent = instOf(HAND[k].exchTo || HAND[k].inst).short + (HAND[k].grab && HAND[k].grab.pull ? ' (holding)' : ''); }
   for (const t of CASE.insts) $('inst-' + t).classList.toggle('on', (h.exchTo || h.inst) === t);
-  $('btnCut').disabled = hm ? !HANDS.some(x => x.inst === 'bipolar') : h.inst !== 'bipolar';
+  $('btnCut').disabled = hm ? !HANDS.some(bladed) : !bladed(h);
   $('trayNote').textContent = hm ? 'Number keys and these buttons change the selected hand\'s instrument' : 'The mouse drives the selected hand; the other holds its position';
   // HUD
   $('hudT').textContent = fmtT(S.t); $('hudEBL').textContent = Math.round(S.ebl + (CASE.ebl0 || 0)) + ' mL'; $('hudP').textContent = S.pressure.toFixed(0) + ' mmHg';
@@ -298,7 +299,7 @@ function renderUI(dt) {
     if (hm && HT.status === 'ready' && S.running) { const sl = HT.slot[x.key]; tail = sl.engaged ? '' : HT.clock - sl.tSeen < 0.3 ? '  ON HOLD' : '  NO HAND'; }
     if (freeDepth() && S.running && x.touch && !(x.grab && x.grab.pull)) tail = x.press > DEPTH.HARD ? '  PRESSING' : '  CONTACT';
     if (freeDepth() && S.running && x.limT > 0) tail += '  AT LIMIT';
-    const e = $('hudDev' + x.key); e.textContent = x.key + '  ' + INST[x.inst].hud + (state ? '  ' + state : '') + tail;
+    const e = $('hudDev' + x.key); e.textContent = x.key + '  ' + instOf(x.inst).hud + (state ? '  ' + state : '') + tail;
     e.className = 'hudline' + (x.firing && (x.inst === 'bipolar' || x.inst === 'hook') ? ' hot' : '') + (!hm && x.key !== ACTIVE ? ' dim' : '');
     if ((hm || x === h) && (x.inst === 'bipolar' || x.inst === 'hook')) { const n = nearestUreter(x.tip); if (!prox || n.d < prox.d) prox = n; }
   }
@@ -322,7 +323,7 @@ function renderUI(dt) {
 }
 function setPoseGoal(p) { if (S.manipOut) return; if (p.yaw != null) S.poseGoal.yaw = clamp(p.yaw, -LIM.yaw, LIM.yaw); if (p.pitch != null) S.poseGoal.pitch = clamp(p.pitch, LIM.pMin, LIM.pMax); if (p.push != null) S.poseGoal.push = clamp(p.push, 0, 1); uiDirty(); }
 function showDebrief() {
-  const sc = CASE.score(), s = S.stats, row = (k, v, cls) => '<div class="row ' + (cls || '') + '"><span>' + k + '</span><b>' + v + '</b></div>', rows = CASE.debrief(row);
+  const sc = CASE.score(), s = S.stats, row = (k, v, cls) => '<div class="row ' + (cls || '') + '"><span>' + say(k) + '</span><b>' + v + '</b></div>', rows = CASE.debrief(row);
   $('dbTitle').textContent = CASE.dbTitle || 'Case debrief'; $('dbGrade').textContent = sc.grade; $('dbScore').textContent = sc.pts;
   (CASE.dbHeads || ['Deductions', 'Efficiency', 'Safety', 'Technique']).forEach((t, i) => { $('dbH' + i).textContent = t; }); // a case that is not an operation has its own headings
   $('dbA').innerHTML = CASE.dbA ? CASE.dbA(row) : row('Operative time', fmtT(S.t)) + row('Estimated blood loss', Math.round(S.ebl + (CASE.ebl0 || 0)) + ' mL', S.ebl > CASE.eblWarn ? 'warn' : '') + row('Energy activations', s.activations) + row('Energy time', s.energyTime.toFixed(0) + ' s') + row('Instrument exchanges', s.exchanges);
@@ -337,7 +338,7 @@ function resetSteps() { for (const s of STEPS) { if (s.reset) s.reset(); if (s.a
 function resetHands() {
   const hs = CASE.hands || { L: 'grasper', R: 'bipolar' }; // a case may start with other instruments, or with one hand only
   for (const [k, sx] of [['L', -1], ['R', 1]]) {
-    const h = HAND[k], inst = hs[k] || 'grasper'; h.sub[h.inst].g.visible = false; h.inst = inst; h.sub[inst].g.visible = true; h.grp.visible = !!hs[k];
+    const h = HAND[k], inst = hs[k] || 'grasper'; h.sub[h.inst].g.visible = false; h.sub = CASE.kit ? CASE.kit.sub[k] : h.std; h.inst = inst; h.sub[inst].g.visible = true; h.grp.visible = !!hs[k]; // the case's own set of instruments, if it has one
     h.tip.set(3.4 * sx, -0.4, CASE.tipZ); h.goal.copy(h.tip); h.surf.copy(h.tip); h.grab = null; h.exch = 0; h.exchTo = null; h.firing = false; h.open = h.openGoal = 0.7; h.roll = 0;
     h.ptr.on = false; h.pick.hit = false; h.pick.ent = null; h.nearFlag = false; h.lastUp = -9;
     poseFromPoint(h, h.tip); h.touch = false; h.press = h.pressT = 0; h.cmd.dx = h.cmd.dy = h.cmd.dz = 0;

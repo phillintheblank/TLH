@@ -1,14 +1,21 @@
 // ---------- instruments, input, tissue interaction, effects ----------
 // Every instrument there is. A case lists the ones on its tray, in number-key order (CASE.insts).
+// word: what the text of a step calls it (see say).
 const INST = {
-  grasper: { name: 'Atraumatic grasper', short: 'Grasper', hud: 'GRASPER', use: 'Mouse: click to grasp or release. Hands: pinch to hold, relax to let go.' },
-  bipolar: { name: 'Advanced bipolar', short: 'Bipolar', hud: 'BIPOLAR', use: 'Hold to seal. Right-click, C, or a second pinch on the sealed zone fires the cut blade.' },
-  hook: { name: 'Monopolar hook', short: 'Hook', hud: 'MONOPOLAR CUT', use: 'Hold to activate and trace the incision.' },
+  grasper: { name: 'Atraumatic grasper', short: 'Grasper', hud: 'GRASPER', word: 'grasper', use: 'Mouse: click to grasp or release. Hands: pinch to hold, relax to let go.' },
+  bipolar: { name: 'Advanced bipolar', short: 'Bipolar', hud: 'BIPOLAR', word: 'advanced bipolar', use: 'Hold to seal. Right-click, C, or a second pinch on the sealed zone fires the cut blade.' },
+  hook: { name: 'Monopolar hook', short: 'Hook', hud: 'MONOPOLAR CUT', word: 'monopolar hook', use: 'Hold to activate and trace the incision.' },
   suction: { name: 'Suction-irrigator', short: 'Suction', hud: 'SUCTION', use: 'Hold to aspirate blood and smoke. Doubles as a blunt dissector.' },
-  needle: { name: 'Needle driver, barbed suture', short: 'Needle driver', hud: 'NEEDLE DRIVER', use: 'Click or pinch on the tissue edge to place a bite.' },
+  needle: { name: 'Needle driver, barbed suture', short: 'Needle driver', hud: 'NEEDLE DRIVER', word: 'needle driver', use: 'Click or pinch on the tissue edge to place a bite.' },
   tenaculum: { name: 'Laparoscopic tenaculum', short: 'Tenaculum', hud: 'TENACULUM', use: 'Click or pinch on the fibroid to lock on. It stays locked: click or pinch again to let go.' },
   inject: { name: 'Injection needle, dilute vasopressin', short: 'Injection needle', hud: 'INJECTION NEEDLE', use: 'Hold with the tip in the myometrium to inject.' }
 };
+// A case may bring its own set of instruments for the same work (CASE.kit, as the robot-assisted case does). Each of
+// them then has its own name, its own look and its own way of holding itself, and does what its namesake here does.
+// Text that several sets share names an instrument as {grasper}, and says how it is worked as {hook.use}: say() puts
+// that in the words of the set in hand.
+const instOf = t => (CASE.kit && CASE.kit.inst[t]) || INST[t];
+const say = s => s.replace(/\{(\w+)(?:\.(\w+))?\}/g, (m, t, f) => instOf(t)[f || 'word']);
 // Instruments carry the environment map themselves so each can mirror the lit tissue around it at its own strength
 // (the scene-wide setting is kept low, because for tissue it is only fill light).
 const IM = {
@@ -52,6 +59,26 @@ function bluntGeo(R, H, len, sg, plate) {
     p.set(R * Math.cos(a) * k * lerp(1, 0.9, vv), sg * (sn > 0 ? H * Math.pow(sn, 0.75) * lerp(0.72, 1, sstep(0, 2.2 * R, d)) * Math.pow(k, 0.45) : 0.012 * sn), -vv * len);
   }, { closedU: true, flip: sg > 0 });
 }
+// A half-circle needle in the jaws of a needle driver (o), as it is loaded for laparoscopic suturing: held two thirds of the
+// way back from its point, its wire lying across the jaws and angled 45 degrees forward of them, its curve turning down
+// toward the tissue. The needle's point is the working tip of the instrument: the driver itself rides above the tissue.
+function loadNeedle(o) {
+  const g = o.g, ng = new THREE.Group(), R = 0.85, tx = Math.SQRT1_2, tz = -Math.SQRT1_2, A0 = -Math.PI / 3, A1 = 2 * Math.PI / 3; // radius; the wire's direction in the jaws; the arc, from the swage to the point, with the jaws at angle 0
+  const arcPt = (a, out) => out.set(R * Math.sin(a) * tx, -R * (1 - Math.cos(a)), R * Math.sin(a) * tz);
+  ng.add(new THREE.Mesh(paramSurface(10, 40, (u, v, p) => {
+    const a = lerp(A0, A1, v), r = 0.05 * (v > 0.8 ? lerp(1, 0.06, sstep(0.8, 1, v)) : 1), ca = Math.cos(u * TAU) * r, sa = Math.sin(u * TAU) * r; // tapering to the point
+    arcPt(a, p); p.x += ca * Math.sin(a) * tx - sa * tz; p.y += ca * Math.cos(a); p.z += ca * Math.sin(a) * tz + sa * tx;
+  }, { closedU: true }), IM.steel));
+  o.swage = new THREE.Object3D(); arcPt(A0, o.swage.position); ng.add(o.swage); // where the suture leaves the needle
+  ng.position.z = 0.28; g.add(ng); o.needle = ng;
+  arcPt(A1, g.position).add(ng.position).negate(); // the whole instrument set back, so that the needle's point is where this hand's tip is
+}
+// What buildInst returns, for each instrument: g, all of it, built with its tip at the origin; jaws, each on its hinge;
+// gape, how far the upper and the lower jaw open, in radians (GAPE if it does not say); fire, how far open the jaws are
+// held while its energy is on (as the hand has them, if it does not say); needle and swage, a loaded needle and where the
+// suture leaves it. An instrument of another set (CASE.kit) may also have: pose(h, dt), which holds it in place of the
+// straight line from port to tip that these keep; and snip, if closing its blades is itself a cut.
+const GAPE = [0.42, 0.42];
 function buildInst(type) {
   const g = new THREE.Group(), o = { g, jaws: [], needle: null, swage: null };
   const addJaws = (w, h, len, taper, mat, teeth) => {
@@ -78,6 +105,7 @@ function buildInst(type) {
       g.add(piv); o.jaws.push(piv);
     }
     yoke(2.1, 0.52); g.add(zCyl(0.27, 0.27, 1.1, 2.7, IM.blue, 24)); shaft(ribs(3.8, 3, IM.ceramic));
+    o.gape = [0.5, 0.125]; o.fire = 0.06; // the upper jaw does most of the opening; with the energy on they are closed on the tissue
   } else if (type === 'hook') {
     g.add(zCyl(0.05, 0.05, 1.0, 0, IM.steel, 10));
     const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.46, 10), IM.steel); b.position.set(0, 0.21, 0.02); g.add(b);
@@ -89,22 +117,11 @@ function buildInst(type) {
     for (const a of [0, 2.1, 4.2]) { const h = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), hole); h.position.set(Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0.5 + a * 0.12); g.add(h); }
     const end = new THREE.Mesh(new THREE.CircleGeometry(0.2, 18), hole); end.position.z = -0.005; end.rotation.y = Math.PI; g.add(end);
   } else if (type === 'needle') {
-    addJaws(0.32, 0.13, 1.3, 0.35, IM.steel, 0.01);
+    addJaws(0.32, 0.13, 1.3, 0.35, IM.steel, 0.01); o.gape = [0, 0]; // a needle driver stays closed on its needle
     yoke(1.3, 0.36); g.add(zCyl(0.2, 0.25, 0.3, 1.9, IM.steel, 24)); shaft(ribs(2.2, 4, IM.steel));
-    // A half-circle needle as it is loaded for laparoscopic suturing: held two thirds of the way back from its point,
-    // its wire lying across the jaws and angled 45 degrees forward of them, its curve turning down toward the tissue.
-    // The needle's point is the working tip of this instrument: the driver itself rides above the tissue.
-    const ng = new THREE.Group(), R = 0.85, tx = Math.SQRT1_2, tz = -Math.SQRT1_2, A0 = -Math.PI / 3, A1 = 2 * Math.PI / 3; // radius; the wire's direction in the jaws; the arc, from the swage to the point, with the jaws at angle 0
-    const arcPt = (a, out) => out.set(R * Math.sin(a) * tx, -R * (1 - Math.cos(a)), R * Math.sin(a) * tz);
-    ng.add(new THREE.Mesh(paramSurface(10, 40, (u, v, p) => {
-      const a = lerp(A0, A1, v), r = 0.05 * (v > 0.8 ? lerp(1, 0.06, sstep(0.8, 1, v)) : 1), ca = Math.cos(u * TAU) * r, sa = Math.sin(u * TAU) * r; // tapering to the point
-      arcPt(a, p); p.x += ca * Math.sin(a) * tx - sa * tz; p.y += ca * Math.cos(a); p.z += ca * Math.sin(a) * tz + sa * tx;
-    }, { closedU: true }), IM.steel));
-    o.swage = new THREE.Object3D(); arcPt(A0, o.swage.position); ng.add(o.swage); // where the suture leaves the needle
-    ng.position.z = 0.28; g.add(ng); o.needle = ng;
-    arcPt(A1, g.position).add(ng.position).negate(); // the whole instrument set back, so that the needle's point is where this hand's tip is
+    loadNeedle(o);
   } else if (type === 'tenaculum') { // two slim curved arms, each ending in a tooth that points at the other
-    addJaws(0.2, 0.1, 1.9, 0.55, IM.steel, 0);
+    addJaws(0.2, 0.1, 1.9, 0.55, IM.steel, 0); o.gape = [0.6, 0.6];
     for (const piv of o.jaws) { const sg = piv.userData.sg, t = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.42, 10), IM.steel); t.rotation.x = sg > 0 ? Math.PI : 0; t.position.set(0, -sg * 0.1, -1.8); piv.add(t); }
     yoke(1.9, 0.3); g.add(zCyl(0.2, 0.25, 0.3, 2.5, IM.steel, 24)); shaft(ribs(2.8, 3, IM.steel));
   } else if (type === 'inject') { // a fine needle from a 5 mm sheath
@@ -128,6 +145,7 @@ for (const [k, sx, inst] of [['L', -1, 'grasper'], ['R', 1, 'bipolar']]) {
   };
   h.dir.copy(h.tip).sub(h.port); h.ins = h.dir.length(); h.dir.normalize();
   for (const t in INST) { h.sub[t] = buildInst(t); h.sub[t].g.visible = t === inst; h.grp.add(h.sub[t].g); }
+  h.std = h.sub; // sub: the set of instruments in use, this one unless the case has its own (CASE.kit)
   scene.add(h.grp); HAND[k] = h;
 }
 const HANDS = [HAND.L, HAND.R];
@@ -390,13 +408,13 @@ function updateHands(dt) {
       if (h.exch <= 0.5 && h.exchTo) { h.sub[h.inst].g.visible = false; h.inst = h.exchTo; h.exchTo = null; h.sub[h.inst].g.visible = true; h.openGoal = 0.7; }
       retract = Math.sin(Math.PI * clamp(1 - h.exch, 0, 1)) * 15;
     }
+    const sub = h.sub[h.inst], gape = sub.gape || GAPE;
     _g.copy(h.port).sub(h.tip).normalize();
     h.grp.position.copy(h.tip).addScaledVector(_g, retract);
     if (h.sweep) { const w = h.sweep; w.t += dt / w.T; if (w.t >= 1) h.sweep = null; else h.grp.position.add(w.at(_sw).sub(w.base)).addScaledVector(w.dir, w.len * Math.sin(2 * Math.PI * w.n * w.t) * Math.sin(Math.PI * w.t)); } // the brushing the instrument does by itself (see sweepWith)
-    h.grp.lookAt(h.port);
-    h.open = damp(h.open, (h.firing && h.inst === 'bipolar') || h.sweep ? 0.06 : h.openGoal, 16, dt);
-    const sub = h.sub[h.inst], ang = h.open * (h.inst === 'bipolar' ? 0.5 : h.inst === 'tenaculum' ? 0.6 : h.inst === 'needle' ? 0 : 0.42); // a needle driver stays closed on its needle
-    for (const piv of sub.jaws) piv.rotation.x = piv.userData.sg * ang * (h.inst === 'bipolar' && piv.userData.sg < 0 ? 0.25 : 1); // each jaw swings away from the other, its meeting face still toward it
+    h.open = damp(h.open, h.sweep ? 0.06 : h.firing && sub.fire != null ? sub.fire : h.openGoal, 16, dt);
+    for (const piv of sub.jaws) piv.rotation.x = piv.userData.sg * h.open * gape[piv.userData.sg > 0 ? 0 : 1]; // each jaw swings away from the other, its meeting face still toward it
+    if (sub.pose) sub.pose(h, dt); else h.grp.lookAt(h.port);
     if (sub.needle) { h.roll = Math.max(0, h.roll - dt / 0.45); sub.needle.rotation.z = -Math.sin(Math.PI * h.roll) * 2.2; }
   }
 }
@@ -589,10 +607,10 @@ function addDecal(h, big) {
 
 // ---------- events ----------
 function fmtT(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + (s < 10 ? '0' : '') + s; }
-function logEvent(type, text) { S.events.push({ t: S.t, type, text }); toast(text, type); uiDirty(); }
+function logEvent(type, text) { text = say(text); S.events.push({ t: S.t, type, text }); toast(text, type); uiDirty(); }
 let toastT = 0;
 function toast(text, type) {
-  const el = $('toast'); el.textContent = text; el.className = 'toast show ' + (type || 'info'); toastT = type === 'injury' ? 5 : 3.2;
+  const el = $('toast'); el.textContent = say(text); el.className = 'toast show ' + (type || 'info'); toastT = type === 'injury' ? 5 : 3.2;
 }
 const hintT = {};
 function hint(key, text, type) { if ((hintT[key] || 0) > S.t) return; hintT[key] = S.t + 4; toast(text, type || 'tech'); }
@@ -689,6 +707,7 @@ function canCleanCut(h) {
   const tg = sealTarget(h);
   return !!tg && !tg.wrong && covered(tg.e, tg.u) && !(tg.e.cut && tg.ent !== 'meso');
 }
+const bladed = h => h.inst === 'bipolar' || !!h.sub[h.inst].snip; // has this hand an instrument that the cut key works?
 const cutReady = h => { const st = STEPS[S.step]; return st.canCut ? st.canCut(h) : canCleanCut(h); }; // are this hand's jaws on a seal that this step lets it divide?
 function bipolarTick(h, dt) {
   const P = h.pick;
@@ -730,7 +749,12 @@ function cutAction(hand) {
   if (STEPS[S.step].cut && STEPS[S.step].cut(hand)) return;
   const order = hand ? [hand] : CTRL.mode === 'mouse' ? [activeHand()] : [activeHand(), otherHand(activeHand())];
   const cands = order.filter(c => c.inst === 'bipolar' && c.exch <= 0);
-  if (!cands.length) { if (order.some(c => c.inst === 'bipolar')) return; hint('cutinst', 'The cut blade is on the advanced bipolar'); return; }
+  if (!cands.length) {
+    if (order.some(c => c.inst === 'bipolar')) return;
+    const sc = order.find(c => c.exch <= 0 && bladed(c)); // scissors: the blades close. Nothing in any case is cut that way yet.
+    if (sc) { sfx.cut(); sc.open = 0; hint('snip', 'The blades close: a cold cut. Nothing here needs one.'); } else hint('cutinst', 'The cut blade is on the {bipolar}');
+    return;
+  }
   let h = null, tg = null, wrong = null;
   for (const c of cands) { const t = sealTarget(c); if (t && !t.wrong) { h = c; tg = t; break; } if (t && t.wrong) wrong = t; }
   if (!tg) { // no pointer on the tissue (mouse on the tray, or the hand on hold): the jaws are still clamped on the last seal
@@ -768,7 +792,7 @@ function cutAction(hand) {
       return o.copy(pt0);
     };
     addBleeder(getter, sp.flow * (1 - q), sp.arterial, sp.label);
-    logEvent('bleed', (q > 0.05 ? 'Incomplete seal' : 'No seal') + ' on the ' + sp.label + ': bleeding. Control it with bipolar on the bleeding point.');
+    logEvent('bleed', (q > 0.05 ? 'Incomplete seal' : 'No seal') + ' on the ' + sp.label + ': bleeding. Control it with the {bipolar} on the bleeding point.');
     sfx.warn();
   }
   STEPS[S.step].onCut && STEPS[S.step].onCut(tg);
@@ -785,7 +809,7 @@ function hookTick(h, dt) {
   const st = STEPS[S.step];
   if (st.hook && st.hook(h, dt)) return;
   if (P.hit && h.near) {
-    if (SEALSPEC[P.ent] || P.ent === 'tube') hint('hookped', 'Vascular pedicle: seal it with the advanced bipolar rather than the hook');
+    if (SEALSPEC[P.ent] || P.ent === 'tube') hint('hookped', 'Vascular pedicle: seal it with the {bipolar} rather than the {hook}');
     else { addDecal(h); if (PRESERVE[P.ent]) S.stats.nonTarget += dt; }
   }
 }

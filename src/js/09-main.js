@@ -189,4 +189,4 @@ window.__sim = {
   AX, axPt, wallTh, scFloor, peelAt, PEEL, rectR, ureterAt, latG, meshRaycast, PG, poseWaits, holdOK
 };
 if (SITE) window.__sim.resultsText = resultsText; // the review site has no other cases and no hand control to check
-else Object.assign(window.__sim, { fakeHand, htIngest, calibFinish, calBuild, camFillPickers, FB, fbSero, EC, CY, cySurf, cyBed, LS, lsAmpPt, lsCanal, SC, scPath, scWall, AXS, AXQ, AXV, axWhat, axName, axSides, axV, axGo, axPickAt });
+else Object.assign(window.__sim, { fakeHand, htIngest, calibFinish, calBuild, camFillPickers, FB, fbSero, EC, CY, cySurf, cyBed, LS, lsAmpPt, lsCanal, SC, scPath, scWall, AXS, AXQ, AXV, axWhat, axName, axSides, axV, axGo, axPickAt, ROB, RP });

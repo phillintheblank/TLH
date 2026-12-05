@@ -8,11 +8,11 @@ export default async function (page) {
   const look = () => ev(() => { const s = window.__sim; return { id: s.CASE.id, cases: document.querySelectorAll('#caseList .case').length, tools: document.querySelectorAll('#insts .inst').length, steps: document.querySelectorAll('#checklist li').length, pool: s.S.pool, clots: s.EC.clots.filter(c => c.m.visible).length, wide: s.POOL.scale.x, swollen: !!(s.CASE.tube && s.CASE.tube('R')), model: s.UT.mesh.visible, saved: localStorage.getItem('tlh.case.v1') }; });
   const settle = () => ev(() => { for (let i = 0; i < 10; i++) window.__sim.tick(0.033); });
   // ---- the chooser ----
-  await page.click('#caseList .case:nth-child(3)'); await settle(); let c = await look();
-  ok('the third case is the ectopic: its tray and steps, a pelvis full of blood, clots, a swollen tube', c.cases === 7 && c.id === 'ect' && c.tools === 3 && c.steps === 7 && c.pool === 500 && c.clots === 4 && c.wide === 2 && c.swollen && c.model && c.saved === 'ect', c);
+  await page.click('#caseList .case:nth-child(4)'); await settle(); let c = await look();
+  ok('the fourth case is the ectopic: its tray and steps, a pelvis full of blood, clots, a swollen tube', c.cases === 8 && c.id === 'ect' && c.tools === 3 && c.steps === 7 && c.pool === 500 && c.clots === 4 && c.wide === 2 && c.swollen && c.model && c.saved === 'ect', c);
   await page.click('#caseList .case:nth-child(1)'); await settle(); c = await look();
   ok('choosing the hysterectomy clears all of that away', c.id === 'tlh' && c.pool === 0 && c.clots === 0 && c.wide === 1 && !c.swollen && c.tools === 5, c);
-  await page.click('#caseList .case:nth-child(3)');
+  await page.click('#caseList .case:nth-child(4)');
   await page.click('#btnBegin'); await ev(() => { window.__sim.DEPTH.auto = true; window.__sim.S.posGuide = false; });
   const box = await page.locator('#ov').boundingBox();
   const T = dt => ev(n => { for (let i = 0; i < n; i++) window.__sim.tick(0.033); }, Math.ceil(dt / 0.033));

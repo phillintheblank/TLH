@@ -19,17 +19,17 @@ for (const [name, rel] of [['docs', '../docs/index.html'], ['review', '../dist/l
 }
 // The simulator, the review site and the lab are built from shared files, and work on one must be seen to leave the
 // others alone. Until the simulator or the review site is next changed on purpose, their pages must come out of the
-// build exactly as they did at Build 2.2, by their checksums. When either is changed on purpose, freeze it first and
+// build exactly as they did at Build 2.3, by their checksums. When either is changed on purpose, freeze it first and
 // update this.
-// laparoscape.com does not carry the review page built here (the hysterectomy alone from Build 2.2's source, unpublished).
+// laparoscape.com does not carry the review page built here (the hysterectomy alone from Build 2.3's source, unpublished).
 // It carries Review 1.9 (checksum faf3e064814f9d124876b0fc910c6be0d4fc168e0c0aa01c95f201db9cb3494e), built from that round's own branch
 // off Build 1.9, checkpoint/review-1.9-hysterectomy-and-anatomy, with Review 1.0 (9e4aeee5960dfeb2...) kept under its v1.0/.
-const SIM_SHA = '97fb57731961f010eab237578807e75d6f9c97bc2484caea6df0d31838d7e7b1', REVIEW_SHA = 'dae333be24d32c2d201015d7bb96821fa085382f6e72e25ce5e1ca801668c208';
+const SIM_SHA = '64ca7c0c23e6d33b02c654fdae8738f1d3e2cc6ed3f4f7a3e2a44d2c0d5d0751', REVIEW_SHA = '9180e677acb49b3d2536a243cb405b8b5a5c73a121cd8a1a770d3b66cf76eaae';
 const rd = rel => fs.readFileSync(new URL(rel, import.meta.url), 'utf8'), sum = rel => createHash('sha256').update(fs.readFileSync(new URL(rel, import.meta.url))).digest('hex');
 const sim = sum('../docs/index.html');
-console.log(sim === SIM_SHA ? 'docs: the simulator\'s page is Build 2.2 as published' : 'docs: the simulator\'s page differs from Build 2.2 as published (' + sim + ')'); if (sim !== SIM_SHA) bad = true;
+console.log(sim === SIM_SHA ? 'docs: the simulator\'s page is Build 2.3 as published' : 'docs: the simulator\'s page differs from Build 2.3 as published (' + sim + ')'); if (sim !== SIM_SHA) bad = true;
 const sha = sum('../dist/laparoscape/index.html');
-console.log(sha === REVIEW_SHA ? 'review: the page is as it was built at Build 2.2' : 'review: the page differs from the one built at Build 2.2 (' + sha + ')'); if (sha !== REVIEW_SHA) bad = true;
+console.log(sha === REVIEW_SHA ? 'review: the page is as it was built at Build 2.3' : 'review: the page differs from the one built at Build 2.3 (' + sha + ')'); if (sha !== REVIEW_SHA) bad = true;
 // Builds 1.0 to 2.2 stay as they were frozen, under docs/v1.0/, docs/v1.1/, docs/v1.2/, docs/v1.3/, docs/v1.4/, docs/v1.5/, docs/v1.6/, docs/v1.7/, docs/v1.8/, docs/v1.9/, docs/v2.0/, docs/v2.1/ and docs/v2.2/.
 const V10_SHA = '0df4e8902cccd2669f4ef33e3bdffca31ac9768d3ab127a2ab00d395858983a6', v10 = sum('../docs/v1.0/index.html');
 console.log(v10 === V10_SHA ? 'docs: Build 1.0 is kept as frozen in docs/v1.0/' : 'docs: docs/v1.0/ differs from Build 1.0 as frozen'); if (v10 !== V10_SHA) bad = true;

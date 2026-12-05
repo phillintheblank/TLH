@@ -1,10 +1,13 @@
 # MIGS Simulator
 
 A browser-based simulator of laparoscopic gynaecological surgery: a 3D scope view of the pelvis, a uterine
-manipulator, instruments driven by your hands or the mouse, complications and an end-of-case debrief. Seven cases
+manipulator, instruments driven by your hands or the mouse, complications and an end-of-case debrief. Eight cases
 share the one pelvis, and you choose between them on the start screen:
 
 - **Total laparoscopic hysterectomy** with bilateral salpingectomy: 21 steps, five instruments.
+- **Robot-assisted total laparoscopic hysterectomy**: the same operation, step for step, with the wristed
+  instruments of a surgical robot in place of the straight ones. The wrists turn by themselves to suit each step.
+  21 steps, five instruments.
 - **Laparoscopic myomectomy** of a single anterior fundal fibroid: 9 steps, seven instruments.
 - **Laparoscopic salpingectomy** for a ruptured right tubal ectopic pregnancy with haemoperitoneum: 7 steps, three
   instruments.
@@ -61,15 +64,16 @@ fibroid, to see through the uterus or show its surface again).
 
 ## Cases
 
-The start screen offers the cases; the choice is remembered, and `?case=tlh`, `?case=myo`, `?case=ect`, `?case=cyst`,
-`?case=lsh`, `?case=scp` or `?case=anat` in the address picks one.
+The start screen offers the cases; the choice is remembered, and `?case=tlh`, `?case=rtlh`, `?case=myo`, `?case=ect`,
+`?case=cyst`, `?case=lsh`, `?case=scp` or `?case=anat` in the address picks one.
 Everything outside the case is shared: the pelvis, the instruments, hand and mouse control, depth, the picture,
 bleeding, the step engine and the debrief. The pelvis comes two ways. *Plain*, it is the bowl of the wall with the
 ureters and the iliac vessels under its peritoneum, the uterus and adnexa, the bladder and the rectosigmoid.
 *Dressed*, it is the pelvis the anatomy case shows: sidewalls with their vessels, nerves and ureters under the
 peritoneum, the folds of the front wall, the uterosacral folds and the pouch behind the cervix, the sigmoid over the
 left brim on its mesocolon, the promontory, and the bowel above the brim. The anatomy case and, since Build 1.9, the
-total hysterectomy have the dressed pelvis. The other five operations still have the plain one.
+total hysterectomy (the laparoscopic one and, with it, the robot-assisted one) have the dressed pelvis. The other
+five operations still have the plain one.
 
 **Total laparoscopic hysterectomy.** One side is finished before the other is started, the right first. The advanced
 bipolar does everything up to the colpotomy, and the monopolar hook is used for the colpotomy alone.
@@ -252,6 +256,55 @@ bipolar does everything up to the colpotomy, and the monopolar hook is used for 
 - **The bipolar** has a blunt, rounded tip: white coated jaws round a grey ridged sealing plate with a blade track.
 - **The needle driver** stays closed on a half-circle needle, held two thirds of the way back from its point and
   angled 45 degrees forward. The needle's point is the working tip: the driver rides above the tissue.
+
+**Robot-assisted total laparoscopic hysterectomy** (Build 2.3). The same patient and the same operation, step for
+step and rule for rule: what is sealed, cut, held and scored is the laparoscopic hysterectomy's own, and so are its
+pelvis, its ports, its hands (forceps in the left, sealer in the right) and its teaching. What differs is the
+instruments. Each is the robot's own of one on the hysterectomy's tray. It does what its namesake does, and the page
+calls it by its own name in every step, prompt, hint and line of the debrief.
+
+| On the tray | In place of | What is drawn | How it is worked |
+|---|---|---|---|
+| Cadiere forceps | the grasper | Steel jaws 2 cm long, flat and slim, round at the nose, with a window down each and fine ridges on the face that grips. Both open, 30 degrees between them | As the grasper |
+| Vessel sealer, curved jaw | the advanced bipolar | Slate-coloured jaws 2 cm long, carried 2.6 mm to one side in a curve and narrowing to a rounded nose. The lower is fixed and the upper opens 40 degrees. A pale band and a dot on the upper jaw's back, a bare sealing plate on each meeting face, a gunmetal housing with a slot along each side and a black cover along its top, a round hinge, and behind it a short steel wrist | As the bipolar: hold to seal, then right-click, C or a second pinch fires its blade |
+| Monopolar curved scissors | the monopolar hook | Curved steel blades 1.3 cm long that open 29 degrees, under a grey tip cover that sleeves the wrist | Hold to burn: **the blades stay open**, and the burn is at the point of the lower blade. A right-click or C closes them: a cold cut, which cuts nothing in this case |
+| Needle driver | the needle driver | Stout jaws 1 cm long, closed on the same loaded needle | As the needle driver |
+| Suction | | The bedside assistant's: the straight suction-irrigator | As before |
+
+The shafts are 8 mm, where the straight instruments' are 5 mm. Nothing that is drawn carries a maker's name or mark.
+The vessel sealer is drawn after two photographs that the surgeon who asked for the case supplied, and the others
+after their maker's published jaw lengths and opening angles and published pictures of them. Those were looked at;
+nothing of them is in the repository or the page.
+
+**The wrists.** Every one of these but the suction ends in a wrist, and the trainee does not work it. The tip goes
+where the mouse or the hand puts it, exactly as a straight instrument's does, and everything the rules see is as it
+was: the tip, and the straight line to it from the port. The wrist then turns the end of the instrument by itself, to
+suit what the step in hand asks of that hand and the side its port is on:
+
+| When | The end of the instrument |
+|---|---|
+| Short of the step's next target, a bleeding point, or what the other hand is to take hold of | Turns toward it, and straightens as the tip arrives |
+| At a pedicle to be sealed: utero-ovarian ligament, round ligament, uterine vessels, cardinal ligament | Lies across it, the jaws' hinge along it |
+| At a bite of peritoneum: the mesosalpinx, the top of the broad ligament, a leaf, the vesicouterine fold | Lies along the line of bites, a jaw to each side of the sheet as the scope sees it |
+| At the cup's rim, for the scissors | Comes down onto the vagina, to within 35 degrees of square to it, the blades opening away from it |
+| At the cuff, for the needle driver | Turns so that the needle passes square to the cuff and curves down into it |
+| Holding tissue | Lies along the pull, jaws toward where the tissue lay |
+| Nothing asked of it, or a change of instrument | Lies straight |
+
+- **It keeps inside its range.** The forceps, the scissors and the needle driver have a cable wrist: the jaws swing on
+  one pin, and the link that carries that pin pitches on a second, 9 mm behind it and across it. Each joint is turned
+  up to 55 degrees for ordinary work and up to 80, all it has, to hold tissue up. The vessel sealer has a jointed
+  wrist, 1.3 cm long: four short steel links rolling on hinges set across one another in turn, each pair sharing a
+  bend one way, up to 45 degrees for ordinary work and 60 at most. Whatever the wrist does, the tip stays where it was
+  put and the shaft comes through its port.
+- **It does not hide its own tip.** The end of an instrument stands at least 40 degrees off the scope's line of
+  sight (where a straight instrument would itself be more end-on than that, a few degrees more than the straight
+  one at most), does not fold back over its own shaft in the picture, and is not laid into the surface its tip is
+  on.
+- **It keeps clear.** Only as much of a bend is made as leaves the end of the instrument, from its tip back to where
+  its shaft begins, passing through nothing that a shaft cannot sweep through: the pelvic wall and the large organs.
+- **An arm that is let go holds still.** A hand that is not being driven keeps its wrist as it is. One that holds
+  tissue goes on lying along its pull, and one that has let go while it was not being driven straightens.
 
 **Laparoscopic myomectomy.** A 4.5 cm fibroid in the anterior fundal wall of a larger uterus, in a woman who wishes
 to conceive.
@@ -785,7 +838,8 @@ the jaws and energy needs contact. There are three ways to drive it.
 
 | Build | Added | Removed | Play it |
 |---|---|---|---|
-| 2.2 | **The peritoneum of the cul-de-sac as one sheet,** asked for by a surgeon after he looked at 2.1. Behind the cervix the dressed pelvis has one sheet of peritoneum from sidewall to sidewall, where it had a fold over each uterosacral ligament: it rises over the right ligament, crosses the midline in the cul-de-sac, rises over the left and comes down to the left wall. In front it is fixed to the back of the cervix and vagina, with the bottom of the cul-de-sac closed between the vagina and the rectum; below it passes into the rectosigmoid, a millimetre under the bowel's surface, so the bowel comes out from under the peritoneum and, with the uterus held to either side, nothing cuts through it. **It stretches and does not slide:** over a ligament it is fixed to the ligament, 3 cm or more from one it is fixed to the floor, the wall or the bowel, and between it goes with the ligament less and less; it carries the wall's pattern from where it lies with the uterus in the middle, so the vessels on a ridge are drawn out as the uterus is moved, as a round ligament's are. The skirt below each posterior leaf carries its pattern the same way. **In the anatomy case** the posterior cul-de-sac is marked on the sheet, and where the tour opens the rectovaginal space the sheet's front edge goes down with the rectum and leaves the back of the vagina bare. A click between the two ligaments belongs to neither side. On the test machine a frame's update in the hysterectomy takes about 7 ms with the uterus still and 10 ms while it is being moved, against 8 and 14 in Build 2.1 (two runs of each): the skirts no longer take their colour, fat and vessels afresh each frame | From the dressed pelvis: the two separate folds; each fold's medial face, which stopped at the flank of the rectosigmoid, and its edge there; the rule that kept that face off the bowel; feet worked out afresh from the ligament for each position of the uterus; colour, fat and vessels taken afresh from the wall under wherever a fold or a skirt then stood, which made the pattern slide; the open cleft between the vagina and the rectum. From the materials: a fold's pattern laid by where it is now. From the anatomy case: the cul-de-sac's mark on the back of the vagina, 2.3 cm below the rim. From the tests: the check that no fold lies across the rectosigmoid, and the questions asked of each fold's medial face and medial foot | https://phillintheblank.github.io/TLH/ |
+| 2.3 | **A robot-assisted total laparoscopic hysterectomy,** asked for by a surgeon: the hysterectomy with the wristed instruments of a surgical robot in place of the straight ones, and everything else as it was. **The instruments:** Cadiere forceps for the grasper; a curved vessel sealer for the advanced bipolar, drawn after his two photographs; monopolar curved scissors under a tip cover for the hook; a wristed needle driver; the suction is the assistant's straight one. 8 mm shafts. Nothing carries a maker's name or mark. **The wrists work by themselves:** the tip goes where the mouse or the hand puts it, and the wrist turns the end of the instrument toward the step's next target and, at it, across a pedicle, along a line of bites, down onto the cup's rim, square to the cuff or along the pull on what it holds, inside its range, clear of tissue and without hiding its own tip. A hand that is not driven keeps its wrist as it is. **The scissors** burn on a held click with the blades open, at the point of the lower blade; a right-click or C closes them, which cuts nothing yet. The steps, rules, ports, hands, scoring and teaching are the laparoscopic hysterectomy's, and the page names each instrument by its own name in every step, prompt and hint. **In the laparoscopic cases** eight sentences are reworded so that both sets can share them, and nothing else is changed: the colpotomy's text now also says how its instrument is worked, and where a bleeding message, the label on a bleeding point, a hint, the last step and three lines of the help said "bipolar" or "the hook" they say "the advanced bipolar" and "the monopolar hook". **Underneath:** a case can bring its own set of instruments for the same work (their names, looks and way of holding themselves), text names an instrument through the set in hand, and each instrument says for itself how its jaws open and what they do while its energy is on. On the test machine a frame's update with a tip being carried about takes about 11 ms in the laparoscopic hysterectomy with the uterus still and 14 to 15 ms while it is moved, as in Build 2.2 (10 to 11 and 14), and 11 to 12.5 ms and 14.5 to 15.5 ms in the robot-assisted one (four runs of each): the wrists cost a millisecond a frame at most. | The rule in the shared hand code that set each instrument's jaws by the instrument's name. The needle's own build inside the laparoscopic needle driver: both drivers now load it from one place. The colpotomy's sentence that the hook is the one step's own ("this is the one step that uses it"), and three lines of the help that named the hook and the bipolar outright: each now takes the instrument's name, and its own line on how it is worked, from the set in hand. Three hints likewise. | https://phillintheblank.github.io/TLH/ |
+| 2.2 | **The peritoneum of the cul-de-sac as one sheet,** asked for by a surgeon after he looked at 2.1. Behind the cervix the dressed pelvis has one sheet of peritoneum from sidewall to sidewall, where it had a fold over each uterosacral ligament: it rises over the right ligament, crosses the midline in the cul-de-sac, rises over the left and comes down to the left wall. In front it is fixed to the back of the cervix and vagina, with the bottom of the cul-de-sac closed between the vagina and the rectum; below it passes into the rectosigmoid, a millimetre under the bowel's surface, so the bowel comes out from under the peritoneum and, with the uterus held to either side, nothing cuts through it. **It stretches and does not slide:** over a ligament it is fixed to the ligament, 3 cm or more from one it is fixed to the floor, the wall or the bowel, and between it goes with the ligament less and less; it carries the wall's pattern from where it lies with the uterus in the middle, so the vessels on a ridge are drawn out as the uterus is moved, as a round ligament's are. The skirt below each posterior leaf carries its pattern the same way. **In the anatomy case** the posterior cul-de-sac is marked on the sheet, and where the tour opens the rectovaginal space the sheet's front edge goes down with the rectum and leaves the back of the vagina bare. A click between the two ligaments belongs to neither side. On the test machine a frame's update in the hysterectomy takes about 7 ms with the uterus still and 10 ms while it is being moved, against 8 and 14 in Build 2.1 (two runs of each): the skirts no longer take their colour, fat and vessels afresh each frame | From the dressed pelvis: the two separate folds; each fold's medial face, which stopped at the flank of the rectosigmoid, and its edge there; the rule that kept that face off the bowel; feet worked out afresh from the ligament for each position of the uterus; colour, fat and vessels taken afresh from the wall under wherever a fold or a skirt then stood, which made the pattern slide; the open cleft between the vagina and the rectum. From the materials: a fold's pattern laid by where it is now. From the anatomy case: the cul-de-sac's mark on the back of the vagina, 2.3 cm below the rim. From the tests: the check that no fold lies across the rectosigmoid, and the questions asked of each fold's medial face and medial foot | https://phillintheblank.github.io/TLH/v2.2/ |
 | 2.1 | **Three corrections by a surgeon after he looked at 2.0.** **The first bite of mesosalpinx** is asked for on the mesosalpinx between the fimbriae and the ovary, halfway between the tube and the ovary; its mark lay on the tube. **A tube that comes free as it is divided:** once the first bite is cut the grasper lifts the fimbriated end off the ovary, and each further bite frees more of the tube, which lifts with it, so that what is free can be drawn up and aside and the next bite is in view; the grasper keeps its traction by itself after each cut, and the scope stays on the bites. **The uterosacral folds redrawn** against two operative photographs of the posterior cul-de-sac (looked at; nothing of them is in the page): each is the pelvic wall's own peritoneum on stretch over its ligament, with a narrow crest and hollow faces, where 2.0's read as a loose, pale sheet gathered at the sidewall; the two diverge round the rectosigmoid, running further up and further out before they sink into the wall, and are thinner toward the sacrum; there is a trough between each fold and the sidewall; and **no fold lies across the rectosigmoid** with the uterus anteverted or held to one side. **The suction at the final check** is asked for where an instrument can reach the blood in a straight line from a port, since in free depth the longer folds stand in the way of part of the cul-de-sac. **A 5 mm umbilical scope** in the description of each of the five operations that names one. The mesosalpinx is a shared step, so the supracervical hysterectomy and the salpingectomy have the first two; the ligaments' course and taper are the shared pelvis's, so the plain pelvis of the other five operations draws its cords on them; the anatomy case shows the new folds, draws its deep uterine vein only while that sidewall is open, and marks the uterosacral ligament nearer the cervix (three tenths of the way along its fold, from 0.45), where the longer ligament does not carry the mark under a cyst of the ovary. Checks added to `tlh.mjs` (where the first bite is asked for; the fimbriae off the ovary after it; more tube free with each bite) and to `drape.mjs` (the folds' peritoneum, their course and their ends; no fold over the bowel in three positions of the uterus; nothing that lies under a leaf or the wall seen with the peritoneum whole; in `tlh.mjs` also that the suction's place can be reached from a port). The scripted hand in `flow.mjs` brings its tip back by eye to a mark it has slid past three times. The lab and the review site are as they were. Build 2.0's page kept under `/v2.0/` | From the shared step: the first bite's mark on the tube; a tube tied along its whole length until its last bite, with one fixed limit to how far it could be carried; the cut mesosalpinx lifting with the tube; a view that followed the lifted tube. From the dressed pelvis: the folds drawn in the leaves' translucent peritoneum, with a colour of their own and a line where their feet met the floor; the medial face that lay out over the rectosigmoid; the crease along each ligament's lateral side; folds laid out again every frame (they are laid when the ligament, the bowel or a window moves); the deep uterine vein drawn under peritoneum that is whole. From the shared pelvis: the ligaments' shorter, more nearly parallel course and their thickening toward the sacrum. From the shared steps: a suction prompt put at the deepest blood the scope sees whether or not an instrument could be brought there. From the case descriptions: the 10 mm umbilical scope. From the tests: the drape test's question of a fold's medial face at its foot (it is asked higher on the face, since the foot now passes under the bowel's flank), and its measure of a ridge at the very end of a stretch, which depended on the moment of the ureter's wave; and the two-camera test's second push of the left tip into the pelvis for its both-hands check, which ended against the left utero-ovarian ligament (the left tip now comes out as the right goes in) | https://phillintheblank.github.io/TLH/v2.1/ |
 | Review 1.9 | **A second review round on laparoscape.com,** asked for from Build 1.9 while Build 2.0's changes were still to be adjusted: the total hysterectomy and the pelvic anatomy case as they were in that build, with the mouse only. **The pelvic anatomy case on the review site**, with the pathology its tour can add, beside the hysterectomy, and the two offered on the welcome sheet. **Auto depth on to start**, with its switch there to turn it off; a setting saved in the first round does not undo it. **A 5 mm umbilical scope** in the hysterectomy's description. **Copy my results** after an anatomy test. Review 1.0 kept at `laparoscape.com/v1.0/`. Built from its own branch off Build 1.9 (`checkpoint/review-1.9-hysterectomy-and-anatomy`), not from this one: see *The review site*. The simulator's page here is not changed | From the review site: the hysterectomy in the plain pelvis, as Review 1.0 had it; manual depth as the start; the 10 mm umbilical scope; the welcome sheet's wording for one case | https://laparoscape.com/ |
 | 2.0 | **A colleague's review of the total hysterectomy.** Build 1.9 was shown to a second surgeon, and this build is her comments. **A positioning guide:** at each step a transparent outline of the uterus shows where the step wants it, the pad and the slider show where to put the manipulator, and the step's prompts wait until the uterus is there; a button (*Position guide*, or `U`) turns it off. It is the step engine's, so every operation with a manipulator has it. **The uterosacral ligaments under their peritoneum:** in the dressed pelvis each raises a ridge of peritoneum that slopes away to the pelvic sidewall on its lateral side and into the cul-de-sac on its medial side, where 1.9 showed the ligament as a cord with a sheet hung from it; in the anatomy tour a ridge opens with its sidewall's window, so the ligament is still seen bare there; blood in the cul-de-sac lies beside the ridges and not under them. **The other hand:** its grasper has to hold the tube up for the mesosalpinx, retract the cut end of the round ligament toward the midline for the leaves of the broad ligament, and lift the cut edge of the bladder flap for the bladder; each is prompted, and the step's work is refused until it is held. **The mesosalpinx in four bites,** the first its most distal part, between the fimbriae and the ovary, and a seal or a cut that is not on the next bite refused. **The utero-ovarian ligament in three burns** (toward the uterus, toward the ovary, between the two), cut through the middle one, as the uterine vessels are. **The bladder from lateral to medial.** **Wording:** *vermiculation* for the ureter's movement; contained morcellation recommended if the uterus cannot be removed intact; venous bleeding that may show itself at low pressure; cystoscopy an individualized decision. The steps are shared, so the supracervical hysterectomy has the same changes in its upper steps and its bladder, and the salpingectomy for an ectopic takes its mesosalpinx in four bites under a tube that must be held. The right uterosacral ridge and the sheet beside it are wound so that their normals point out, as the left ones' do (a strip of tissue can now be wound either way): nearer the scope than about 6 cm the right one stood in its own shadow. Checks added to `tlh.mjs` (the guide, the three holds, four bites and their order, three burns, lateral to medial, the wording, blood beside the folds), `drape.mjs` (the ridge over each ligament, a click on its crest and on each slope, its feet), `ect.mjs` and `lsh.mjs` (the shared steps as they now are); the players in `flow.mjs` position the uterus, take hold and carry. The sacrocolpopexy, the myomectomy and the cystectomy are as they were but for the guide; the lab and the review site are as they were. Build 1.9's page kept under `/v1.9/` | From the hysterectomy: the mesosalpinx in two bites with nothing held; the single seal on the utero-ovarian ligament; the bladder taken from near the midline out to the pillar, at an edge that nothing lifted, and the grasper as the second instrument offered for the sweep (it is in the other hand now, and the suction tip is offered); the word *peristalsis*; the pearl that uncontained morcellation is never done; the statement that venous bleeding shows itself at 8 mmHg; cystoscopy *according to institutional practice*. From the dressed pelvis: the uterosacral ligament seen bare with a sheet of peritoneum hung from it down to the floor, and the pool of blood fitted to a floor without the folds, which let blood lie under them. From the salpingectomy: the lifted tube as a line on the checklist (it is now a hold, which the mesosalpinx and the isthmus wait for), and its two rates of bleeding for two bites. From the code: the uterine vessels' own step and table (one builder and one table now make the three burns for both pedicles), the places, title, text and pearl of the hysterectomy's bladder step inside the shared builder (each case's step sets its own), and the blade's own tolerance for which bite of mesosalpinx it is on (the step's is the only one). From the tests: the checks of two bites, of one seal and of the bladder's old order, replaced by the new ones; the survey's checks of how much ureter shows with the uterus in the midline (they are now made where the step puts the uterus, where more of the right ureter is already in view) | https://phillintheblank.github.io/TLH/v2.0/ |
@@ -819,7 +873,7 @@ Each build's source is kept on a `checkpoint/…` branch (`checkpoint/v0.1-hands
 `checkpoint/v0.3a-depth`, `checkpoint/v0.3b-handdepth`, `checkpoint/v0.3c-assist`, `checkpoint/v0.4-twocam`,
 `checkpoint/v0.5-myomectomy`, `checkpoint/v0.6-ectopic`, `checkpoint/v0.7-cystectomy`,
 `checkpoint/v0.8-sacrocolpopexy`, `checkpoint/v0.9-tlh-order`, `checkpoint/v0.10-tlh-corrections`, `checkpoint/v1.0-tlh-review`,
-`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/v1.3-surface-and-bowel`, `checkpoint/v1.4-fibroids`, `checkpoint/v1.5-ovarian-cysts`, `checkpoint/v1.6-draped-peritoneum`, `checkpoint/v1.7-leaves-and-tube`, `checkpoint/v1.8-attachments-and-sigmoid`, `checkpoint/v1.9-hysterectomy-in-the-anatomy-pelvis`, `checkpoint/v2.0-colleague-review`, `checkpoint/v2.1-mesosalpinx-and-uterosacral-folds`, `checkpoint/v2.2-cul-de-sac-sheet`, `checkpoint/review-1.9-hysterectomy-and-anatomy`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
+`checkpoint/v1.1-pelvic-anatomy`, `checkpoint/v1.2-brim-and-tissue`, `checkpoint/v1.3-surface-and-bowel`, `checkpoint/v1.4-fibroids`, `checkpoint/v1.5-ovarian-cysts`, `checkpoint/v1.6-draped-peritoneum`, `checkpoint/v1.7-leaves-and-tube`, `checkpoint/v1.8-attachments-and-sigmoid`, `checkpoint/v1.9-hysterectomy-in-the-anatomy-pelvis`, `checkpoint/v2.0-colleague-review`, `checkpoint/v2.1-mesosalpinx-and-uterosacral-folds`, `checkpoint/v2.2-cul-de-sac-sheet`, `checkpoint/v2.3-robot-assisted-hysterectomy`, `checkpoint/review-1.9-hysterectomy-and-anatomy`, `checkpoint/lab-0.1-ureter`, `checkpoint/lab-0.2-web`, `checkpoint/lab-0.3-anatomy`), and the built page of each earlier build stays in `docs/` under its version number
 (the lab's under `docs/lab/`).
 
 Each build removes what it replaces. Size is tracked, with no target. Builds 0.5 to 0.7 each grew by a whole case
@@ -921,6 +975,16 @@ lines: 25 in the test of the drapes and 2 for the frozen build. On the test mach
 hysterectomy takes about 7 ms with the uterus still and 10 ms while it is being moved, against 8 and 14 in Build
 2.1 (two runs of each): the skirts no longer take their colour, fat and vessels afresh each frame.
 
+Build 2.3 added 378 lines and a case that is not a new operation. 353 are a new file for the robotic instruments
+(`06i-robotic.js`): 79 draw the four instruments, 54 their two kinds of wrist, 181 work the wrists (what a step asks
+of a hand, where that lays the end of the instrument, how much of the bend there is room for, and the joints that hold
+it there), and 39 are its materials, the set's names and the case itself, which is the hysterectomy with another set
+of instruments. 24 are in the instruments, for a case's own set, text that names an instrument through the set in
+hand, and each instrument's own word for its jaws and for how it is held; and 1 is in the interface. Its tests grew by
+160 lines: 158 in the robot-assisted case's own test (`robot.mjs`, 30 checks) and 2 for the frozen build. Nine other
+tests changed a number or two and are no longer: they chose a case by its place on the start sheet, where the new case
+is second, or counted the cases.
+
 | Build | Source (`src/`) | Tests (`test/`) | Built page |
 |---|---|---|---|
 | 0.3c | 3,832 lines | 1,044 lines | 269 KB |
@@ -944,6 +1008,7 @@ hysterectomy takes about 7 ms with the uterus still and 10 ms while it is being 
 | 2.0 | 7,978 lines | 3,082 lines | 709 KB |
 | 2.1 | 8,043 lines | 3,137 lines | 717 KB |
 | 2.2 | 8,144 lines | 3,164 lines | 730 KB |
+| 2.3 | 8,522 lines | 3,324 lines | 762 KB |
 
 The lab is counted apart, since it adds a page and takes nothing from the simulator's. Lab 0.2 took out the fat and
 put in the web, and is the longer for it; Lab 0.3 added anatomy, spaces and names:
@@ -967,7 +1032,7 @@ published.
 | | This site | The review site |
 |---|---|---|
 | Name on the page | MIGS Simulator, with its build | laparoscape, Review 1.9 |
-| Cases | All seven | The total hysterectomy and the pelvic anatomy case, with the pathology its tour can add, as they were in Build 1.9 |
+| Cases | All eight | The total hysterectomy and the pelvic anatomy case, with the pathology its tour can add, as they were in Build 1.9 |
 | Control | Mouse or hand control | Mouse or trackpad. No hand control: no camera code, runtime or model in the site |
 | Start screen | Case list, the patient, both sets of controls | A welcome sheet: the two cases to choose between, what it is, the patient or the case's own description, the controls, seven questions for the reviewer, where to send feedback |
 | Depth to start | Manual (the last setting is remembered) | Auto depth, with its switch there to turn it off (the reviewer's own setting is then remembered). Review 1.0 started in manual depth, and a setting saved in that round does not carry over |
@@ -1244,6 +1309,25 @@ settings under its own names in the browser's storage, so it and the simulator d
 
 ### Limits of this build
 
+- Build 2.3 is one request as this build read it, and he has not seen it. No video was watched: this build cannot
+  watch one. The instruments' looks come from his two photographs of the vessel sealer, from the maker's published
+  jaw lengths and opening angles, and from published pictures of the instruments at rest and in use; how a robotic
+  hysterectomy is done comes from published descriptions of the technique. Nothing was measured from an instrument.
+  Where his words left something open the choice is this build's: that the ports are the laparoscopic case's; that
+  the forceps are in the left hand and the sealer in the right, as the grasper and bipolar are; that the needle
+  driver is wristed too; that the suction is the assistant's straight one, though the trainee still drives it; that
+  the scissors stand open 20 degrees at rest, stay open while they burn and burn at the point of the lower blade;
+  what the wrist does at each kind of target (the table under [Cases](#cases)); that a wrist is turned no further
+  than 55 degrees a joint for ordinary work (45 for the sealer's); that it never hides its own tip; and that an
+  instrument which is not being driven keeps its wrist where it was.
+- The robot-assisted hysterectomy changes the instruments and nothing else. There is no docking, no third arm, no
+  clutch and no change to how the scope is driven, and the page makes no claim about how a robot is set up.
+- Its wrists are drawn, not simulated. The rules still see a tip and a straight line to it from the port: what an
+  instrument can reach, touch and press on is what a straight instrument could, and a wristed instrument is never
+  let reach round anything. The end of an instrument is kept out of the pelvic wall and the large organs, but not
+  out of cords, folds of peritoneum, the adnexa or the other instrument. The trainee cannot turn a wrist: where the
+  wrist's own choice is not the one a surgeon would make, there is no way to overrule it.
+- The scissors' cold cut is drawn and heard, and cuts nothing.
 - Build 2.2 is one correction as this build read it, and he has not seen it. Where his words left something open
   the choice is this build's: that the sheet is fixed 1.3 cm further down the back of the vagina in the midline
   than at the ligaments; that it covers the rectosigmoid only close behind the cervix, where the two ligaments are
@@ -1576,7 +1660,8 @@ settings under its own names in the browser's storage, so it and the simulator d
 - Each camera sees a limited space. The clutch lets you bring a hand back to the middle without moving its instrument.
 - Keep your hands side by side. If one hand passes over the other in a camera's view, the tracker can swap them.
 - Wrist angle is not used yet.
-- The instruments are the laparoscopic set, not wristed robotic instruments.
+- Outside the robot-assisted hysterectomy the instruments are the laparoscopic set. In it the wrists turn by
+  themselves: the hand's own wrist does not drive them.
 - The scope, the uterine manipulator and instrument exchanges still use the keyboard or mouse.
 - Tissue movement is still simplified: a grasped ligament is pulled, but sheets of tissue do not tent or stretch.
 - The picture has been checked in still frames on software rendering. Frame rate on a real graphics card is untested.
@@ -1615,8 +1700,10 @@ settings under its own names in the browser's storage, so it and the simulator d
 14. Contact along the instrument shaft, lifting tissue with the side of an instrument, and instruments that cannot
     pass through each other
 15. Side-by-side stereo for XR glasses and 3D displays
-16. Wrist orientation driving a wristed instrument tip
-17. Robotic instrument set and multiport robotic case flow
+16. Wrist orientation driving a wristed instrument tip (the robot-assisted hysterectomy's wrists turn by themselves,
+    Build 2.3)
+17. A robotic case flow: the robot's own ports, a third arm, the clutch, and the scissors' cold cut put to use (the
+    instrument set is done, Build 2.3)
 18. Voice commands for the uterine manipulator and instrument exchanges
 19. Wristed suturing
 
@@ -1637,18 +1724,20 @@ Serve `docs/` with any static web server and open it on `localhost`. Source is i
 numbered files in `src/js/`, concatenated in order; each case is one `06…` file, beside `06-steps.js` for what they
 share). `docs/` is what GitHub Pages serves.
 
-The review site's page is built from the same files, less the other six cases and the pathology (`06b` to `06h`)
-and hand control (`08-hands.js`), plus the two files in `src/review/`. In `template.html`, what is between `<!--@main-->` markers is
-only in this site's page and what is between `<!--@review-->` markers only in the review site's.
-The lab's page (`docs/lab/`) is built the same way: the same files less the other six cases and hand control, plus
-the files in `src/lab/`, with what is between `<!--@lab-->` markers in the template. An earlier lab is kept as its
+The review site's page is built from the same files, less the other cases, the pathology and the robotic
+instruments (`06b` to `06i`) and hand control (`08-hands.js`), plus the two files in `src/review/`. In
+`template.html`, what is between `<!--@main-->` markers is only in this site's page and what is between
+`<!--@review-->` markers only in the review site's.
+The lab's page (`docs/lab/`) is built the same way: the same files less the other cases, the pathology, the
+robotic instruments and hand control, plus the files in `src/lab/`, with what is between `<!--@lab-->` markers in
+the template. An earlier lab is kept as its
 built page under `docs/lab/` (`docs/lab/v0.1/`, `docs/lab/v0.2/`), which the build does not touch.
 `test/check.mjs` checks all three pages' scripts, that the review page and the lab page have every element their
 scripts look up and no hand-control code, that the simulator's page and the review site's page come out of the
-build exactly as they did at Build 2.2 (so that work on the lab, or on one of them, is seen to leave the other
-alone), and that Builds 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0 and 2.1 and Labs 0.1 and 0.2 are kept as they were published.
+build exactly as they did at Build 2.3 (so that work on the lab, or on one of them, is seen to leave the other
+alone), and that Builds 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1 and 2.2 and Labs 0.1 and 0.2 are kept as they were published.
 
-Builds 1.1 to 2.2 changed files that all three pages share (1.1: the wall's material, picking, the step card and
+Builds 1.1 to 2.3 changed files that all three pages share (1.1: the wall's material, picking, the step card and
 the results; 1.2: the tissue's textures and colours, the ovaries, the sigmoid, and small bowel and omentum above the brim;
 1.3: the surface vessels, the bladder's and the sigmoid's materials, the ovary's seat on its ligaments, the bowel above the
 brim, a scope that holds still, and how a click is aimed; 1.4: one line of the start sheet and its comment, so that a row of choices
@@ -1697,15 +1786,23 @@ cases' descriptions, of which the review page has the hysterectomy's; 2.2: in `0
 cervix in place of the two folds (`AX.cds`, `axSheet`, `axLayBehind`), and the skirts' pattern; in `03-materials.js`
 a pattern laid by where a sheet lies at rest (`tri.rest`, which `MAT.fold` has); in `04-anatomy.js` a uterosacral
 ligament's course as a function of where the vagina is (`uslCourse`); and in `05-instruments.js` a pick that asks
-the mesh which side a face of it is on (`sideAt`). The review site's page and the lab's get the tube's end on the
+the mesh which side a face of it is on (`sideAt`); 2.3: in `05-instruments.js` a case's own set of instruments
+(`CASE.kit`, `instOf`, each hand's `std`), text that names an instrument through the set in hand (`say`, with
+`{grasper}` and `{hook.use}` in the steps' text and three hints), an instrument's own word for how its jaws open and
+what they do while its energy is on (`gape`, `fire`) and for how it is held (`pose`) in place of rules that went by
+its name, the needle as a helper (`loadNeedle`), and a cut key that closes an instrument's own blades (`snip`,
+`bladed`); in `07-ui.js` the same names and text in the tray, the picture's read-out, the step card, the prompts,
+the debrief and three lines of the help; and in `06-steps.js` and `06a-hysterectomy.js` the marks in the text.
+The robotic instruments themselves and their case are in `06i-robotic.js`, which only the simulator's page has.
+The review site's page and the lab's get the tube's end on the
 ovary, the leaves' vessels and the lower tube with their next builds; the review site's page gets the dressed
 pelvis, the guide and the two-handed steps with its next build, and the lab's carries the pelvis's file without
 using it. None of the lab's steps asks for a position, so neither the guide nor its button ever shows there).
 So the review site's page as it comes out of this branch's build is not what laparoscape.com carries. The site
 carries Review 1.9, built from that round's own branch off Build 1.9 (see [The review site](#the-review-site)); the
-page this branch builds for it, the hysterectomy alone from Build 2.2's source, passes the hysterectomy's tests and
+page this branch builds for it, the hysterectomy alone from Build 2.3's source, passes the hysterectomy's tests and
 has not been published. The lab's page in `docs/lab/` is likewise Lab 0.3 as it was published, built before those
-changes, and the next lab build will carry them. On a lab page built with the changes up to 2.2 the lab's
+changes, and the next lab build will carry them. On a lab page built with the changes up to 2.3 the lab's
 play-through scores 100 and all 57 of its checks pass. With the changes of 1.5 and 1.6 one failed, the traction
 check (`lab.mjs`, *peritoneum pulled too far comes out of the jaws*): the tube's end was then held 2 cm off the
 ovary, and the right tube crossed the line from the left port to the spot on the sidewall that the check grasps
@@ -1716,8 +1813,8 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
 - `test/steps/free.mjs` checks free depth through real mouse events: swing, fulcrum inversion, wheel travel, contact
   and the stop, working only in contact, traction, complications. Since Build 1.8 the wheel checks begin with the tip drawn back a
   centimetre, because the right tube now lies under the middle of the opening picture and a tip that meets it is stopped.
-- `test/steps/flow.mjs` plays a whole case (`QUERY=case=myo` for the myomectomy, and likewise `ect`, `cyst`, `lsh`
-  and `scp`): in free depth (`MODE=free`), with real mouse events in auto depth
+- `test/steps/flow.mjs` plays a whole case (`QUERY=case=myo` for the myomectomy, and likewise `rtlh`, `ect`, `cyst`,
+  `lsh` and `scp`): in free depth (`MODE=free`), with real mouse events in auto depth
   (`MODE=mouse`), or with scripted hands pushed through the full hand-control pipeline, seen by two simulated cameras
   (`MODE=hands`, free depth) or by one (`MODE=handsauto`, auto depth). `RIG` picks the cameras (`one`, `tilted`,
   `two`, `shallow`) and `NOISE=0.004` adds tracker jitter. Jitter is random, so a jittered run differs each time;
@@ -1797,6 +1894,16 @@ Tests drive a headless Chrome through Playwright (`test/shot.mjs <screenshot> <s
 - `test/steps/hazards.mjs` checks the hysterectomy's complication paths: traction on the tube, bleeding from a round
   ligament cut unsealed and its control, the hook on the bladder, the bipolar on a ureter, and (Build 1.9) the
   bipolar on the peritoneum over the right external iliac artery, which is a major vascular injury by name.
+- `test/steps/robot.mjs` checks the robot-assisted hysterectomy: its place among the cases, its tray, its brief, and
+  that nothing in the page carries a maker's name; each instrument's measures (how long its jaws are and how far
+  each opens, the 8 mm shaft, the suction left straight); that with nothing asked of it an instrument lies straight;
+  over 70 poses, that the working tip is where the hand's tip is, the shaft comes through its port, the joints stay
+  inside the wrist's working range and the end is never turned to hide its own tip; what the wrist does short of a
+  pedicle, at it, down a line of bites, holding the tube up, while the other hand works, when it lets go, when the
+  step moves on and for a change of instrument; the scissors at the colpotomy (a held click burns with the blades
+  open, at the point of the lower blade; a right-click or C closes them and cuts nothing; the Cut button); the
+  wording of every step, the debrief and the help in both hysterectomies; and that the laparoscopic one has its
+  straight instruments back.
 - `test/steps/myo.mjs` checks the case chooser and the myomectomy's rules: energy held off during the survey,
   vasopressin before the warning, what the grasper and tenaculum will hold, no dissection without traction, blunt
   dissection, the pedicle (not divided bluntly; bleeding when divided unsealed, and its control), a fibroid let go

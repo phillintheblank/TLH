@@ -8,11 +8,11 @@ export default async function (page) {
   const look = () => ev(() => { const s = window.__sim; return { id: s.CASE.id, cases: document.querySelectorAll('#caseList .case').length, tools: document.querySelectorAll('#insts .inst').length, steps: document.querySelectorAll('#checklist li').length, cystOvary: s.CY.ov.visible, modelOvary: s.AN.side.R.ovary.visible, otherOvary: s.AN.side.L.ovary.visible, saved: localStorage.getItem('tlh.case.v1') }; });
   const settle = () => ev(() => { for (let i = 0; i < 10; i++) window.__sim.tick(0.033); });
   // ---- the chooser ----
-  await page.click('#caseList .case:nth-child(4)'); await settle(); let c = await look();
-  ok('the fourth case is the cystectomy: its tray and steps, and an ovary with a cyst in place of the model\'s right ovary', c.cases === 7 && c.id === 'cyst' && c.tools === 4 && c.steps === 7 && c.cystOvary && !c.modelOvary && c.otherOvary && c.saved === 'cyst', c);
+  await page.click('#caseList .case:nth-child(5)'); await settle(); let c = await look();
+  ok('the fifth case is the cystectomy: its tray and steps, and an ovary with a cyst in place of the model\'s right ovary', c.cases === 8 && c.id === 'cyst' && c.tools === 4 && c.steps === 7 && c.cystOvary && !c.modelOvary && c.otherOvary && c.saved === 'cyst', c);
   await page.click('#caseList .case:nth-child(1)'); await settle(); c = await look();
   ok('choosing the hysterectomy puts the model\'s ovary back', c.id === 'tlh' && !c.cystOvary && c.modelOvary && c.tools === 5, c);
-  await page.click('#caseList .case:nth-child(4)');
+  await page.click('#caseList .case:nth-child(5)');
   await page.click('#btnBegin'); await ev(() => { window.__sim.DEPTH.auto = true; window.__sim.S.posGuide = false; });
   const box = await page.locator('#ov').boundingBox();
   const T = dt => ev(n => { for (let i = 0; i < n; i++) window.__sim.tick(0.033); }, Math.ceil(dt / 0.033));
